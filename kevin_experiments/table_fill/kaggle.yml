@@ -1,0 +1,10 @@
+project: my-awesome-kernel
+kernel_slug: kevinseriousying/my-awesome-kernel
+code_file: table_fill_fm.ipynb
+accelerator: NvidiaTeslaT4
+internet: true
+privacy: private
+datasets: [kevinseriousying/tablefill]
+competitions: []
+outputs:
+  download_to: .kaggle-outputs/

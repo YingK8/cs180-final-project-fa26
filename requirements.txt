@@ -1,0 +1,14 @@
+# Core
+numpy
+torch>=2.3
+matplotlib
+scipy
+tqdm
+IPython
+pillow
+
+# Dataset download
+gdown
+
+# ShapeNet loading in the point-cloud experiments (also pip-installed by the first notebook cell)
+torch_geometric

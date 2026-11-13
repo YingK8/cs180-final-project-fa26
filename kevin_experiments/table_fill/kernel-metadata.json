@@ -1,0 +1,15 @@
+{
+  "id": "kevinseriousying/my-awesome-kernel",
+  "title": "My Awesome Kernel",
+  "code_file": "table_fill_fm.ipynb",
+  "language": "python",
+  "kernel_type": "notebook",
+  "is_private": true,
+  "enable_gpu": true,
+  "enable_internet": true,
+  "dataset_sources": [
+    "kevinseriousying/tablefill"
+  ],
+  "competition_sources": [],
+  "enable_tpu": false
+}
