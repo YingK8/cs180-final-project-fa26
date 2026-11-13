@@ -1,4 +1,4 @@
-# CS 180 — Flow Matching for Point Clouds and 3D Table Scenes
+# CS 180 — Final Project
 
 Three flow-matching experiments. Same conventions throughout: noise at `t = 0`, data at `t = 1`,
 the network predicts the velocity `x_1 - x_0`, and training happens in box coordinates.
