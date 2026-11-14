@@ -195,27 +195,27 @@
     <!-- modulation from c -->
     <rect class="tc" x="20" y="222" width="100" height="46"/><text class="t" x="70" y="241">c</text><text class="s" x="70" y="256">time condition</text>
     <path class="tc" d="M120 245 H150" marker-end="url(#br)"/>
-    <rect class="cond tc" x="150" y="200" width="190" height="90"/>
-    <text class="t" x="245" y="220">time controls</text>
-    <text class="s" x="245" y="236">SiLU → Linear 256→1536</text>
-    <text class="s" x="245" y="250">→ β₁, γ₁, α₁, β₂, γ₂, α₂</text>
-    <text class="s" x="245" y="264">each (B, 256)</text>
-    <text class="s" x="245" y="278">init: W = 0, α = 1</text>
-    <path class="k tc" d="M325 200 V144" marker-end="url(#br)"/><text class="l st" x="331" y="174">β₁, γ₁ (shift, scale)</text>
-    <path class="k tc" d="M340 225 H880 V132" marker-end="url(#br)"/><text class="l" x="600" y="219">α₁ (gate)</text>
-    <path class="k tc" d="M325 290 V376" marker-end="url(#br)"/><text class="l st" x="331" y="345">β₂, γ₂ (shift, scale)</text>
-    <path class="k tc" d="M340 265 H880 V388" marker-end="url(#br)"/><text class="l" x="600" y="259">α₂ (gate)</text>
+    <rect class="cond tc" x="150" y="222" width="62" height="46"/><text class="t" x="181" y="249">SiLU</text>
+    <path class="tc" d="M212 245 H240" marker-end="url(#br)"/>
+    <polygon points="240,222 340,200 340,290 240,268" style="fill:#fff;stroke:#a8524c;stroke-width:1.6"/>
+    <text class="t" x="292" y="236">linear</text>
+    <text class="s" x="292" y="250">256 → 1536</text>
+    <text class="s" x="292" y="263">starts at zero</text>
+    <path class="k tc" d="M325 203 V144" marker-end="url(#br)"/><text class="l" x="319" y="174" style="text-anchor:end;fill:#a8524c">β₁ [0:256], γ₁ [256:512] (shift, scale)</text>
+    <path class="k tc" d="M340 225 H880 V132" marker-end="url(#br)"/><text class="l" x="600" y="219" style="fill:#a8524c">α₁ [512:768] (gate)</text>
+    <path class="k tc" d="M325 287 V376" marker-end="url(#br)"/><text class="l st" x="331" y="345" style="fill:#a8524c">β₂ [768:1024], γ₂ [1024:1280] (shift, scale)</text>
+    <path class="k tc" d="M340 265 H880 V388" marker-end="url(#br)"/><text class="l" x="600" y="259" style="fill:#a8524c">α₂ [1280:1536] (gate)</text>
 
     <!-- MLP half -->
     <rect x="150" y="376" width="80" height="48"/><text class="t" x="190" y="395">normalise</text><text class="s" x="190" y="410">LN 256</text>
     <path d="M230 400 H260" marker-end="url(#b)"/>
     <rect class="op" x="260" y="376" width="130" height="48"/><text class="t" x="325" y="395">scale &amp; shift</text><text class="s" x="325" y="410">(1+γ₂)⊙x + β₂</text>
     <path d="M390 400 H420" marker-end="url(#b)"/>
-    <rect x="420" y="376" width="130" height="48"/><text class="t" x="485" y="395">widen</text><text class="s" x="485" y="410">256 → 1024</text>
+    <polygon points="420,388 550,366 550,434 420,412" style="fill:#fff;stroke:#000;stroke-width:1"/><text class="t" x="489" y="397">linear</text><text class="s" x="489" y="411">256 → 1024</text>
     <path d="M550 400 H580" marker-end="url(#b)"/>
     <rect class="op" x="580" y="376" width="70" height="48"/><text class="t" x="615" y="404">GELU</text>
     <path d="M650 400 H680" marker-end="url(#b)"/>
-    <rect x="680" y="376" width="130" height="48"/><text class="t" x="745" y="395">narrow</text><text class="s" x="745" y="410">1024 → 256</text>
+    <polygon points="680,366 810,388 810,412 680,434" style="fill:#fff;stroke:#000;stroke-width:1"/><text class="t" x="741" y="397">linear</text><text class="s" x="741" y="411">1024 → 256</text>
     <path d="M810 400 H868" marker-end="url(#b)"/>
     <circle cx="880" cy="400" r="12"/><text x="880" y="404">×</text>
     <path d="M892 400 H918" marker-end="url(#b)"/>
@@ -316,8 +316,13 @@
   <p>Each step now generates 12 numbers instead of 1,024 points. STOP lets the model choose how many objects a table gets, each new object sees the ones already placed, and you can hand it a half-filled table to continue. The costs are slower generation (up to 40 objects × 50 steps, one after another) and early mistakes that carry forward. We didn't test generating all object tokens at once, so the gain over that is unmeasured.</p>
 
   <h3 style="margin-top:14px">7.2 Tokens</h3>
-  <p>One token is one object, written as 12 numbers. The first 6 are the centre and size of the box around it, measured along the table (long side along x, table top at z = 0), with sizes on a log scale so a 2 cm and a 20 cm object are treated alike; all six are shifted and scaled so a typical object gives values around ±1, the same range as the random starting numbers. The last 6 are the class as a 6-digit binary number written with −1 and +1: the network produces ordinary numbers, and we read back the nearest valid class. The mug in section 7.6, centred at (0.28, −0.15, 0.11) m in a 20 × 15 × 21 cm box, becomes +0.9 −0.9 +0.8 +0.8 +0.4 +1.0 followed by −−−−+−. The model never sees an object's points.</p>
-  <p>Each step reads 64 table-edge points, up to 40 objects already placed and one token of random numbers for the next object. Token tags, like the table/object tag of section 1, mark which is which, and empty object slots are ignored.</p>
+  <p>Each step, the model reads a list of 105 tokens. Unlike the point-level model, most of them are not points:</p>
+  <ul style="margin:0 0 10px;padding-left:22px">
+    <li><b>64 table tokens.</b> Each is one point on the table's edge: its x, y, z.</li>
+    <li><b>Up to 40 placed-object tokens.</b> Each is one whole object already on the table, as 12 numbers: the centre of its bounding box (3), its width, depth and height on a log scale (3), and its class as 6 binary digits of ±1. Empty slots are ignored.</li>
+    <li><b>1 next-object token.</b> The same 12 numbers for the object being generated: random at the start, a real object after the 50 steps.</li>
+  </ul>
+  <p>The model never sees an object's points, only its box and class. All 12 numbers are scaled so a typical object gives values around ±1, the same range as the random starting numbers. The mug in section 7.6, centred at (0.28, −0.15, 0.11) m in a 20 × 15 × 21 cm box, becomes +0.9 −0.9 +0.8 +0.8 +0.4 +1.0 followed by −−−−+−. A tag on each token, like the table/object tag of section 1, says which of the three kinds it is.</p>
 </section>
 
 <section>
@@ -361,7 +366,7 @@
     <text class="t" x="295" y="150">object input layer</text><text class="s" x="295" y="165">12 → 256 numbers</text><text class="s" x="295" y="179">shared by placed</text><text class="s" x="295" y="192">and next tokens</text>
     <rect x="210" y="256" width="170" height="46"/>
     <text class="t" x="295" y="274">token tag</text><text class="s" x="295" y="289">table, placed or next</text>
-    <path class="tb" d="M160 53 H210" marker-end="url(#c9t)"/><text class="l" x="185" y="48">points</text>
+    <path class="tb" d="M160 53 H210" marker-end="url(#c9t)"/><text class="l" x="185" y="48" style="fill:#4b6b9a">points</text>
     <path d="M160 130 H210" marker-end="url(#c9)"/><text class="l" x="185" y="125">tokens</text>
     <path d="M160 209 H210" marker-end="url(#c9)"/><text class="l" x="185" y="204">token</text>
 
@@ -419,43 +424,18 @@
 
 <section>
   <h3>7.4 Training</h3>
-  <p class="prose">Training never runs those loops. Each step takes 256 real scenes, shuffles each scene's objects and cuts at a random \(k\): the first \(k\) objects become the context, object \(k+1\) the target (STOP if all are placed). The model sees the table, the context and a noisy mix of the target, and learns the target's velocity. The objects given as context are always real ones, never ones the model made itself ("teacher forcing", the same as training an RNN or LLM). One scene with \(n\) objects yields about \(n!\,(n+1)\) different examples.</p>
-  <div class="scroll">
-  <svg class="d" viewBox="0 0 980 230" role="img" aria-label="How a training example is cut from a real scene with five objects">
-    <defs><marker id="d9" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L8 4 L0 8 z" style="fill:#000;stroke:none"/></marker></defs>
-    <text class="t st" x="20" y="18">a real scene: n = 5 objects (own scanned points)</text>
-    <rect x="20" y="28" width="62" height="62" style=""/><image href="../../object_ar/results/thumb_o1.png" x="21" y="29" width="60" height="60"/>
-    <text x="51" y="104">o1</text><text class="s" x="51" y="117">mug</text>
-    <rect x="86" y="28" width="62" height="62" style=""/><image href="../../object_ar/results/thumb_o2.png" x="87" y="29" width="60" height="60"/>
-    <text x="117" y="104">o2</text><text class="s" x="117" y="117">can</text>
-    <rect x="152" y="28" width="62" height="62" style=""/><image href="../../object_ar/results/thumb_o3.png" x="153" y="29" width="60" height="60"/>
-    <text x="183" y="104">o3</text><text class="s" x="183" y="117">bottle</text>
-    <rect x="218" y="28" width="62" height="62" style=""/><image href="../../object_ar/results/thumb_o4.png" x="219" y="29" width="60" height="60"/>
-    <text x="249" y="104">o4</text><text class="s" x="249" y="117">fruit</text>
-    <rect x="284" y="28" width="62" height="62" style=""/><image href="../../object_ar/results/thumb_o5.png" x="285" y="29" width="60" height="60"/>
-    <text x="315" y="104">o5</text><text class="s" x="315" y="117">phone</text>
-    <path d="M352 59 H400" marker-end="url(#d9)"/><text class="l" x="376" y="52">shuffle π</text>
-    <text class="t" x="590" y="18">random order, cut at k ~ U{0..n} (here k = 3)</text>
-    <rect x="406" y="28" width="62" height="62" style=""/><image href="../../object_ar/results/thumb_o3.png" x="407" y="29" width="60" height="60"/>
-    <text x="437" y="104">o3</text><text class="s" x="437" y="117">bottle</text>
-    <rect x="472" y="28" width="62" height="62" style=""/><image href="../../object_ar/results/thumb_o5.png" x="473" y="29" width="60" height="60"/>
-    <text x="503" y="104">o5</text><text class="s" x="503" y="117">phone</text>
-    <rect x="538" y="28" width="62" height="62" style=""/><image href="../../object_ar/results/thumb_o1.png" x="539" y="29" width="60" height="60"/>
-    <text x="569" y="104">o1</text><text class="s" x="569" y="117">mug</text>
-    <rect x="620" y="28" width="62" height="62" style="stroke-width:2.5"/><image href="../../object_ar/results/thumb_o4.png" x="621" y="29" width="60" height="60"/>
-    <text x="651" y="104">o4</text><text class="s" x="651" y="117">fruit</text>
-    <rect x="702" y="28" width="62" height="62" style="stroke-dasharray:3 3"/><image href="../../object_ar/results/thumb_o2.png" x="703" y="29" width="60" height="60"/>
-    <text x="733" y="104">o2</text><text class="s" x="733" y="117">can</text>
-    <path d="M406 128 H600"/><text class="s" x="503" y="142">context C: clean tokens</text>
-    <path d="M620 128 H682"/><text class="s" x="651" y="142">target x₁</text>
-    <path d="M702 128 H764"/><text class="s" x="733" y="142">unused this time</text>
-    <path d="M770 59 H795" marker-end="url(#d9)"/>
-    <rect class="op" x="795" y="30" width="175" height="58"/><text class="t" x="882" y="50">flow matching on x₁</text><text class="s" x="882" y="65">x_t = (1−t)x₀ + t x₁</text><text class="s" x="882" y="79">loss: v̂ vs x₁ − x₀</text>
-    <text class="s st" x="20" y="174">If k = n (all 5 placed), the target is the STOP token: centre and size at the mean, class bits = code 52.</text>
-    <text class="s st" x="20" y="192">The next training step uses a different scene, a new random order and cut, a new t and new noise.</text>
-    <text class="s st" x="20" y="210">Augmentation per scene: flip the table's x and y axes (each with p = 0.5), scale everything by U(0.9, 1.1).</text>
-  </svg>
+  <div class="prose">
+    <p>Training never runs the generation loops. Each training step does the following, shown below for one real training scene:</p>
+    <ol style="margin:0 0 10px;padding-left:22px">
+      <li>Take a real scene: the table outline and its objects (here 5).</li>
+      <li>Shuffle the objects and cut at a random \(k\). The first \(k\) become the context C; the next one is the target \(x_1\); the rest are unused this time. If \(k\) equals the number of objects, the target is STOP.</li>
+      <li>Blend the target's 12 numbers with 12 random numbers by a random amount \(t\), giving the noisy next-object token \(x_t\). At small \(t\) it is mostly random (its box and class are wrong); at large \(t\) it is close to the target.</li>
+      <li>The model reads the table, C and \(x_t\), and predicts which way \(x_t\) should move: the velocity \(\hat v\).</li>
+      <li>The error is the squared difference between \(\hat v\) and the true direction \(x_1-x_0\). Backpropagate it and update the weights, then repeat with a new scene, cut, \(t\) and random numbers.</li>
+    </ol>
+    <p>The context is always real objects, never ones the model made itself ("teacher forcing", as in training an RNN or LLM). One scene with \(n\) objects yields about \(n!\,(n+1)\) different examples, and each step uses 256 scenes at once.</p>
   </div>
+  <figure style="margin-top:10px"><img src="../../object_ar/results/ar_training.png" alt="One training step on a real scene: the scene, the shuffle and cut, the noisy target at three times, and the model's prediction at each" style="width:100%;border:1px solid #ccc"><figcaption>One training step on a real training scene, using the trained model. Panels 1–2 show the scanned points; panels 3–4 are top views (filled: context; solid black: target; dashed: \(x_t\); red: where the model's \(\hat v\) points). The prediction moves onto the target as \(t\) grows.</figcaption></figure>
   <div class="prose" style="margin-top:10px">
     \[ x_t = (1-t)\,x_0 + t\,x_1,\qquad \mathcal L(\theta) = \mathbb E\,\big\lVert v_\theta(x_t,\,t;\ y,\,C) - (x_1 - x_0)\big\rVert^2 \]
     <p>The data is 6,266 labelled scenes from TO_Crowd and TO_Vanilla (36,159 objects, median 5 per table), split 95/5. We trained for about 14,700 steps of 256 scenes each (AdamW optimiser, learning rate 2·10⁻⁴) and stopped when the error on held-out tables stopped improving. Samples use a running average of the weights, which is smoother than the latest ones. The transformer blocks started from run 3's trained weights.</p>
@@ -492,7 +472,7 @@
   <p class="prose">A validation table with a mug, a can and a bottle on it. The left panel shows their footprints from above, the middle panel the tokens the model receives, and the right panel 12 answers to "what comes next?", each from different noise (dashed; grey boxes are the objects already there). The real fourth object is a fruit. The model answered fruit 3 times, bag twice, tea pot, can, vase and eye glasses once each, and STOP 3 times.</p>
   <figure style="margin-top:10px"><img src="../../object_ar/results/ar_example.png" alt="Real objects in, their tokens, 12 sampled next objects" style="width:100%;border:1px solid #ccc"><figcaption>In, as tokens, out.</figcaption></figure>
   <figure style="margin-top:10px"><img src="../../object_ar/results/ar_example_3d.png" alt="The scene before and after the first sampled object" style="width:100%;border:1px solid #ccc"><figcaption>The scene drawn with retrieved shapes, before and after adding the first answer (a tea pot).</figcaption></figure>
-  <figure style="margin-top:10px"><img src="../../object_ar/results/ar_strip.png" alt="The same table from empty to 10 objects" style="width:100%;border:1px solid #ccc"><figcaption>The same table from empty, one object per panel, with STOP resampled so it keeps filling.</figcaption></figure>
+  <figure style="margin-top:10px"><img src="../../object_ar/results/ar_strip.png" alt="The same table from empty to 10 objects" style="width:100%;border:1px solid #ccc"><figcaption>One table, filled from empty. Each panel shows the table after k objects have been placed (k = 0 to 10), and names the object just added. STOP was resampled here so the table keeps filling past where the model would normally stop.</figcaption></figure>
 </section>
 
 <section>
@@ -501,7 +481,7 @@
     <p>We filled all 313 validation tables from empty. Generated tables hold 4.77 objects on average against 5.96 real, and the histograms of object counts and of classes differ from the real ones by 0.150 and 0.082 (total-variation distance: 0 means identical histograms, 1 means no overlap). Bigger tables get more objects, as in the data (correlation with table area 0.66, real 0.58), and 63% of footprints lie inside the outline (real 65%, because real objects often sit on its edge).</p>
     <p>Two things still fail. Generated objects overlap 5× as often as real ones (2.0% of pairs vs 0.4%), and some float above the table, because nothing ties an object's base to the table top.</p>
   </div>
-  <figure style="margin-top:10px"><img src="../../object_ar/results/grid.png" alt="Four validation tables: real objects on top, two generated fills below" style="width:100%;border:1px solid #ccc"><figcaption>Top row: real objects. Rows 2–3: two fills from empty.</figcaption></figure>
+  <figure style="margin-top:10px"><img src="../../object_ar/results/grid_labelled.png" alt="Four validation tables: real objects on top, two generated fills below, with object classes listed" style="width:100%;border:1px solid #ccc"><figcaption>Each column is one validation table the model never trained on. Row 1 shows its real objects. Rows 2 and 3 are two separate runs of the model on the same empty table: each run adds objects one at a time until the model itself outputs STOP, so the number of objects is not fixed in advance. The runs differ only in the random numbers each new object starts from, and because many arrangements are plausible, different starts give different tables. Each coloured cluster is one object (colour = class), drawn with a retrieved real shape; the classes are listed under each panel.</figcaption></figure>
   <div class="run" style="margin-top:12px"><div class="cols">
     <figure><img src="../../object_ar/results/build.gif" alt="Objects appear one by one"><figcaption>Objects appear in the order the model placed them.</figcaption></figure>
     <figure><img src="../../object_ar/results/objar_loss.png" alt="Training loss"><figcaption>Validation loss fell from 1.66 to 0.860, then flattened.</figcaption></figure>
