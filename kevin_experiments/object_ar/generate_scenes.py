@@ -87,6 +87,35 @@ if args.explain:
         f2.savefig(OUT / f'thumb_o{j + 1}.png', dpi=100, facecolor='white'); plt.close(f2)
     json.dump([name(o) for o in objs5], open(OUT / 'thumbs.json', 'w'))
 
+    # Shape retrieval, illustrated: a mug-sized box -> the 3 training mugs closest in size -> one scaled into the box
+    q = ctx[0]
+    same = (bank_obj[:, 6] == q[6]).nonzero().view(-1)
+    top3 = same[(bank_obj[same, 3:6].log() - q[3:6].log()).norm(dim=1).argsort()[:3]]
+    cm = lambda v: ' × '.join(f'{x * 100:.0f}' for x in v.tolist()) + ' cm'
+    r = 0.6 * float(torch.cat([q[3:6], bank_obj[top3, 3:6].flatten()]).max())
+    fr = plt.figure(figsize=(14, 3.3), facecolor='white')
+    def wire(ax, size):
+        sx, sy, sz = (size / 2).tolist()
+        for a in (-1, 1):
+            for b in (-1, 1):
+                ax.plot([-sx, sx], [a * sy] * 2, [b * sz] * 2, c='k', lw=0.8)
+                ax.plot([a * sx] * 2, [-sy, sy], [b * sz] * 2, c='k', lw=0.8)
+                ax.plot([a * sx] * 2, [b * sy] * 2, [-sz, sz], c='k', lw=0.8)
+    def frame(ax, title):
+        ax.set(xlim=(-r, r), ylim=(-r, r), zlim=(-r, r)); ax.set_box_aspect((1, 1, 1)); ax.set_axis_off()
+        ax.view_init(25, -60); ax.set_title(title, fontsize=9.5)
+    ax = fr.add_subplot(1, 5, 1, projection='3d'); wire(ax, q[3:6])
+    frame(ax, f'1. model output: class "{name(q)}"\nbox {cm(q[3:6])}')
+    for i, j in enumerate(top3.tolist()):
+        p = bank_pts[j] * bank_obj[j, 3:6]
+        ax = fr.add_subplot(1, 5, 2 + i, projection='3d')
+        ax.scatter(*p.T.numpy(), s=2, c=[COLOR[int(q[6])]], linewidths=0, depthshade=False)
+        frame(ax, f'2. real {name(q)} from training, #{i + 1}\nscanned box {cm(bank_obj[j, 3:6])}')
+    ax = fr.add_subplot(1, 5, 5, projection='3d'); wire(ax, q[3:6])
+    ax.scatter(*(bank_pts[top3[0]] * q[3:6]).T.numpy(), s=2, c=[COLOR[int(q[6])]], linewidths=0, depthshade=False)
+    frame(ax, '3. one of the 3, stretched\nto fill the box (drawn)')
+    fr.subplots_adjust(0, 0, 1, 0.86, 0.02); fr.savefig(OUT / 'ar_retrieval.png', dpi=120, facecolor='white'); plt.close(fr)
+
     # More and more objects: the same table from empty, 10 objects (STOP resampled), a snapshot after each
     seq = generate(ema_model, tab[None], max_n=10, allow_stop=False, seed=args.seed + 7)[0]
     from PIL import ImageChops, ImageDraw, ImageFont

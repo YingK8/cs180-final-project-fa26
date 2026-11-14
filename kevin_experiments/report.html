@@ -50,6 +50,12 @@
   svg.d text.h { font-size: 12px; font-weight: 600; text-anchor: start; }
   .gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 16px; }
   .gallery img { width: 100%; border: 1px solid #ccc; }
+
+  svg.d text { pointer-events: none; }
+  svg.d .hov { cursor: help; }
+  svg.d .hov:hover { stroke-width: 2.5 !important; }
+  #tip { position: fixed; z-index: 20; max-width: 300px; padding: 8px 10px; background: #fff; color: #000;
+         border: 1px solid #000; font: 13px/1.45 -apple-system, "Helvetica Neue", Arial, sans-serif; pointer-events: none; }
 </style>
 
 <main>
@@ -782,3 +788,40 @@
   </div>
 </section>
 </main>
+<div id="tip" hidden></div>
+<script>
+(() => {
+  const DESC = {"Block diagram of the GNN UNet": {"x_t": "The noisy chair: 2048 points partway between Gaussian noise (t = 0) and a real chair (t = 1).", "in_2048": "Two EdgeConvs on the full-resolution kNN graph lift each point's xyz to 64 features; a residual connection wraps the second.", "down_512": "Keeps 512 of the 2048 points as centres; each gathers its 16 nearest neighbours among all 2048 and takes a max, like a stride-2 convolution.", "down_128": "Down to 128 centres, 16 neighbours each among the 512, widening to 128 features.", "up_128": "Max-pools all 128 points into one shape vector, applies LayerNorm, time FiLM and GELU, and copies it back to every point: the only place the network sees the whole chair at once.", "concat": "Joins the encoder features of the same resolution onto the decoder's along the channel axis (the UNet skip connection).", "up_512": "Each of the 512 points copies the features of its nearest coarse point, then a linear layer maps them down: the upsampling step.", "up_2048": "The same nearest-point copy, back up to all 2048 points.", "out_2048": "A final pair of EdgeConvs on the full graph mixes the skip and upsampled features.", "out": "Linear 64 → 3, zero-initialised, so the first predicted velocity is 0.", "v̂ (B, 2048, 3)": "The predicted velocity of every point: which way it should move to go from noise to chair at time t.", "kNN graphs": "Neighbour indices computed once per forward pass from the noisy positions (no gradient) and reused by every layer at that level.", "t (B,)": "Flow time, one per sample; drawn logit-normal during training.", "t_mlp": "Sinusoidal embedding of t, then a 2-layer MLP; its output scales and shifts the features in all 9 layers (FiLM)."}, "Block diagram of SceneTransformer": {"table rows": "64 points around the table-top outline, always clean: the condition.", "object rows": "1,024 object points partway between noise and data: the part the model generates.", "inp": "Linear 3 → 256: each point's xyz becomes a 256-number token.", "fourier (RelFourier)": "The offset from each point to its nearest outline point, encoded with sin/cos at 8 frequencies, so tokens resolve centimetre detail relative to the table edge.", "type_emb": "Adds one of two learned vectors that marks a token as table or object.", "null_table": "A learned vector added to the table tokens when the table is hidden (drop = 1); it trains the unconditional branch used for guidance.", "AdaLNBlock × 8": "Eight transformer blocks. Every token attends to all 1,088 tokens, and the time vector c scales, shifts and gates each block.", "norm": "Final LayerNorm on each token.", "out": "Linear 256 → 3, zero-initialised: one velocity per point.", "v̂ (B, 1088, 3)": "The predicted velocity x₁ − x₀. The table rows are zeroed, so the table never moves.", "drop (B,)": "A per-scene flag, on for 10% of training scenes, that hides the table for classifier-free guidance.", "+": "Sums the token embeddings; the second + adds the null-table vector to hidden tables.", "t (B,)": "Flow time, one per scene: 0 is noise, 1 is data.", "sincos(t)": "Sinusoidal embedding of t at 32 frequencies (64 numbers).", "t_mlp (FCBlock)": "MLP 64 → 256 → 256 that turns the sinusoid into the time vector c.", "c (B, 256)": "The time vector that steers every transformer block through adaLN."}, "Block diagram of one AdaLNBlock": {"x": "The block's input tokens, (B, 1088, 256).", "norm1": "LayerNorm: each token's features rescaled to mean 0 and variance 1.", "norm2": "LayerNorm before the MLP.", "modulate": "Scales and shifts the normalised features with γ and β predicted from the time step.", "head i of h = 8": "One of 8 attention heads (stacked boxes); each mixes all 1,088 tokens with its own attention map.", "Q": "Linear 256 → 32: each token's query, what it looks for.", "K": "Linear 256 → 32: each token's key, what it offers.", "V": "Linear 256 → 32: each token's value, the information it passes on.", "softmax(QKᵀ/√d_k)": "Every token's similarity to every other token, turned into weights that sum to 1: a 1088 × 1088 map per head.", "A·V": "The weighted average of the values: each token's update gathered from all the others.", "Concat · Wᴼ": "Stacks the 8 head outputs back into 256 features and mixes them with one linear layer.", "c": "The time vector from the time MLP.", "adaLN_modulation": "SiLU and Linear 256 → 1536 turn c into a shift, scale and gate for each half of the block. Zero weights and a gate of 1 make the block start as a plain transformer layer.", "linear1": "Widens each token to 1,024 features.", "GELU": "Smooth nonlinearity between the two linear layers.", "linear2": "Narrows each token back to 256 features.", "x out": "The block's output, the same shape as its input, passed to the next block.", "×": "Gate: scales the update per channel by α before it is added back.", "+": "Residual add: the update is added to the block's input."}, "Left: the model as one RNN-style cell": {"f_θ": "One forward pass of the ObjectTransformer: the velocity of the next object's token at the current t (zoomed in on the right).", "decode o_k": "At t = 1 the token is decoded into a centre, a size and the class whose binary code is nearest; STOP ends the scene.", "table y": "The table outline (64 points, clean): the condition at every step.", "C_k−1": "The objects placed so far: the model's memory, which grows by one object per outer step.", "t": "Flow time of the inner loop, stepped from 0 to 1.", "+": "Euler step: x_t ← x_t + v̂ / 50.", "placed objects C": "Up to 40 clean tokens for the objects already placed; empty slots are masked.", "next object x_t": "The single noisy token being generated.", "inp": "Linear 3 → 256 for the table points, warm-started from the table-fill model.", "obj_inp": "One Linear 12 → 256 shared by placed and next tokens, so both live in the same space.", "type_emb": "Tags each token as table, placed object or next object.", "concat": "Stacks 64 table + 40 placed + 1 next token into one sequence of 105, each with its type tag.", "AdaLNBlock × 8": "The table-fill transformer blocks plus a padding mask, so empty slots are never attended to.", "norm": "Final LayerNorm.", "h[:, −1]": "Keeps only the last token, the next object; the table and placed objects are context.", "out": "Linear 256 → 12, zero-initialised: the next object's velocity.", "v̂ (B, 12)": "The velocity of the next-object token; nothing else is predicted.", "t (B,)": "Flow time, one per scene: 0 is noise, 1 is data.", "sincos(t)": "Sinusoidal embedding of t at 32 frequencies (64 numbers).", "t_mlp (FCBlock)": "MLP 64 → 256 → 256 that turns the sinusoid into the time vector c.", "c (B, 256)": "The time vector that steers every transformer block through adaLN."}, "How a training example is cut": {"flow matching on x₁": "The flow-matching loss on the target object: noise it to x_t and regress the velocity x₁ − x₀."}, "Autoregressive sampling loop": {"table y": "The table, plus any objects you want to start from.", "context C": "The objects placed so far (none at the start).", "Euler, 50 steps": "Turns fresh noise into one object token, conditioned on the table and C.", "decode": "Reads the centre, size and class (the nearest binary code) from the token.", "retrieve shapes": "Fills each box with a real scanned object of the same class and similar size."}}, tip = document.getElementById('tip');
+  const inside = (r, b) => b.x >= r.x - 1 && b.y >= r.y - 1 && b.x + b.width <= r.x + r.width + 1 && b.y + b.height <= r.y + r.height + 1;
+  const show = (e, text) => { tip.textContent = text; tip.hidden = false; move(e); };
+  const move = e => { const x = Math.min(e.clientX + 14, innerWidth - tip.offsetWidth - 8); tip.style.left = x + 'px'; tip.style.top = (e.clientY + 14) + 'px'; };
+  const hook = (el, text) => {
+    el.classList.add('hov');
+    el.addEventListener('mouseenter', e => show(e, text));
+    el.addEventListener('mousemove', move);
+    el.addEventListener('mouseleave', () => { tip.hidden = true; });
+  };
+  document.querySelectorAll('svg.d').forEach(svg => {
+    const key = Object.keys(DESC).find(k => (svg.getAttribute('aria-label') || '').startsWith(k));
+    if (!key) return;
+    const d = DESC[key];
+    // every drawing surface inside the figure (nested <svg> elements have their own coordinates)
+    [svg, ...svg.querySelectorAll('svg')].forEach(root => {
+      const rects = [...root.children].filter(n => n.tagName === 'rect').map((r, i) => ({ r, i, b: r.getBBox() }));
+      root.querySelectorAll(':scope > text.t').forEach(t => {
+        const name = t.textContent.trim();
+        if (!(name in d)) return;
+        const tb = t.getBBox();
+        const own = rects.filter(o => inside(o.b, tb)).sort((p, q) => (p.b.width * p.b.height - q.b.width * q.b.height) || (q.i - p.i))[0];   // smallest box; ties -> topmost (stacked copies)
+        if (own && !own.r.classList.contains('hov')) hook(own.r, d[name]);
+      });
+      root.querySelectorAll(':scope > circle').forEach(c => {
+        const sym = [...root.querySelectorAll(':scope > text')].find(t => Math.abs(+t.getAttribute('x') - +c.getAttribute('cx')) < 1 &&
+                      Math.abs(+t.getAttribute('y') - 4 - +c.getAttribute('cy')) < 3);
+        if (sym && sym.textContent.trim() in d) hook(c, d[sym.textContent.trim()]);
+      });
+    });
+  });
+})();
+</script>
+
