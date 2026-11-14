@@ -8,8 +8,11 @@
   "enable_gpu": true,
   "enable_internet": true,
   "dataset_sources": [
-    "kevinseriousying/tablefill"
+    "kevinseriousying/tablefill",
+    "kevinseriousying/tablefill-cond"
   ],
   "competition_sources": [],
-  "enable_tpu": false
+  "enable_tpu": false,
+  "machine_shape": "NvidiaTeslaT4",
+  "kernel_sources": []
 }

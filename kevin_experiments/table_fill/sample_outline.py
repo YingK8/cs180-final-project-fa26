@@ -1,11 +1,11 @@
-"""Fill simple geometric table outlines with a trained 'cond' checkpoint, locally.
-Runs the notebook's own cells (data/box stats, model, train() -> loads OUT/outline_ema.pt, samplers),
+"""Fill simple geometric table outlines with a trained 'clean' checkpoint, locally.
+Runs the notebook's own cells (data/box stats, model, train() -> loads OUT/clean_ema.pt, samplers),
 then calls fill_table on hand-made shapes. Usage (from the repo root): .venv/bin/python kevin_experiments/table_fill/sample_outline.py [ckpt.pt]"""
 import json, math, shutil, sys
 from pathlib import Path
 
-ckpt = Path(sys.argv[1] if len(sys.argv) > 1 else 'kevin_experiments/table_fill/results/cond_ema.pt')
-dst = Path('kevin_experiments/table_fill/results/cond_ema.pt')
+ckpt = Path(sys.argv[1] if len(sys.argv) > 1 else 'kevin_experiments/table_fill/results/clean_ema.pt')
+dst = Path('kevin_experiments/table_fill/results/clean_ema.pt')
 dst.parent.mkdir(parents=True, exist_ok=True)
 if ckpt.resolve() != dst.resolve():
     shutil.copy(ckpt, dst)                               # train() loads this and skips training
@@ -13,37 +13,42 @@ if ckpt.resolve() != dst.resolve():
 cells = [''.join(c['source']) for c in json.load(open('kevin_experiments/table_fill/table_fill_fm.ipynb'))['cells'] if c['cell_type'] == 'code']
 def build_cache_from_tar(tar_path):
     """Cell 5's caching loop, reading .npz straight out of the tarball (the unpacked set is ~10+ GB).
-    ponytail: tar order, not sorted(), so pick()'s random object subsets differ from Kaggle's; scenes are
-    re-sorted by name so the val split matches. Box stats are 0.5/99.5% quantiles, so the effect is tiny."""
+    Uses the same label-aware scene_tokens() as the notebook. ponytail: tar order, not sorted(), so
+    pick()'s random object subsets differ from Kaggle's; scenes are re-sorted by name so the val split
+    matches. Box stats are 0.5/99.5% quantiles, so the effect is tiny."""
     import io, tarfile
-    scenes, sizes, n_big = {}, [], 0
+    scenes, classes, sizes, n_big = {}, {}, [], 0
     with tarfile.open(tar_path, 'r|gz') as tf:
         for m in tqdm(tf, desc='caching from tar'):
             if not m.name.endswith('.npz'):
                 continue
-            top, obj = split_by_height(torch.from_numpy(np.load(io.BytesIO(tf.extractfile(m).read()))['xyz']).float().view(-1, 3))
-            if len(top) < 3 or not len(obj):
-                continue
-            tab = outline(top)
-            size = tab[:, :2].amax(0) - tab[:, :2].amin(0)
-            if size.max() > MAX_SIZE:
+            d = np.load(io.BytesIO(tf.extractfile(m).read()))
+            xyz = torch.from_numpy(d['xyz']).float().view(-1, 3)
+            sem = torch.from_numpy(d['semantic_label']).long().view(-1) if 'semantic_label' in d.files else torch.zeros(len(xyz), dtype=torch.long)
+            inst = torch.from_numpy(d['instance_label']).long().view(-1) if 'instance_label' in d.files else torch.zeros(len(xyz), dtype=torch.long)
+            out = scene_tokens(xyz, sem, inst)
+            if out is None:
                 n_big += 1
                 continue
-            scenes[m.name] = torch.cat([tab, pick(obj, NO)]) - bbox_center(tab)
-            sizes.append(size)
-    print(f'kept {len(scenes)} scenes ({n_big} dropped as wider than {MAX_SIZE} m)')
-    torch.save(torch.stack([scenes[k] for k in sorted(scenes)]), cache)
+            pts, cls = out
+            scenes[m.name], classes[m.name] = pts, cls
+            sizes.append(pts[:CACHE_NT, :2].amax(0) - pts[:CACHE_NT, :2].amin(0))
+    print(f'kept {len(scenes)} scenes ({n_big} dropped)')
+    keys = sorted(scenes)
+    torch.save({'points': torch.stack([scenes[k] for k in keys]),
+                'classes': torch.stack([classes[k] for k in keys])}, cache)
 
 
 TAR = Path('data/TO-Scene/npz-TO-crowd.tar.gz')
 for i in [0, 1, 2, 4, 5, 6, 7, 8, 12]:                   # setup, animate, data, model, train cfg, load, samplers, metrics
     src = cells[i]
     if i == 2:                                           # defs, then cache from the tarball, then the rest of the cell
-        pre, post = src.split("cache = OUT / f'{NAME}_outline_cache.pt'")
-        exec(pre + "cache = OUT / f'{NAME}_outline_cache.pt'")
+        pre, post = src.split("\nif not cache.exists():")
+        exec(pre)
+        cache = OUT / 'TO_Crowd_clean_cache.pt'
         if not cache.exists():
             build_cache_from_tar(TAR)
-        src = post
+        src = "if not cache.exists():" + post
     if i == 12:                                          # metric defs only, not the 128-scene eval
         src = src.split('\n\n\nev = ')[0]
     exec(src)

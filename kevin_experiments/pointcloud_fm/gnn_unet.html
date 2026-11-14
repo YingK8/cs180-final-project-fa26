@@ -1,0 +1,561 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Point-Cloud GNN UNet</title>
+<script>window.MathJax = { tex: { inlineMath: [['\\(', '\\)']] }, svg: { fontCache: 'global' } };</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-svg.js" async></script>
+<style>
+  /* Plain black on white, one column; diagrams scroll inside their own box on phones. Same style as table_fill/results/architecture.html. */
+  :root { --bg: #fff; --fg: #000; --quiet: #555; --line: #000; --fill-cond: #f2f2f2; --fill-op: #e4e4e4; color-scheme: light; }
+  body { background: var(--bg); color: var(--fg); font: 15px/1.6 -apple-system, "Helvetica Neue", Arial, sans-serif;
+         padding-block: 32px 64px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+  main { max-width: 1080px; margin: 0 auto; display: grid; gap: 28px; }
+  .prose { max-width: 70ch; }
+  h1 { font-size: 26px; margin: 0; }
+  h2 { font-size: 18px; margin: 0 0 8px; border-bottom: 1px solid var(--line); padding-bottom: 4px; }
+  p { margin: 0 0 10px; }
+  code { font: 13px ui-monospace, Menlo, monospace; }
+  .note { color: var(--quiet); font-size: 13px; }
+  .scroll { overflow-x: auto; border: 1px solid var(--line); }
+  svg.d { display: block; min-width: 900px; width: 100%; height: auto; }
+  svg.d text { font: 11px ui-monospace, Menlo, monospace; fill: var(--fg); text-anchor: middle; }
+  svg.d text.s { font-size: 9px; fill: var(--quiet); }
+  svg.d text.t { font-weight: 600; }
+  svg.d text.h { font-size: 12px; font-weight: 600; text-anchor: start; }
+  svg.d text.l { font-size: 9px; fill: var(--quiet); paint-order: stroke; stroke: var(--bg); stroke-width: 3px; }
+  svg.d text.st { text-anchor: start; }
+  svg.d rect, svg.d circle { fill: var(--bg); stroke: var(--line); stroke-width: 1; }
+  svg.d rect.cond { fill: var(--fill-cond); }
+  svg.d rect.op { fill: var(--fill-op); }
+  svg.d path { fill: none; stroke: var(--line); stroke-width: 1; }
+  svg.d path.k { stroke-dasharray: 2 3; }
+  svg.d path.r { stroke-dasharray: 5 4; }
+  dl { display: grid; grid-template-columns: max-content 1fr; gap: 6px 16px; margin: 0; }
+  dt { font: 600 13px ui-monospace, Menlo, monospace; }
+  dd { margin: 0; min-width: 0; }
+  table { border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+  th, td { border-bottom: 1px solid #ccc; padding: 4px 12px 4px 0; text-align: left; }
+  td.n, th.n { text-align: right; }
+  .legend { display: flex; flex-wrap: wrap; gap: 6px 20px; font-size: 12px; color: var(--quiet); margin-top: 6px; }
+  @media (max-width: 720px) { dl { grid-template-columns: 1fr; } dd { margin-bottom: 6px; } }
+</style>
+
+<main>
+<header class="prose">
+  <h1>Point-cloud GNN UNet</h1>
+  <p class="note"><code>kevin_experiments/pointcloud_fm/pointcloud_fm.ipynb</code> · <code>TimeConditionalUNet(num_hiddens=64)</code> · \(k = 16\) · 184,259 parameters</p>
+  <p>This is project 3's time-conditioned UNet rebuilt for 2048-point ShapeNet chairs. The levels 2048, 512 and 128 points replace the pixel grids 28², 14² and 7². Every convolution becomes an EdgeConv over a \(k\)-nearest-neighbour graph. The model still predicts the flow-matching velocity \(x_1 - x_0\).</p>
+</header>
+
+<section>
+  <h2>1. Architecture</h2>
+  <div class="scroll">
+  <svg class="d" viewBox="0 0 1000 480" role="img" aria-label="Block diagram of the GNN UNet">
+    <defs><marker id="a" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L8 4 L0 8 z" style="fill:#000;stroke:none"/></marker></defs>
+
+    <!-- encoder -->
+    <rect x="20" y="42" width="110" height="56"/>
+    <text class="t" x="75" y="65">x_t</text><text class="s" x="75" y="80">(B, 2048, 3)</text>
+    <path d="M130 70 H170" marker-end="url(#a)"/><text class="l" x="150" y="64">G₀</text>
+    <rect x="170" y="42" width="150" height="56"/>
+    <text class="t" x="245" y="62">in_2048</text><text class="s" x="245" y="77">ConvBlock: 2 EdgeConv</text><text class="s" x="245" y="90">(B, 2048, 64)</text>
+    <path d="M245 98 V182" marker-end="url(#a)"/><text class="l st" x="252" y="136">D₁: 512 centres,</text><text class="l st" x="252" y="148">16 nbrs of 2048</text>
+    <rect x="170" y="182" width="150" height="56"/>
+    <text class="t" x="245" y="202">down_512</text><text class="s" x="245" y="217">EdgeConv 64→64</text><text class="s" x="245" y="230">(B, 512, 64)</text>
+    <path d="M245 238 V322" marker-end="url(#a)"/><text class="l st" x="252" y="276">D₂: 128 centres,</text><text class="l st" x="252" y="288">16 nbrs of 512</text>
+    <rect x="170" y="322" width="150" height="56"/>
+    <text class="t" x="245" y="342">down_128</text><text class="s" x="245" y="357">EdgeConv 64→128</text><text class="s" x="245" y="370">(B, 128, 128)</text>
+
+    <!-- bottleneck -->
+    <path d="M320 350 H380" marker-end="url(#a)"/><text class="l" x="350" y="344">max over pts</text>
+    <rect class="op" x="380" y="322" width="160" height="56"/>
+    <text class="t" x="460" y="342">up_128</text><text class="s" x="460" y="357">(B, 1, 128) → Out</text><text class="s" x="460" y="370">broadcast (B, 128, 128)</text>
+    <path d="M540 350 H560" marker-end="url(#a)"/>
+    <rect class="op" x="560" y="326" width="100" height="48"/><text class="t" x="610" y="345">concat</text><text class="s" x="610" y="360">(B, 128, 256)</text>
+    <path class="r" d="M245 378 V402 H610 V374" marker-end="url(#a)"/><text class="l" x="420" y="398">skip (B, 128, 128)</text>
+
+    <!-- decoder -->
+    <path d="M660 350 H680 V238" marker-end="url(#a)"/><text class="l st" x="686" y="292">U₁: nearest of 128</text>
+    <rect x="600" y="182" width="160" height="56"/>
+    <text class="t" x="680" y="202">up_512</text><text class="s" x="680" y="217">UpConv 256→64</text><text class="s" x="680" y="230">(B, 512, 64)</text>
+    <rect class="op" x="630" y="118" width="100" height="44"/><text class="t" x="680" y="136">concat</text><text class="s" x="680" y="151">(B, 512, 128)</text>
+    <path d="M680 182 V162" marker-end="url(#a)"/>
+    <path class="r" d="M320 200 H540 V140 H630" marker-end="url(#a)"/><text class="l" x="440" y="194">skip (B, 512, 64)</text>
+    <path d="M680 118 V98" marker-end="url(#a)"/><text class="l st" x="736" y="114">U₀: nearest of 512</text>
+    <rect x="580" y="42" width="120" height="56"/>
+    <text class="t" x="640" y="62">up_2048</text><text class="s" x="640" y="77">UpConv 128→64</text><text class="s" x="640" y="90">(B, 2048, 64)</text>
+    <path d="M700 70 H715" marker-end="url(#a)"/>
+    <rect class="op" x="715" y="48" width="90" height="44"/><text class="t" x="760" y="66">concat</text><text class="s" x="760" y="81">(B, 2048, 128)</text>
+    <path class="r" d="M245 42 V20 H760 V48" marker-end="url(#a)"/><text class="l" x="510" y="16">skip (B, 2048, 64)</text>
+    <path d="M805 70 H820" marker-end="url(#a)"/>
+    <rect x="820" y="42" width="160" height="56"/>
+    <text class="t" x="900" y="62">out_2048</text><text class="s" x="900" y="77">ConvBlock 128→64, G₀</text><text class="s" x="900" y="90">(B, 2048, 64)</text>
+    <path d="M895 98 V182" marker-end="url(#a)"/>
+    <rect x="810" y="182" width="170" height="48"/>
+    <text class="t" x="895" y="201">out</text><text class="s" x="895" y="216">Linear 64→3, zero-init</text>
+    <path d="M895 230 V270" marker-end="url(#a)"/>
+    <rect x="810" y="270" width="170" height="48"/>
+    <text class="t" x="895" y="289">v̂ (B, 2048, 3)</text><text class="s" x="895" y="304">velocity x₁ − x₀</text>
+
+    <!-- graphs -->
+    <rect class="op" x="810" y="336" width="170" height="86"/>
+    <text class="t" x="895" y="354">kNN graphs</text>
+    <text class="s" x="895" y="368">from x_t, no gradient</text>
+    <text class="s" x="895" y="381">G₀ (B, 2048, 16)</text>
+    <text class="s" x="895" y="394">D₁ (B, 512, 16) D₂ (B, 128, 16)</text>
+    <text class="s" x="895" y="407">U₁ (B, 512, 1) U₀ (B, 2048, 1)</text>
+
+    <!-- time -->
+    <rect x="20" y="432" width="90" height="40"/><text class="t" x="65" y="449">t (B,)</text><text class="s" x="65" y="463">logit-normal</text>
+    <path d="M110 452 H140" marker-end="url(#a)"/>
+    <rect class="cond" x="140" y="432" width="220" height="40"/><text class="t" x="250" y="449">t_mlp</text><text class="s" x="250" y="463">sincos 64 → 64 → 64: temb (B, 64)</text>
+    <path class="k" d="M360 452 H980"/><text class="l" x="670" y="447">temb → FiLM (1+γ)⊙LN(h)+β inside all 9 Out layers</text>
+  </svg>
+  </div>
+  <div class="legend"><span>── forward pass</span><span>- - skip connection</span><span>┈┈ time conditioning</span><span>concat = join along the channel axis</span><span>G, D, U = kNN index tensors</span></div>
+</section>
+
+<section>
+  <h2>2. Blocks, one sentence each</h2>
+  <dl>
+    <dt>x_t</dt><dd>2048 chair points in box coordinates, partway between Gaussian noise and data.</dd>
+    <dt>kNN graphs</dt><dd>The model builds five index tensors from the noisy positions once per forward pass with <code>cdist(...).topk(16)</code>, and every layer at that level reuses them.</dd>
+    <dt>in_2048</dt><dd>Two EdgeConvs on the 2048-point graph \(G_0\) lift xyz to 64 channels, with a residual around the second.</dd>
+    <dt>down_512, down_128</dt><dd>An EdgeConv whose centres are the first \(N/4\) points, which form a random subset because the loader shuffles points, plays the role of a stride-2 convolution.</dd>
+    <dt>up_128</dt><dd>A max over all 128 points gives one 128-dim shape vector, which goes through LayerNorm, FiLM and GELU and is copied back to every point.</dd>
+    <dt>up_512, up_2048</dt><dd>Each fine point copies the features of its nearest coarse point, then a linear layer maps them down, which plays the role of a transposed convolution.</dd>
+    <dt>concat</dt><dd>Each decoder level joins the encoder features from the same level onto its own along the channel axis, so 64 + 64 channels become 128, as in project 3's UNet.</dd>
+    <dt>out_2048, out</dt><dd>A final ConvBlock and a zero-initialised linear layer read a 3-dim velocity off each point.</dd>
+    <dt>t_mlp, FiLM</dt><dd>The time embedding sets a scale \(\gamma\) and shift \(\beta\) after the LayerNorm in every layer, zero-initialised so each layer starts unconditioned.</dd>
+  </dl>
+</section>
+
+<section class="prose">
+  <h2>3. Equations</h2>
+  <p>EdgeConv (DGCNN, Wang et al. 2019) at centre \(i\) with neighbour set \(\mathcal N_k(i)\), features \(h\) and positions \(p\):</p>
+  \[ h_i' = \max_{j\in\mathcal N_k(i)} \Theta\,\big[h_i;\ h_j - h_i;\ p_j - p_i\big] \]
+  <p>\(\Theta\) is linear, so the notebook splits it as \(\Theta = [W_1\ W_2\ W_3]\) and computes it without a \((B, N, k, 2C)\) edge tensor:</p>
+  \[ h_i' = W_1 h_i - u_i + \max_{j\in\mathcal N_k(i)} u_j, \qquad u = W_2 h + W_3 p \]
+  <p>Each EdgeConv then applies the same output block, \(\mathrm{Out}(z) = \mathrm{GELU}\big((1+\gamma)\odot\mathrm{LN}(z) + \beta\big)\) with \((\gamma,\beta)\) from the time embedding. An UpConv computes \(h_i' = \mathrm{Out}(W h_{\mathrm{nn}(i)})\), where \(\mathrm{nn}(i)\) is the nearest coarse point.</p>
+</section>
+
+<section>
+  <h2>4. Parameters</h2>
+  <div class="scroll" style="border:0">
+  <table>
+    <tr><th>Module</th><th>Shape</th><th class="n">Params</th></tr>
+    <tr><td>t_mlp</td><td>64→64→64</td><td class="n">8,320</td></tr>
+    <tr><td>in_2048</td><td>2 × EdgeConv, 3→64</td><td class="n">25,728</td></tr>
+    <tr><td>down_512</td><td>EdgeConv 64→64</td><td class="n">16,768</td></tr>
+    <tr><td>down_128</td><td>EdgeConv 64→128</td><td class="n">33,536</td></tr>
+    <tr><td>up_128</td><td>Out (FiLM) 128</td><td class="n">16,640</td></tr>
+    <tr><td>up_512</td><td>UpConv 256→64</td><td class="n">24,768</td></tr>
+    <tr><td>up_2048</td><td>UpConv 128→64</td><td class="n">16,576</td></tr>
+    <tr><td>out_2048</td><td>2 × EdgeConv, 128→64</td><td class="n">41,728</td></tr>
+    <tr><td>out</td><td>Linear 64→3</td><td class="n">195</td></tr>
+    <tr><th>Total</th><th></th><th class="n">184,259</th></tr>
+  </table>
+  </div>
+</section>
+
+<section>
+  <h2>5. Convolution kernel vs kNN neighbourhood vs attention</h2>
+  <div class="scroll">
+  <svg class="d" viewBox="0 0 1000 400" role="img" aria-label="A 3 by 3 convolution kernel, a kNN neighbourhood on points, and a kNN mask next to a full attention matrix">
+    <text class="h" x="20" y="24">(a) 3×3 convolution on a pixel grid</text>
+    <text class="h" x="360" y="24">(b) kNN EdgeConv on points</text>
+    <text class="h" x="700" y="24">(c) kNN = masked attention</text>
+
+    <!-- (a) 7x7 grid, 3x3 kernel -->
+    <g style="stroke:#bbb">
+      <path d="M34 40 V292 M70 40 V292 M106 40 V292 M142 40 V292 M178 40 V292 M214 40 V292 M250 40 V292 M286 40 V292"/>
+      <path d="M34 40 H286 M34 76 H286 M34 112 H286 M34 148 H286 M34 184 H286 M34 220 H286 M34 256 H286 M34 292 H286"/>
+    </g>
+    <rect x="106" y="112" width="108" height="108" style="fill:#e4e4e4;stroke:#000;stroke-width:1.5"/>
+    <path d="M142 112 V220 M178 112 V220 M106 148 H214 M106 184 H214" style="stroke:#000"/>
+    <text x="124" y="134">W₁</text><text x="160" y="134">W₂</text><text x="196" y="134">W₃</text>
+    <text x="124" y="170">W₄</text><text class="t" x="160" y="170">W₅</text><text x="196" y="170">W₆</text>
+    <text x="124" y="206">W₇</text><text x="160" y="206">W₈</text><text x="196" y="206">W₉</text>
+    <text class="s st" x="34" y="314">Neighbours are fixed by the grid and ordered.</text>
+    <text class="s st" x="34" y="328">Each offset Δ has its own weight W_Δ.</text>
+    <text class="s st" x="34" y="342">Reach: 3×3 pixels per layer.</text>
+
+    <!-- (b) points -->
+    <rect x="374" y="40" width="252" height="252" style="fill:none;stroke:#bbb"/>
+    <circle cx="474.8" cy="169.9" r="55.7" style="fill:none;stroke:#000;stroke-dasharray:3 3"/>
+    <path d="M474.8 169.9 L483.9 186.1"/>
+    <path d="M474.8 169.9 L450.0 200.4"/>
+    <path d="M474.8 169.9 L433.6 176.4"/>
+    <path d="M474.8 169.9 L514.3 142.7"/>
+    <path d="M474.8 169.9 L432.1 196.2"/>
+    <path d="M474.8 169.9 L453.3 122.9"/>
+    <circle cx="403.9" cy="105.0" r="2.5" style="fill:#fff;stroke:#000"/>
+    <circle cx="569.8" cy="185.0" r="2.5" style="fill:#fff;stroke:#000"/>
+    <circle cx="405.9" cy="150.5" r="2.5" style="fill:#fff;stroke:#000"/>
+    <circle cx="495.1" cy="87.1" r="2.5" style="fill:#fff;stroke:#000"/>
+    <circle cx="554.4" cy="76.4" r="2.5" style="fill:#fff;stroke:#000"/>
+    <circle cx="474.8" cy="169.9" r="5" style="fill:#000;stroke:#000"/>
+    <circle cx="483.9" cy="186.1" r="3.5" style="fill:#888;stroke:#000"/>
+    <circle cx="555.1" cy="271.8" r="2.5" style="fill:#fff;stroke:#000"/>
+    <circle cx="450.0" cy="200.4" r="3.5" style="fill:#888;stroke:#000"/>
+    <circle cx="545.5" cy="117.9" r="2.5" style="fill:#fff;stroke:#000"/>
+    <circle cx="384.4" cy="275.8" r="2.5" style="fill:#fff;stroke:#000"/>
+    <circle cx="453.3" cy="122.9" r="3.5" style="fill:#888;stroke:#000"/>
+    <circle cx="590.8" cy="185.7" r="2.5" style="fill:#fff;stroke:#000"/>
+    <circle cx="493.3" cy="229.4" r="2.5" style="fill:#fff;stroke:#000"/>
+    <circle cx="391.1" cy="214.0" r="2.5" style="fill:#fff;stroke:#000"/>
+    <circle cx="470.8" cy="71.1" r="2.5" style="fill:#fff;stroke:#000"/>
+    <circle cx="537.2" cy="266.0" r="2.5" style="fill:#fff;stroke:#000"/>
+    <circle cx="432.1" cy="196.2" r="3.5" style="fill:#888;stroke:#000"/>
+    <circle cx="453.2" cy="222.0" r="2.5" style="fill:#fff;stroke:#000"/>
+    <circle cx="551.5" cy="100.8" r="2.5" style="fill:#fff;stroke:#000"/>
+    <circle cx="576.5" cy="202.6" r="2.5" style="fill:#fff;stroke:#000"/>
+    <circle cx="542.4" cy="240.2" r="2.5" style="fill:#fff;stroke:#000"/>
+    <circle cx="483.4" cy="226.0" r="2.5" style="fill:#fff;stroke:#000"/>
+    <circle cx="587.7" cy="73.8" r="2.5" style="fill:#fff;stroke:#000"/>
+    <circle cx="581.1" cy="141.4" r="2.5" style="fill:#fff;stroke:#000"/>
+    <circle cx="495.3" cy="84.0" r="2.5" style="fill:#fff;stroke:#000"/>
+    <circle cx="546.0" cy="117.8" r="2.5" style="fill:#fff;stroke:#000"/>
+    <circle cx="586.0" cy="113.9" r="2.5" style="fill:#fff;stroke:#000"/>
+    <circle cx="514.3" cy="142.7" r="3.5" style="fill:#888;stroke:#000"/>
+    <circle cx="526.2" cy="95.7" r="2.5" style="fill:#fff;stroke:#000"/>
+    <circle cx="425.9" cy="223.2" r="2.5" style="fill:#fff;stroke:#000"/>
+    <circle cx="558.5" cy="181.5" r="2.5" style="fill:#fff;stroke:#000"/>
+    <circle cx="597.6" cy="97.8" r="2.5" style="fill:#fff;stroke:#000"/>
+    <circle cx="581.4" cy="89.3" r="2.5" style="fill:#fff;stroke:#000"/>
+    <circle cx="607.7" cy="194.7" r="2.5" style="fill:#fff;stroke:#000"/>
+    <circle cx="524.8" cy="275.1" r="2.5" style="fill:#fff;stroke:#000"/>
+    <circle cx="566.5" cy="233.2" r="2.5" style="fill:#fff;stroke:#000"/>
+    <circle cx="396.6" cy="135.7" r="2.5" style="fill:#fff;stroke:#000"/>
+    <circle cx="403.8" cy="94.9" r="2.5" style="fill:#fff;stroke:#000"/>
+    <circle cx="433.7" cy="249.1" r="2.5" style="fill:#fff;stroke:#000"/>
+    <circle cx="413.5" cy="118.9" r="2.5" style="fill:#fff;stroke:#000"/>
+    <circle cx="498.3" cy="247.0" r="2.5" style="fill:#fff;stroke:#000"/>
+    <circle cx="607.9" cy="214.3" r="2.5" style="fill:#fff;stroke:#000"/>
+    <circle cx="433.6" cy="176.4" r="3.5" style="fill:#888;stroke:#000"/>
+    <text class="s st" x="482.8" y="163.9">i</text>
+    <text class="s st" x="374" y="314">Neighbours are the k nearest points (6 drawn; k = 16).</text>
+    <text class="s st" x="374" y="328">One shared Θ reads the offset p_j − p_i,</text>
+    <text class="s st" x="374" y="342">and a max over j ignores neighbour order.</text>
+    <text class="s st" x="374" y="356">The graph comes from noisy x_t.</text>
+
+    <!-- (c) matrices -->
+    <text class="t" x="774" y="70">kNN mask, k = 3</text>
+    <text class="t" x="914" y="70">global attention</text>
+    <rect x="714" y="80" width="10" height="10" style="fill:#000;stroke:#ccc;stroke-width:0.5"/>
+    <rect x="724" y="80" width="10" height="10" style="fill:#fff;stroke:#ccc;stroke-width:0.5"/>
+    <rect x="734" y="80" width="10" height="10" style="fill:#fff;stroke:#ccc;stroke-width:0.5"/>
+    <rect x="744" y="80" width="10" height="10" style="fill:#fff;stroke:#ccc;stroke-width:0.5"/>
+    <rect x="754" y="80" width="10" height="10" style="fill:#000;stroke:#ccc;stroke-width:0.5"/>
+    <rect x="764" y="80" width="10" height="10" style="fill:#000;stroke:#ccc;stroke-width:0.5"/>
+    <rect x="774" y="80" width="10" height="10" style="fill:#fff;stroke:#ccc;stroke-width:0.5"/>
+    <rect x="784" y="80" width="10" height="10" style="fill:#fff;stroke:#ccc;stroke-width:0.5"/>
+    <rect x="794" y="80" width="10" height="10" style="fill:#fff;stroke:#ccc;stroke-width:0.5"/>
+    <rect x="804" y="80" width="10" height="10" style="fill:#fff;stroke:#ccc;stroke-width:0.5"/>
+    <rect x="814" y="80" width="10" height="10" style="fill:#fff;stroke:#ccc;stroke-width:0.5"/>
+    <rect x="824" y="80" width="10" height="10" style="fill:#fff;stroke:#ccc;stroke-width:0.5"/>
+    <rect x="714" y="90" width="10" height="10" style="fill:#fff;stroke:#ccc;stroke-width:0.5"/>
+    <rect x="724" y="90" width="10" height="10" style="fill:#000;stroke:#ccc;stroke-width:0.5"/>
+    <rect x="734" y="90" width="10" height="10" style="fill:#fff;stroke:#ccc;stroke-width:0.5"/>
+    <rect x="744" y="90" width="10" height="10" style="fill:#000;stroke:#ccc;stroke-width:0.5"/>
+    <rect x="754" y="90" width="10" height="10" style="fill:#fff;stroke:#ccc;stroke-width:0.5"/>
+    <rect x="764" y="90" width="10" height="10" style="fill:#fff;stroke:#ccc;stroke-width:0.5"/>
+    <rect x="774" y="90" width="10" height="10" style="fill:#fff;stroke:#ccc;stroke-width:0.5"/>
+    <rect x="784" y="90" width="10" height="10" style="fill:#000;stroke:#ccc;stroke-width:0.5"/>
+    <rect x="794" y="90" width="10" height="10" style="fill:#fff;stroke:#ccc;stroke-width:0.5"/>
+    <rect x="804" y="90" width="10" height="10" style="fill:#fff;stroke:#ccc;stroke-width:0.5"/>
+    <rect x="814" y="90" width="10" height="10" style="fill:#fff;stroke:#ccc;stroke-width:0.5"/>
+    <rect x="824" y="90" width="10" height="10" style="fill:#fff;stroke:#ccc;stroke-width:0.5"/>
+    <rect x="714" y="100" width="10" height="10" style="fill:#fff;stroke:#ccc;stroke-width:0.5"/>
+    <rect x="724" y="100" width="10" height="10" style="fill:#fff;stroke:#ccc;stroke-width:0.5"/>
+    <rect x="734" y="100" width="10" height="10" style="fill:#000;stroke:#ccc;stroke-width:0.5"/>
+    <rect x="744" y="100" width="10" height="10" style="fill:#000;stroke:#ccc;stroke-width:0.5"/>
+    <rect x="754" y="100" width="10" height="10" style="fill:#fff;stroke:#ccc;stroke-width:0.5"/>
+    <rect x="764" y="100" width="10" height="10" style="fill:#fff;stroke:#ccc;stroke-width:0.5"/>
+    <rect x="774" y="100" width="10" height="10" style="fill:#000;stroke:#ccc;stroke-width:0.5"/>
+    <rect x="784" y="100" width="10" height="10" style="fill:#fff;stroke:#ccc;stroke-width:0.5"/>
+    <rect x="794" y="100" width="10" height="10" style="fill:#fff;stroke:#ccc;stroke-width:0.5"/>
+    <rect x="804" y="100" width="10" height="10" style="fill:#fff;stroke:#ccc;stroke-width:0.5"/>
+    <rect x="814" y="100" width="10" height="10" style="fill:#fff;stroke:#ccc;stroke-width:0.5"/>
+    <rect x="824" y="100" width="10" height="10" style="fill:#fff;stroke:#ccc;stroke-width:0.5"/>
+    <rect x="714" y="110" width="10" height="10" style="fill:#fff;stroke:#ccc;stroke-width:0.5"/>
+    <rect x="724" y="110" width="10" height="10" style="fill:#000;stroke:#ccc;stroke-width:0.5"/>
+    <rect x="734" y="110" width="10" height="10" style="fill:#fff;stroke:#ccc;stroke-width:0.5"/>
+    <rect x="744" y="110" width="10" height="10" style="fill:#000;stroke:#ccc;stroke-width:0.5"/>
+    <rect x="754" y="110" width="10" height="10" style="fill:#fff;stroke:#ccc;stroke-width:0.5"/>
+    <rect x="764" y="110" width="10" height="10" style="fill:#fff;stroke:#ccc;stroke-width:0.5"/>
+    <rect x="774" y="110" width="10" height="10" style="fill:#fff;stroke:#ccc;stroke-width:0.5"/>
+    <rect x="784" y="110" width="10" height="10" style="fill:#000;stroke:#ccc;stroke-width:0.5"/>
+    <rect x="794" y="110" width="10" height="10" style="fill:#fff;stroke:#ccc;stroke-width:0.5"/>
+    <rect x="804" y="110" width="10" height="10" style="fill:#fff;stroke:#ccc;stroke-width:0.5"/>
+    <rect x="814" y="110" width="10" height="10" style="fill:#fff;stroke:#ccc;stroke-width:0.5"/>
+    <rect x="824" y="110" width="10" height="10" style="fill:#fff;stroke:#ccc;stroke-width:0.5"/>
+    <rect x="714" y="120" width="10" height="10" style="fill:#000;stroke:#ccc;stroke-width:0.5"/>
+    <rect x="724" y="120" width="10" height="10" style="fill:#fff;stroke:#ccc;stroke-width:0.5"/>
+    <rect x="734" y="120" width="10" height="10" style="fill:#fff;stroke:#ccc;stroke-width:0.5"/>
+    <rect x="744" y="120" width="10" height="10" style="fill:#fff;stroke:#ccc;stroke-width:0.5"/>
+    <rect x="754" y="120" width="10" height="10" style="fill:#000;stroke:#ccc;stroke-width:0.5"/>
+    <rect x="764" y="120" width="10" height="10" style="fill:#000;stroke:#ccc;stroke-width:0.5"/>
+    <rect x="774" y="120" width="10" height="10" style="fill:#fff;stroke:#ccc;stroke-width:0.5"/>
+    <rect x="784" y="120" width="10" height="10" style="fill:#fff;stroke:#ccc;stroke-width:0.5"/>
+    <rect x="794" y="120" width="10" height="10" style="fill:#fff;stroke:#ccc;stroke-width:0.5"/>
+    <rect x="804" y="120" width="10" height="10" style="fill:#fff;stroke:#ccc;stroke-width:0.5"/>
+    <rect x="814" y="120" width="10" height="10" style="fill:#fff;stroke:#ccc;stroke-width:0.5"/>
+    <rect x="824" y="120" width="10" height="10" style="fill:#fff;stroke:#ccc;stroke-width:0.5"/>
+    <rect x="714" y="130" width="10" height="10" style="fill:#000;stroke:#ccc;stroke-width:0.5"/>
+    <rect x="724" y="130" width="10" height="10" style="fill:#fff;stroke:#ccc;stroke-width:0.5"/>
+    <rect x="734" y="130" width="10" height="10" style="fill:#fff;stroke:#ccc;stroke-width:0.5"/>
+    <rect x="744" y="130" width="10" height="10" style="fill:#fff;stroke:#ccc;stroke-width:0.5"/>
+    <rect x="754" y="130" width="10" height="10" style="fill:#000;stroke:#ccc;stroke-width:0.5"/>
+    <rect x="764" y="130" width="10" height="10" style="fill:#000;stroke:#ccc;stroke-width:0.5"/>
+    <rect x="774" y="130" width="10" height="10" style="fill:#fff;stroke:#ccc;stroke-width:0.5"/>
+    <rect x="784" y="130" width="10" height="10" style="fill:#fff;stroke:#ccc;stroke-width:0.5"/>
+    <rect x="794" y="130" width="10" height="10" style="fill:#fff;stroke:#ccc;stroke-width:0.5"/>
+    <rect x="804" y="130" width="10" height="10" style="fill:#fff;stroke:#ccc;stroke-width:0.5"/>
+    <rect x="814" y="130" width="10" height="10" style="fill:#fff;stroke:#ccc;stroke-width:0.5"/>
+    <rect x="824" y="130" width="10" height="10" style="fill:#fff;stroke:#ccc;stroke-width:0.5"/>
+    <rect x="714" y="140" width="10" height="10" style="fill:#fff;stroke:#ccc;stroke-width:0.5"/>
+    <rect x="724" y="140" width="10" height="10" style="fill:#fff;stroke:#ccc;stroke-width:0.5"/>
+    <rect x="734" y="140" width="10" height="10" style="fill:#000;stroke:#ccc;stroke-width:0.5"/>
+    <rect x="744" y="140" width="10" height="10" style="fill:#fff;stroke:#ccc;stroke-width:0.5"/>
+    <rect x="754" y="140" width="10" height="10" style="fill:#fff;stroke:#ccc;stroke-width:0.5"/>
+    <rect x="764" y="140" width="10" height="10" style="fill:#fff;stroke:#ccc;stroke-width:0.5"/>
+    <rect x="774" y="140" width="10" height="10" style="fill:#000;stroke:#ccc;stroke-width:0.5"/>
+    <rect x="784" y="140" width="10" height="10" style="fill:#fff;stroke:#ccc;stroke-width:0.5"/>
+    <rect x="794" y="140" width="10" height="10" style="fill:#fff;stroke:#ccc;stroke-width:0.5"/>
+    <rect x="804" y="140" width="10" height="10" style="fill:#fff;stroke:#ccc;stroke-width:0.5"/>
+    <rect x="814" y="140" width="10" height="10" style="fill:#000;stroke:#ccc;stroke-width:0.5"/>
+    <rect x="824" y="140" width="10" height="10" style="fill:#fff;stroke:#ccc;stroke-width:0.5"/>
+    <rect x="714" y="150" width="10" height="10" style="fill:#fff;stroke:#ccc;stroke-width:0.5"/>
+    <rect x="724" y="150" width="10" height="10" style="fill:#000;stroke:#ccc;stroke-width:0.5"/>
+    <rect x="734" y="150" width="10" height="10" style="fill:#fff;stroke:#ccc;stroke-width:0.5"/>
+    <rect x="744" y="150" width="10" height="10" style="fill:#fff;stroke:#ccc;stroke-width:0.5"/>
+    <rect x="754" y="150" width="10" height="10" style="fill:#fff;stroke:#ccc;stroke-width:0.5"/>
+    <rect x="764" y="150" width="10" height="10" style="fill:#fff;stroke:#ccc;stroke-width:0.5"/>
+    <rect x="774" y="150" width="10" height="10" style="fill:#fff;stroke:#ccc;stroke-width:0.5"/>
+    <rect x="784" y="150" width="10" height="10" style="fill:#000;stroke:#ccc;stroke-width:0.5"/>
+    <rect x="794" y="150" width="10" height="10" style="fill:#fff;stroke:#ccc;stroke-width:0.5"/>
+    <rect x="804" y="150" width="10" height="10" style="fill:#fff;stroke:#ccc;stroke-width:0.5"/>
+    <rect x="814" y="150" width="10" height="10" style="fill:#fff;stroke:#ccc;stroke-width:0.5"/>
+    <rect x="824" y="150" width="10" height="10" style="fill:#000;stroke:#ccc;stroke-width:0.5"/>
+    <rect x="714" y="160" width="10" height="10" style="fill:#fff;stroke:#ccc;stroke-width:0.5"/>
+    <rect x="724" y="160" width="10" height="10" style="fill:#fff;stroke:#ccc;stroke-width:0.5"/>
+    <rect x="734" y="160" width="10" height="10" style="fill:#fff;stroke:#ccc;stroke-width:0.5"/>
+    <rect x="744" y="160" width="10" height="10" style="fill:#fff;stroke:#ccc;stroke-width:0.5"/>
+    <rect x="754" y="160" width="10" height="10" style="fill:#fff;stroke:#ccc;stroke-width:0.5"/>
+    <rect x="764" y="160" width="10" height="10" style="fill:#fff;stroke:#ccc;stroke-width:0.5"/>
+    <rect x="774" y="160" width="10" height="10" style="fill:#fff;stroke:#ccc;stroke-width:0.5"/>
+    <rect x="784" y="160" width="10" height="10" style="fill:#fff;stroke:#ccc;stroke-width:0.5"/>
+    <rect x="794" y="160" width="10" height="10" style="fill:#000;stroke:#ccc;stroke-width:0.5"/>
+    <rect x="804" y="160" width="10" height="10" style="fill:#000;stroke:#ccc;stroke-width:0.5"/>
+    <rect x="814" y="160" width="10" height="10" style="fill:#000;stroke:#ccc;stroke-width:0.5"/>
+    <rect x="824" y="160" width="10" height="10" style="fill:#fff;stroke:#ccc;stroke-width:0.5"/>
+    <rect x="714" y="170" width="10" height="10" style="fill:#fff;stroke:#ccc;stroke-width:0.5"/>
+    <rect x="724" y="170" width="10" height="10" style="fill:#fff;stroke:#ccc;stroke-width:0.5"/>
+    <rect x="734" y="170" width="10" height="10" style="fill:#fff;stroke:#ccc;stroke-width:0.5"/>
+    <rect x="744" y="170" width="10" height="10" style="fill:#fff;stroke:#ccc;stroke-width:0.5"/>
+    <rect x="754" y="170" width="10" height="10" style="fill:#fff;stroke:#ccc;stroke-width:0.5"/>
+    <rect x="764" y="170" width="10" height="10" style="fill:#fff;stroke:#ccc;stroke-width:0.5"/>
+    <rect x="774" y="170" width="10" height="10" style="fill:#000;stroke:#ccc;stroke-width:0.5"/>
+    <rect x="784" y="170" width="10" height="10" style="fill:#fff;stroke:#ccc;stroke-width:0.5"/>
+    <rect x="794" y="170" width="10" height="10" style="fill:#000;stroke:#ccc;stroke-width:0.5"/>
+    <rect x="804" y="170" width="10" height="10" style="fill:#000;stroke:#ccc;stroke-width:0.5"/>
+    <rect x="814" y="170" width="10" height="10" style="fill:#fff;stroke:#ccc;stroke-width:0.5"/>
+    <rect x="824" y="170" width="10" height="10" style="fill:#fff;stroke:#ccc;stroke-width:0.5"/>
+    <rect x="714" y="180" width="10" height="10" style="fill:#fff;stroke:#ccc;stroke-width:0.5"/>
+    <rect x="724" y="180" width="10" height="10" style="fill:#fff;stroke:#ccc;stroke-width:0.5"/>
+    <rect x="734" y="180" width="10" height="10" style="fill:#fff;stroke:#ccc;stroke-width:0.5"/>
+    <rect x="744" y="180" width="10" height="10" style="fill:#fff;stroke:#ccc;stroke-width:0.5"/>
+    <rect x="754" y="180" width="10" height="10" style="fill:#000;stroke:#ccc;stroke-width:0.5"/>
+    <rect x="764" y="180" width="10" height="10" style="fill:#fff;stroke:#ccc;stroke-width:0.5"/>
+    <rect x="774" y="180" width="10" height="10" style="fill:#000;stroke:#ccc;stroke-width:0.5"/>
+    <rect x="784" y="180" width="10" height="10" style="fill:#fff;stroke:#ccc;stroke-width:0.5"/>
+    <rect x="794" y="180" width="10" height="10" style="fill:#fff;stroke:#ccc;stroke-width:0.5"/>
+    <rect x="804" y="180" width="10" height="10" style="fill:#fff;stroke:#ccc;stroke-width:0.5"/>
+    <rect x="814" y="180" width="10" height="10" style="fill:#000;stroke:#ccc;stroke-width:0.5"/>
+    <rect x="824" y="180" width="10" height="10" style="fill:#fff;stroke:#ccc;stroke-width:0.5"/>
+    <rect x="714" y="190" width="10" height="10" style="fill:#fff;stroke:#ccc;stroke-width:0.5"/>
+    <rect x="724" y="190" width="10" height="10" style="fill:#000;stroke:#ccc;stroke-width:0.5"/>
+    <rect x="734" y="190" width="10" height="10" style="fill:#fff;stroke:#ccc;stroke-width:0.5"/>
+    <rect x="744" y="190" width="10" height="10" style="fill:#fff;stroke:#ccc;stroke-width:0.5"/>
+    <rect x="754" y="190" width="10" height="10" style="fill:#fff;stroke:#ccc;stroke-width:0.5"/>
+    <rect x="764" y="190" width="10" height="10" style="fill:#fff;stroke:#ccc;stroke-width:0.5"/>
+    <rect x="774" y="190" width="10" height="10" style="fill:#fff;stroke:#ccc;stroke-width:0.5"/>
+    <rect x="784" y="190" width="10" height="10" style="fill:#000;stroke:#ccc;stroke-width:0.5"/>
+    <rect x="794" y="190" width="10" height="10" style="fill:#fff;stroke:#ccc;stroke-width:0.5"/>
+    <rect x="804" y="190" width="10" height="10" style="fill:#fff;stroke:#ccc;stroke-width:0.5"/>
+    <rect x="814" y="190" width="10" height="10" style="fill:#fff;stroke:#ccc;stroke-width:0.5"/>
+    <rect x="824" y="190" width="10" height="10" style="fill:#000;stroke:#ccc;stroke-width:0.5"/>
+    <rect x="714" y="80" width="120" height="120" style="fill:none;stroke:#000"/>
+    <rect x="854" y="80" width="10" height="10" style="fill:rgb(10,10,10);stroke:#ccc;stroke-width:0.5"/>
+    <rect x="864" y="80" width="10" height="10" style="fill:rgb(195,195,195);stroke:#ccc;stroke-width:0.5"/>
+    <rect x="874" y="80" width="10" height="10" style="fill:rgb(224,224,224);stroke:#ccc;stroke-width:0.5"/>
+    <rect x="884" y="80" width="10" height="10" style="fill:rgb(244,244,244);stroke:#ccc;stroke-width:0.5"/>
+    <rect x="894" y="80" width="10" height="10" style="fill:rgb(238,238,238);stroke:#ccc;stroke-width:0.5"/>
+    <rect x="904" y="80" width="10" height="10" style="fill:rgb(240,240,240);stroke:#ccc;stroke-width:0.5"/>
+    <rect x="914" y="80" width="10" height="10" style="fill:rgb(235,235,235);stroke:#ccc;stroke-width:0.5"/>
+    <rect x="924" y="80" width="10" height="10" style="fill:rgb(244,244,244);stroke:#ccc;stroke-width:0.5"/>
+    <rect x="934" y="80" width="10" height="10" style="fill:rgb(239,239,239);stroke:#ccc;stroke-width:0.5"/>
+    <rect x="944" y="80" width="10" height="10" style="fill:rgb(240,240,240);stroke:#ccc;stroke-width:0.5"/>
+    <rect x="954" y="80" width="10" height="10" style="fill:rgb(243,243,243);stroke:#ccc;stroke-width:0.5"/>
+    <rect x="964" y="80" width="10" height="10" style="fill:rgb(242,242,242);stroke:#ccc;stroke-width:0.5"/>
+    <rect x="854" y="90" width="10" height="10" style="fill:rgb(241,241,241);stroke:#ccc;stroke-width:0.5"/>
+    <rect x="864" y="90" width="10" height="10" style="fill:rgb(232,232,232);stroke:#ccc;stroke-width:0.5"/>
+    <rect x="874" y="90" width="10" height="10" style="fill:rgb(225,225,225);stroke:#ccc;stroke-width:0.5"/>
+    <rect x="884" y="90" width="10" height="10" style="fill:rgb(116,116,116);stroke:#ccc;stroke-width:0.5"/>
+    <rect x="894" y="90" width="10" height="10" style="fill:rgb(236,236,236);stroke:#ccc;stroke-width:0.5"/>
+    <rect x="904" y="90" width="10" height="10" style="fill:rgb(222,222,222);stroke:#ccc;stroke-width:0.5"/>
+    <rect x="914" y="90" width="10" height="10" style="fill:rgb(232,232,232);stroke:#ccc;stroke-width:0.5"/>
+    <rect x="924" y="90" width="10" height="10" style="fill:rgb(149,149,149);stroke:#ccc;stroke-width:0.5"/>
+    <rect x="934" y="90" width="10" height="10" style="fill:rgb(237,237,237);stroke:#ccc;stroke-width:0.5"/>
+    <rect x="944" y="90" width="10" height="10" style="fill:rgb(224,224,224);stroke:#ccc;stroke-width:0.5"/>
+    <rect x="954" y="90" width="10" height="10" style="fill:rgb(242,242,242);stroke:#ccc;stroke-width:0.5"/>
+    <rect x="964" y="90" width="10" height="10" style="fill:rgb(236,236,236);stroke:#ccc;stroke-width:0.5"/>
+    <rect x="854" y="100" width="10" height="10" style="fill:rgb(242,242,242);stroke:#ccc;stroke-width:0.5"/>
+    <rect x="864" y="100" width="10" height="10" style="fill:rgb(177,177,177);stroke:#ccc;stroke-width:0.5"/>
+    <rect x="874" y="100" width="10" height="10" style="fill:rgb(211,211,211);stroke:#ccc;stroke-width:0.5"/>
+    <rect x="884" y="100" width="10" height="10" style="fill:rgb(235,235,235);stroke:#ccc;stroke-width:0.5"/>
+    <rect x="894" y="100" width="10" height="10" style="fill:rgb(240,240,240);stroke:#ccc;stroke-width:0.5"/>
+    <rect x="904" y="100" width="10" height="10" style="fill:rgb(233,233,233);stroke:#ccc;stroke-width:0.5"/>
+    <rect x="914" y="100" width="10" height="10" style="fill:rgb(238,238,238);stroke:#ccc;stroke-width:0.5"/>
+    <rect x="924" y="100" width="10" height="10" style="fill:rgb(241,241,241);stroke:#ccc;stroke-width:0.5"/>
+    <rect x="934" y="100" width="10" height="10" style="fill:rgb(235,235,235);stroke:#ccc;stroke-width:0.5"/>
+    <rect x="944" y="100" width="10" height="10" style="fill:rgb(63,63,63);stroke:#ccc;stroke-width:0.5"/>
+    <rect x="954" y="100" width="10" height="10" style="fill:rgb(236,236,236);stroke:#ccc;stroke-width:0.5"/>
+    <rect x="964" y="100" width="10" height="10" style="fill:rgb(240,240,240);stroke:#ccc;stroke-width:0.5"/>
+    <rect x="854" y="110" width="10" height="10" style="fill:rgb(240,240,240);stroke:#ccc;stroke-width:0.5"/>
+    <rect x="864" y="110" width="10" height="10" style="fill:rgb(238,238,238);stroke:#ccc;stroke-width:0.5"/>
+    <rect x="874" y="110" width="10" height="10" style="fill:rgb(185,185,185);stroke:#ccc;stroke-width:0.5"/>
+    <rect x="884" y="110" width="10" height="10" style="fill:rgb(150,150,150);stroke:#ccc;stroke-width:0.5"/>
+    <rect x="894" y="110" width="10" height="10" style="fill:rgb(220,220,220);stroke:#ccc;stroke-width:0.5"/>
+    <rect x="904" y="110" width="10" height="10" style="fill:rgb(215,215,215);stroke:#ccc;stroke-width:0.5"/>
+    <rect x="914" y="110" width="10" height="10" style="fill:rgb(209,209,209);stroke:#ccc;stroke-width:0.5"/>
+    <rect x="924" y="110" width="10" height="10" style="fill:rgb(207,207,207);stroke:#ccc;stroke-width:0.5"/>
+    <rect x="934" y="110" width="10" height="10" style="fill:rgb(243,243,243);stroke:#ccc;stroke-width:0.5"/>
+    <rect x="944" y="110" width="10" height="10" style="fill:rgb(235,235,235);stroke:#ccc;stroke-width:0.5"/>
+    <rect x="954" y="110" width="10" height="10" style="fill:rgb(215,215,215);stroke:#ccc;stroke-width:0.5"/>
+    <rect x="964" y="110" width="10" height="10" style="fill:rgb(233,233,233);stroke:#ccc;stroke-width:0.5"/>
+    <rect x="854" y="120" width="10" height="10" style="fill:rgb(231,231,231);stroke:#ccc;stroke-width:0.5"/>
+    <rect x="864" y="120" width="10" height="10" style="fill:rgb(236,236,236);stroke:#ccc;stroke-width:0.5"/>
+    <rect x="874" y="120" width="10" height="10" style="fill:rgb(235,235,235);stroke:#ccc;stroke-width:0.5"/>
+    <rect x="884" y="120" width="10" height="10" style="fill:rgb(194,194,194);stroke:#ccc;stroke-width:0.5"/>
+    <rect x="894" y="120" width="10" height="10" style="fill:rgb(228,228,228);stroke:#ccc;stroke-width:0.5"/>
+    <rect x="904" y="120" width="10" height="10" style="fill:rgb(223,223,223);stroke:#ccc;stroke-width:0.5"/>
+    <rect x="914" y="120" width="10" height="10" style="fill:rgb(196,196,196);stroke:#ccc;stroke-width:0.5"/>
+    <rect x="924" y="120" width="10" height="10" style="fill:rgb(201,201,201);stroke:#ccc;stroke-width:0.5"/>
+    <rect x="934" y="120" width="10" height="10" style="fill:rgb(184,184,184);stroke:#ccc;stroke-width:0.5"/>
+    <rect x="944" y="120" width="10" height="10" style="fill:rgb(243,243,243);stroke:#ccc;stroke-width:0.5"/>
+    <rect x="954" y="120" width="10" height="10" style="fill:rgb(184,184,184);stroke:#ccc;stroke-width:0.5"/>
+    <rect x="964" y="120" width="10" height="10" style="fill:rgb(235,235,235);stroke:#ccc;stroke-width:0.5"/>
+    <rect x="854" y="130" width="10" height="10" style="fill:rgb(232,232,232);stroke:#ccc;stroke-width:0.5"/>
+    <rect x="864" y="130" width="10" height="10" style="fill:rgb(220,220,220);stroke:#ccc;stroke-width:0.5"/>
+    <rect x="874" y="130" width="10" height="10" style="fill:rgb(227,227,227);stroke:#ccc;stroke-width:0.5"/>
+    <rect x="884" y="130" width="10" height="10" style="fill:rgb(221,221,221);stroke:#ccc;stroke-width:0.5"/>
+    <rect x="894" y="130" width="10" height="10" style="fill:rgb(230,230,230);stroke:#ccc;stroke-width:0.5"/>
+    <rect x="904" y="130" width="10" height="10" style="fill:rgb(163,163,163);stroke:#ccc;stroke-width:0.5"/>
+    <rect x="914" y="130" width="10" height="10" style="fill:rgb(239,239,239);stroke:#ccc;stroke-width:0.5"/>
+    <rect x="924" y="130" width="10" height="10" style="fill:rgb(238,238,238);stroke:#ccc;stroke-width:0.5"/>
+    <rect x="934" y="130" width="10" height="10" style="fill:rgb(235,235,235);stroke:#ccc;stroke-width:0.5"/>
+    <rect x="944" y="130" width="10" height="10" style="fill:rgb(243,243,243);stroke:#ccc;stroke-width:0.5"/>
+    <rect x="954" y="130" width="10" height="10" style="fill:rgb(119,119,119);stroke:#ccc;stroke-width:0.5"/>
+    <rect x="964" y="130" width="10" height="10" style="fill:rgb(225,225,225);stroke:#ccc;stroke-width:0.5"/>
+    <rect x="854" y="140" width="10" height="10" style="fill:rgb(146,146,146);stroke:#ccc;stroke-width:0.5"/>
+    <rect x="864" y="140" width="10" height="10" style="fill:rgb(231,231,231);stroke:#ccc;stroke-width:0.5"/>
+    <rect x="874" y="140" width="10" height="10" style="fill:rgb(234,234,234);stroke:#ccc;stroke-width:0.5"/>
+    <rect x="884" y="140" width="10" height="10" style="fill:rgb(225,225,225);stroke:#ccc;stroke-width:0.5"/>
+    <rect x="894" y="140" width="10" height="10" style="fill:rgb(216,216,216);stroke:#ccc;stroke-width:0.5"/>
+    <rect x="904" y="140" width="10" height="10" style="fill:rgb(239,239,239);stroke:#ccc;stroke-width:0.5"/>
+    <rect x="914" y="140" width="10" height="10" style="fill:rgb(217,217,217);stroke:#ccc;stroke-width:0.5"/>
+    <rect x="924" y="140" width="10" height="10" style="fill:rgb(232,232,232);stroke:#ccc;stroke-width:0.5"/>
+    <rect x="934" y="140" width="10" height="10" style="fill:rgb(182,182,182);stroke:#ccc;stroke-width:0.5"/>
+    <rect x="944" y="140" width="10" height="10" style="fill:rgb(239,239,239);stroke:#ccc;stroke-width:0.5"/>
+    <rect x="954" y="140" width="10" height="10" style="fill:rgb(190,190,190);stroke:#ccc;stroke-width:0.5"/>
+    <rect x="964" y="140" width="10" height="10" style="fill:rgb(240,240,240);stroke:#ccc;stroke-width:0.5"/>
+    <rect x="854" y="150" width="10" height="10" style="fill:rgb(239,239,239);stroke:#ccc;stroke-width:0.5"/>
+    <rect x="864" y="150" width="10" height="10" style="fill:rgb(235,235,235);stroke:#ccc;stroke-width:0.5"/>
+    <rect x="874" y="150" width="10" height="10" style="fill:rgb(240,240,240);stroke:#ccc;stroke-width:0.5"/>
+    <rect x="884" y="150" width="10" height="10" style="fill:rgb(220,220,220);stroke:#ccc;stroke-width:0.5"/>
+    <rect x="894" y="150" width="10" height="10" style="fill:rgb(185,185,185);stroke:#ccc;stroke-width:0.5"/>
+    <rect x="904" y="150" width="10" height="10" style="fill:rgb(227,227,227);stroke:#ccc;stroke-width:0.5"/>
+    <rect x="914" y="150" width="10" height="10" style="fill:rgb(210,210,210);stroke:#ccc;stroke-width:0.5"/>
+    <rect x="924" y="150" width="10" height="10" style="fill:rgb(86,86,86);stroke:#ccc;stroke-width:0.5"/>
+    <rect x="934" y="150" width="10" height="10" style="fill:rgb(239,239,239);stroke:#ccc;stroke-width:0.5"/>
+    <rect x="944" y="150" width="10" height="10" style="fill:rgb(237,237,237);stroke:#ccc;stroke-width:0.5"/>
+    <rect x="954" y="150" width="10" height="10" style="fill:rgb(234,234,234);stroke:#ccc;stroke-width:0.5"/>
+    <rect x="964" y="150" width="10" height="10" style="fill:rgb(241,241,241);stroke:#ccc;stroke-width:0.5"/>
+    <rect x="854" y="160" width="10" height="10" style="fill:rgb(224,224,224);stroke:#ccc;stroke-width:0.5"/>
+    <rect x="864" y="160" width="10" height="10" style="fill:rgb(242,242,242);stroke:#ccc;stroke-width:0.5"/>
+    <rect x="874" y="160" width="10" height="10" style="fill:rgb(194,194,194);stroke:#ccc;stroke-width:0.5"/>
+    <rect x="884" y="160" width="10" height="10" style="fill:rgb(226,226,226);stroke:#ccc;stroke-width:0.5"/>
+    <rect x="894" y="160" width="10" height="10" style="fill:rgb(167,167,167);stroke:#ccc;stroke-width:0.5"/>
+    <rect x="904" y="160" width="10" height="10" style="fill:rgb(225,225,225);stroke:#ccc;stroke-width:0.5"/>
+    <rect x="914" y="160" width="10" height="10" style="fill:rgb(231,231,231);stroke:#ccc;stroke-width:0.5"/>
+    <rect x="924" y="160" width="10" height="10" style="fill:rgb(227,227,227);stroke:#ccc;stroke-width:0.5"/>
+    <rect x="934" y="160" width="10" height="10" style="fill:rgb(211,211,211);stroke:#ccc;stroke-width:0.5"/>
+    <rect x="944" y="160" width="10" height="10" style="fill:rgb(203,203,203);stroke:#ccc;stroke-width:0.5"/>
+    <rect x="954" y="160" width="10" height="10" style="fill:rgb(201,201,201);stroke:#ccc;stroke-width:0.5"/>
+    <rect x="964" y="160" width="10" height="10" style="fill:rgb(239,239,239);stroke:#ccc;stroke-width:0.5"/>
+    <rect x="854" y="170" width="10" height="10" style="fill:rgb(240,240,240);stroke:#ccc;stroke-width:0.5"/>
+    <rect x="864" y="170" width="10" height="10" style="fill:rgb(238,238,238);stroke:#ccc;stroke-width:0.5"/>
+    <rect x="874" y="170" width="10" height="10" style="fill:rgb(219,219,219);stroke:#ccc;stroke-width:0.5"/>
+    <rect x="884" y="170" width="10" height="10" style="fill:rgb(242,242,242);stroke:#ccc;stroke-width:0.5"/>
+    <rect x="894" y="170" width="10" height="10" style="fill:rgb(232,232,232);stroke:#ccc;stroke-width:0.5"/>
+    <rect x="904" y="170" width="10" height="10" style="fill:rgb(241,241,241);stroke:#ccc;stroke-width:0.5"/>
+    <rect x="914" y="170" width="10" height="10" style="fill:rgb(110,110,110);stroke:#ccc;stroke-width:0.5"/>
+    <rect x="924" y="170" width="10" height="10" style="fill:rgb(184,184,184);stroke:#ccc;stroke-width:0.5"/>
+    <rect x="934" y="170" width="10" height="10" style="fill:rgb(240,240,240);stroke:#ccc;stroke-width:0.5"/>
+    <rect x="944" y="170" width="10" height="10" style="fill:rgb(185,185,185);stroke:#ccc;stroke-width:0.5"/>
+    <rect x="954" y="170" width="10" height="10" style="fill:rgb(218,218,218);stroke:#ccc;stroke-width:0.5"/>
+    <rect x="964" y="170" width="10" height="10" style="fill:rgb(242,242,242);stroke:#ccc;stroke-width:0.5"/>
+    <rect x="854" y="180" width="10" height="10" style="fill:rgb(200,200,200);stroke:#ccc;stroke-width:0.5"/>
+    <rect x="864" y="180" width="10" height="10" style="fill:rgb(225,225,225);stroke:#ccc;stroke-width:0.5"/>
+    <rect x="874" y="180" width="10" height="10" style="fill:rgb(240,240,240);stroke:#ccc;stroke-width:0.5"/>
+    <rect x="884" y="180" width="10" height="10" style="fill:rgb(221,221,221);stroke:#ccc;stroke-width:0.5"/>
+    <rect x="894" y="180" width="10" height="10" style="fill:rgb(214,214,214);stroke:#ccc;stroke-width:0.5"/>
+    <rect x="904" y="180" width="10" height="10" style="fill:rgb(205,205,205);stroke:#ccc;stroke-width:0.5"/>
+    <rect x="914" y="180" width="10" height="10" style="fill:rgb(235,235,235);stroke:#ccc;stroke-width:0.5"/>
+    <rect x="924" y="180" width="10" height="10" style="fill:rgb(186,186,186);stroke:#ccc;stroke-width:0.5"/>
+    <rect x="934" y="180" width="10" height="10" style="fill:rgb(178,178,178);stroke:#ccc;stroke-width:0.5"/>
+    <rect x="944" y="180" width="10" height="10" style="fill:rgb(237,237,237);stroke:#ccc;stroke-width:0.5"/>
+    <rect x="954" y="180" width="10" height="10" style="fill:rgb(224,224,224);stroke:#ccc;stroke-width:0.5"/>
+    <rect x="964" y="180" width="10" height="10" style="fill:rgb(227,227,227);stroke:#ccc;stroke-width:0.5"/>
+    <rect x="854" y="190" width="10" height="10" style="fill:rgb(241,241,241);stroke:#ccc;stroke-width:0.5"/>
+    <rect x="864" y="190" width="10" height="10" style="fill:rgb(176,176,176);stroke:#ccc;stroke-width:0.5"/>
+    <rect x="874" y="190" width="10" height="10" style="fill:rgb(237,237,237);stroke:#ccc;stroke-width:0.5"/>
+    <rect x="884" y="190" width="10" height="10" style="fill:rgb(242,242,242);stroke:#ccc;stroke-width:0.5"/>
+    <rect x="894" y="190" width="10" height="10" style="fill:rgb(242,242,242);stroke:#ccc;stroke-width:0.5"/>
+    <rect x="904" y="190" width="10" height="10" style="fill:rgb(240,240,240);stroke:#ccc;stroke-width:0.5"/>
+    <rect x="914" y="190" width="10" height="10" style="fill:rgb(160,160,160);stroke:#ccc;stroke-width:0.5"/>
+    <rect x="924" y="190" width="10" height="10" style="fill:rgb(237,237,237);stroke:#ccc;stroke-width:0.5"/>
+    <rect x="934" y="190" width="10" height="10" style="fill:rgb(243,243,243);stroke:#ccc;stroke-width:0.5"/>
+    <rect x="944" y="190" width="10" height="10" style="fill:rgb(241,241,241);stroke:#ccc;stroke-width:0.5"/>
+    <rect x="954" y="190" width="10" height="10" style="fill:rgb(240,240,240);stroke:#ccc;stroke-width:0.5"/>
+    <rect x="964" y="190" width="10" height="10" style="fill:rgb(92,92,92);stroke:#ccc;stroke-width:0.5"/>
+    <rect x="854" y="80" width="120" height="120" style="fill:none;stroke:#000"/>
+    <text class="s" x="774" y="216">row i: query point i</text>
+    <text class="s" x="914" y="216">darker = larger weight</text>
+    <text class="s st" x="714" y="250">EdgeConv: fixed 0/1 pattern from</text>
+    <text class="s st" x="714" y="263">geometry, max over the k ones.</text>
+    <text class="s st" x="714" y="290">Attention: learned weights over all N,</text>
+    <text class="s st" x="714" y="303">softmax over every column.</text>
+    <text class="s st" x="714" y="330">Both rows cost a full N×N distance or</text>
+    <text class="s st" x="714" y="343">score matrix; kNN keeps only k entries.</text>
+  </svg>
+  </div>
+</section>
+
+<section class="prose">
+  <h2>6. From kNN to global attention</h2>
+  <p>A 3×3 convolution and an EdgeConv both mix a centre with a small local neighbourhood. A grid gives the convolution nine ordered offsets, so it learns one weight per offset:</p>
+  \[ y_i = \sum_{\Delta \in \{-1,0,1\}^2} W_\Delta\, x_{i+\Delta} \]
+  <p>Points have no grid, so EdgeConv feeds the continuous offset \(p_j - p_i\) into one shared \(\Theta\) and takes a max, because the \(k\) neighbours come in no particular order.</p>
+  <p>Seen from the attention side, EdgeConv is attention with a hard mask that comes from geometry. Write the kNN graph as a mask \(M\):</p>
+  \[ M_{ij} = \begin{cases} 0 & j \in \mathcal N_k(i) \\ -\infty & \text{otherwise} \end{cases} \qquad \mathrm{MaskedAttn}(Q,K,V) = \mathrm{softmax}\!\Big(\frac{QK^\top}{\sqrt{d_k}} + M\Big)V \]
+  <p>Replace the softmax-weighted sum with a max over the unmasked entries and you have EdgeConv's aggregation. Global attention is the same formula with \(M = 0\). The table-fill model makes that move, for four reasons.</p>
+  <p><strong>The graph is built from noise.</strong> The notebook computes the kNN graphs from \(x_t\). Near \(t = 0\), \(x_t\) is mostly Gaussian noise, so the 16 "nearest" points are random. The neighbourhoods only describe the shape late in sampling. Attention weights come from the token features at every \(t\), so the model decides which points matter.</p>
+  <p><strong>Reach grows slowly.</strong> One EdgeConv sees 16 of 2048 points. The UNet gets global context only by subsampling to 128 points and max-pooling the whole cloud into one 128-dim vector at the bottom. A single attention layer lets every token read every other token.</p>
+  <p><strong>Table scenes depend on far-away context.</strong> Where a monitor goes depends on the front edge of the desk and on the other objects, which can be a metre away. With \(k = 16\) among 1,088 tokens, an object token sees the table outline only when an outline point happens to be among its 16 nearest neighbours.</p>
+  <p><strong>The dense cost is already paid.</strong> <code>knn</code> runs <code>torch.cdist(q, p)</code>, which builds the full \(N \times N\) distance matrix before <code>topk</code> keeps 16 entries per row. Global attention on 1,088 tokens computes \(1088^2 \approx 1.18\text{M}\) scores per head, the same order of work, and keeps all of them.</p>
+  <p class="note">The resulting model is in <a href="../table_fill/results/architecture.html">table_fill/results/architecture.html</a>.</p>
+</section>
+</main>

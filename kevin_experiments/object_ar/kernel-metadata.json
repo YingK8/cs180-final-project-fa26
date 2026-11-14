@@ -1,0 +1,15 @@
+{
+  "id": "kevinseriousying/table-object-ar",
+  "title": "Table Object AR",
+  "code_file": "object_ar_fm.ipynb",
+  "language": "python",
+  "kernel_type": "notebook",
+  "is_private": true,
+  "enable_gpu": true,
+  "enable_internet": true,
+  "dataset_sources": ["kevinseriousying/tablefill-clean"],
+  "competition_sources": [],
+  "kernel_sources": [],
+  "enable_tpu": false,
+  "machine_shape": "NvidiaTeslaT4"
+}

@@ -264,7 +264,7 @@ def animate(frames, path, elev=30, azim=-60, fps=10, max_grey=0.75, color_from=N
     e, a = np.radians(elev), np.radians(azim)
     to_cam = np.array([np.cos(e) * np.cos(a), np.cos(e) * np.sin(a), np.sin(e)])
     dist = -(pts @ to_cam)                                   # bigger = farther from camera
-    grey = max_grey * (dist - dist.min()) / (dist.max() - dist.min())
+    grey = max_grey * (dist - np.nanmin(dist)) / (np.nanmax(dist) - np.nanmin(dist))   # NaN = hidden point
 
     def rgb(i, b):
         c = np.repeat(grey[i, b, :, None], 3, -1)
@@ -294,15 +294,15 @@ def animate(frames, path, elev=30, azim=-60, fps=10, max_grey=0.75, color_from=N
     plt.close(fig)
 
 
-def scene_cloud(o, placed, per_obj=512, grow=None):
-    """-> (NT + sum of objects, 3) world points and (same, 3) colours. grow: per-object scale in [0, 1]
-    about the object's base centre (for the placement animation)."""
+def scene_cloud(o, placed, per_obj=512, shown=None):
+    """-> (NT + sum of objects, 3) world points and (same, 3) colours. shown: per-object bool for the
+    placement animation; hidden objects get NaN points, which are not drawn."""
     g = torch.Generator().manual_seed(0)
     pts, cols = [o], [np.zeros((len(o), 3))]
     for k, it in enumerate(placed):
         p = it['pts'][torch.randperm(len(it['pts']), generator=g)[:per_obj]]
-        if grow is not None:
-            p = p * grow[k]
+        if shown is not None and not shown[k]:
+            p = torch.full_like(p, float('nan'))
         pts.append(to_world(o, p, it)); cols.append(np.tile(COLOR[it['cls']], (len(p), 1)))
     return torch.cat(pts), np.concatenate(cols)
 
@@ -399,12 +399,12 @@ if __name__ == '__main__':
         print(f'  {c:>9}: {hits[c]}/{total[c]}')
     print(f'  overall: {sum(hits.values())}/{sum(total.values())}')
 
-    # placement animation: one desk, objects grow in, in tree order
+    # placement animation: one desk, objects pop in one at a time, in tree order
     o = outline(rect(1.4, 0.7))
     placed = layout(o, size_items(sample_tree('desk', o, random.Random(1)), shapes, rng), rng)
     f, frames = 6, []
     for i in range(f * len(placed) + 10):
-        grow = [min(max((i - f * k) / f, 0), 1) for k in range(len(placed))]
-        frames.append(scene_cloud(o, placed, grow=grow)[0][None])
+        shown = [i > f * k for k in range(len(placed))]
+        frames.append(scene_cloud(o, placed, shown=shown)[0][None])
     animate(frames, OUT / 'desk_build.gif', color_from=NT, colors=scene_cloud(o, placed)[1][None], fps=12)
     print('wrote', OUT / 'demo_grid.png', OUT / 'desk_build.gif', OUT / 'trees.txt')

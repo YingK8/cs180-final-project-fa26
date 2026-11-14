@@ -1,0 +1,690 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Table-Fill Transformer</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<script>window.MathJax = { tex: { inlineMath: [['\\(', '\\)']] }, svg: { fontCache: 'global' } };</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-svg.js" async></script>
+<style>
+  /* Plain black on white, one column; diagrams scroll inside their own box on phones. */
+  :root { --bg: #fff; --fg: #000; --quiet: #555; --line: #000; --fill-cond: #f2f2f2; --fill-op: #e4e4e4; color-scheme: light; }
+  body { background: var(--bg); color: var(--fg); font: 15px/1.6 -apple-system, "Helvetica Neue", Arial, sans-serif;
+         padding-block: 32px 64px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+  main { max-width: 1080px; margin: 0 auto; display: grid; gap: 28px; }
+  .prose { max-width: 70ch; }
+  h1 { font-size: 26px; margin: 0; }
+  h2 { font-size: 18px; margin: 0 0 8px; border-bottom: 1px solid var(--line); padding-bottom: 4px; }
+  h3 { font-size: 15px; margin: 0 0 4px; }
+  p { margin: 0 0 10px; }
+  code { font: 13px ui-monospace, Menlo, monospace; }
+  .note { color: var(--quiet); font-size: 13px; }
+  .scroll { overflow-x: auto; border: 1px solid var(--line); }
+  svg.d { display: block; min-width: 900px; width: 100%; height: auto; }
+  svg.d text { font: 11px ui-monospace, Menlo, monospace; fill: var(--fg); text-anchor: middle; }
+  svg.d text.s { font-size: 9px; fill: var(--quiet); }
+  svg.d text.t { font-weight: 600; }
+  svg.d text.l { font-size: 9px; fill: var(--quiet); paint-order: stroke; stroke: var(--bg); stroke-width: 3px; }
+  svg.d text.st { text-anchor: start; }
+  svg.d rect, svg.d circle { fill: var(--bg); stroke: var(--line); stroke-width: 1; }
+  svg.d .cond rect, svg.d rect.cond { fill: var(--fill-cond); }
+  svg.d rect.op { fill: var(--fill-op); }
+  svg.d path { fill: none; stroke: var(--line); stroke-width: 1; }
+  svg.d path.k { stroke-dasharray: 2 3; }
+  svg.d path.r { stroke-dasharray: 5 4; }
+  svg.d .dot { fill: var(--fg); stroke: none; }
+  dl { display: grid; grid-template-columns: max-content 1fr; gap: 6px 16px; margin: 0; }
+  dt { font: 600 13px ui-monospace, Menlo, monospace; }
+  dd { margin: 0; min-width: 0; }
+  table { border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+  th, td { border-bottom: 1px solid #ccc; padding: 4px 12px 4px 0; text-align: left; }
+  td.n { text-align: right; }
+  .run { border-top: 1px solid var(--line); padding-top: 12px; display: grid; gap: 10px; }
+  .run .meta { font: 12px ui-monospace, Menlo, monospace; color: var(--quiet); }
+  .run .cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; }
+  .run img { width: 100%; border: 1px solid #ccc; }
+  figure { margin: 0; }
+  figcaption { font-size: 12px; color: var(--quiet); }
+  .legend { display: flex; flex-wrap: wrap; gap: 6px 20px; font-size: 12px; color: var(--quiet); margin-top: 6px; }
+  @media (max-width: 720px) { .run .cols { grid-template-columns: 1fr; } dl { grid-template-columns: 1fr; } dd { margin-bottom: 6px; } }
+</style>
+
+<main>
+<header class="prose">
+  <h1>Table-fill flow-matching transformer</h1>
+  <p class="note"><code>kevin_experiments/table_fill/table_fill_fm.ipynb</code> · <code>SceneTransformer(D=256, depth=8, heads=8)</code> · 9,574,148 parameters</p>
+  <p><strong>Is it a transformer-based flow-matching model? Yes.</strong> Every point in the scene is one token. Eight DiT-style transformer blocks with adaLN-Zero time conditioning process all 1,088 tokens together, and the network outputs one velocity vector per point. Training uses conditional flow matching on a straight path from Gaussian noise to data. The network has no convolutions and no UNet.</p>
+  <p>Section 1 defines the terms used on the page. Every diagram is preceded by a list of its parts, each with <em>what</em> it is and <em>why</em> it is there. <a href="#ar">Section 9</a> documents the object-level autoregressive model, which reuses these blocks to generate one object (box + class) at a time.</p>
+</header>
+
+<section id="terms">
+  <h2>1. Terms</h2>
+  <h3 style="margin-top:4px">Flow matching and sampling</h3>
+  <dl>
+    <dt>flow matching</dt><dd>A way to train a generative model: pick a path from noise \(x_0\) to a data sample \(x_1\), and train a network to predict the velocity along that path. Generating means starting from fresh noise and following the predicted velocities. <em>Why here:</em> it is the method of project 3 (<code>pointcloud_fm.ipynb</code>), and it trains with a plain regression loss, with no adversary and no likelihood to compute.</dd>
+    <dt>rectified flow</dt><dd>Flow matching with the straight-line path \(x_t=(1-t)x_0+t\,x_1\), whose velocity is the constant \(x_1-x_0\). <em>Why:</em> straight paths need few integration steps (50 here).</dd>
+    <dt>flow time t</dt><dd>How far along the path a sample is: \(t=0\) is pure noise, \(t=1\) is data. Training draws \(t\) at random; sampling steps it from 0 to 1.</dd>
+    <dt>velocity</dt><dd>The network's output \(v_\theta(x_t,t)\): the direction and speed each point should move at time \(t\) to get from noise to data.</dd>
+    <dt>logit-normal t</dt><dd>Drawing \(t=\mathrm{sigmoid}(z)\) with \(z\sim\mathcal N(0,1)\). <em>Why:</em> it puts more training examples in the middle of the path, where the velocity is hardest to predict (Esser et al., 2024).</dd>
+    <dt>Euler step</dt><dd>The simplest way to follow a velocity: \(x_{t+\Delta t}=x_t+\Delta t\,v\). Sampling is 50 such steps with \(\Delta t=1/50\).</dd>
+    <dt>classifier-free guidance (CFG)</dt><dd>Train one network both with and without the condition (here the table), then at sampling time push the velocity further in the direction the condition adds, by a factor \(w\). <em>Why:</em> it makes samples follow the table more strongly without training a second model.</dd>
+    <dt>RePaint / inpainting</dt><dd>Using an unconditional model to fill in missing parts: at every sampling step the known part (the table) is overwritten with its correctly noised value. It only approximates a true conditional model; run 1 shows its limits.</dd>
+    <dt>EMA weights</dt><dd>An exponential moving average of the weights during training (\(0.999\cdot\text{old}+0.001\cdot\text{new}\) per step). <em>Why:</em> the averaged copy is smoother and usually samples better than the latest raw weights.</dd>
+  </dl>
+  <h3 style="margin-top:16px">Network building blocks</h3>
+  <dl>
+    <dt>token</dt><dd>One item in a transformer's input sequence, turned into a 256-dim vector. In sections 2–8 a token is one point; in section 9 it is one object or one table point.</dd>
+    <dt>self-attention</dt><dd>Every token makes a query, compares it with every token's key, and takes a weighted average of their values, so each token can use information from all the others. "Multi-head" runs several of these in parallel. LLMs use the same mechanism, but these models are small and trained only on 3-D scenes; no language model is involved anywhere.</dd>
+    <dt>positional encoding</dt><dd>Extra input telling a transformer where each token sits in the sequence. These models deliberately have none. <em>Why:</em> points and objects have no natural order, so the tokens should behave as an unordered set (shuffle them and the outputs shuffle the same way).</dd>
+    <dt>LayerNorm (LN)</dt><dd>Rescales each token's features to mean 0 and variance 1, then applies a learned per-channel scale and shift. <em>Why:</em> it keeps activations in a stable range through 8 blocks.</dd>
+    <dt>DiT</dt><dd>Diffusion Transformer (Peebles &amp; Xie, 2023): a transformer used as the denoiser of a diffusion or flow model. The blocks here follow its design.</dd>
+    <dt>adaLN-Zero</dt><dd>DiT's way to feed in the time \(t\): a small layer turns the time vector into a shift, scale and gate for each half of every block. "Zero" means that layer starts at zero, so each block starts as a plain transformer layer. Section 3 shows the details.</dd>
+    <dt>Fourier features</dt><dd>Feeding \(\sin\) and \(\cos\) of a coordinate at several frequencies instead of the raw number. <em>Why:</em> networks fit smooth functions far more easily than sharp ones; the extra frequencies let them represent detail of a few centimetres.</dd>
+    <dt>zero-init</dt><dd>Starting a layer's weights at zero. On the output layer it makes the first predicted velocity 0, which keeps early training stable.</dd>
+    <dt>warm start</dt><dd>Starting training from another model's weights. <code>load_matching</code> copies every tensor whose name and shape match and leaves the rest freshly initialised.</dd>
+  </dl>
+  <h3 style="margin-top:16px">Pairing noise with data (runs 3–4, section 8)</h3>
+  <dl>
+    <dt>coupling</dt><dd>Which noise point is paired with which data point in a training example. A point cloud has no order, so any pairing is valid. <em>Why it matters:</em> with a random pairing the straight paths cross, and the network learns the average over all pairings, which looks like a blur; a good pairing gives short, non-crossing paths and a sharper target.</dd>
+    <dt>optimal transport (OT)</dt><dd>The pairing that minimises the total squared travel distance: a permutation \(\sigma\) minimising \(\sum_j\lVert x_0^{(\sigma(j))}-x_1^{(j)}\rVert^2\).</dd>
+    <dt>transport plan P</dt><dd>An \(N\times N\) matrix where \(P_{ij}\) is how much of noise point \(i\) goes to data point \(j\). A hard pairing has exactly one 1 in each row and column.</dd>
+    <dt>entropic OT</dt><dd>A softened OT that allows each noise point to spread over nearby data points, controlled by a temperature \(\varepsilon\). <em>Why use it:</em> it is much faster to compute than exact OT and runs on the GPU.</dd>
+    <dt>Sinkhorn</dt><dd>The standard algorithm for entropic OT (Sinkhorn–Knopp). Start from \(K_{ij}=e^{-C_{ij}/\varepsilon}\), with \(C_{ij}\) the distance from noise point \(i\) to data point \(j\), then alternately rescale the rows and the columns of \(K\) until each sums to the same total; the result is the plan \(P\). Run 4 used 50 iterations at \(\varepsilon=0.05\); section 8 explains how its plan was then misused.</dd>
+    <dt>sorted (1-D) coupling</dt><dd>A cheap approximate OT: project both point sets onto one random direction, sort each, and pair them by rank.</dd>
+    <dt>linear_sum_assignment</dt><dd>SciPy's exact solver for the best hard pairing (the Hungarian / Jonker–Volgenant algorithm); exact, but about 0.2 s per 1,024-point scene on a CPU.</dd>
+    <dt>Chamfer distance (CD)</dt><dd>A distance between two point sets: each point's distance to the nearest point of the other set, averaged both ways. It does not depend on point order.</dd>
+  </dl>
+  <h3 style="margin-top:16px">Object-level model and data (section 9)</h3>
+  <dl>
+    <dt>autoregressive</dt><dd>Generating a sequence one element at a time, each conditioned on the ones before. Here an element is an object, and the condition is the table plus the objects already placed.</dd>
+    <dt>STOP token</dt><dd>A special class meaning "the table is complete". The model predicts it like any other class, which is how it decides how many objects to place.</dd>
+    <dt>analog bits</dt><dd>Writing a class index as binary digits mapped to \(\pm1\) (6 numbers for 53 classes), so a continuous flow model can generate it; the nearest valid code is read back as the class (Chen et al., 2022).</dd>
+    <dt>shape retrieval</dt><dd>Instead of generating an object's points, take a real training object of the same class and similar size and scale it into the generated box.</dd>
+    <dt>table frame</dt><dd>Coordinates aligned with the table: the long and short axes of the outline (its principal axes), centre at 0, top at \(z=0\).</dd>
+    <dt>convex hull</dt><dd>The smallest convex polygon around all table-top points; its boundary is the table outline.</dd>
+    <dt>TO-Scene</dt><dd>A dataset of scanned tables with per-point labels: a semantic label (class: mug, table, wall, …; 52 small tabletop classes) and an instance label (which individual object). TO_Crowd has crowded tables, TO_Vanilla sparser ones.</dd>
+    <dt>total variation (TV) distance</dt><dd>How different two histograms are: half the sum of the absolute differences between their normalised bins; 0 means identical, 1 means no overlap.</dd>
+    <dt>early stopping</dt><dd>Stop training once the validation loss has not improved for several checkpoints. <em>Why:</em> with a few thousand scenes, the model starts to memorise if it trains too long.</dd>
+    <dt>fp16, GradScaler, torch.compile</dt><dd>Speed-ups on the T4 GPU: 16-bit arithmetic, a loss multiplier so small gradients don't round to zero, and PyTorch's kernel compiler. None of them change the model.</dd>
+  </dl>
+</section>
+
+<section>
+  <h2>2. Full model</h2>
+  <p class="prose">The parts of figure 1, in the order the data flows. Each says what it is, then why it is there.</p>
+  <dl>
+    <dt>x_t</dt><dd><b>What:</b> the scene at flow time \(t\): 64 table-outline points copied clean, then 1,024 object points partway between noise and data. <b>Why:</b> the table is the condition, so it is always given exactly; only the objects are generated, so only they carry noise.</dd>
+    <dt>t</dt><dd><b>What:</b> the flow time, one per scene (logit-normal in training, 0 → 1 in sampling). <b>Why:</b> the right velocity depends on the noise level: early on it sets the coarse layout, late on it fixes centimetre detail.</dd>
+    <dt>drop</dt><dd><b>What:</b> a per-scene flag that hides the table, on for 10% of training scenes. <b>Why:</b> one network then learns both the conditional and the unconditional velocity, which classifier-free guidance needs.</dd>
+    <dt>inp</dt><dd><b>What:</b> a linear layer (3 → 256) applied to every point's xyz. <b>Why:</b> the transformer works on 256-dim vectors; 3 numbers per point are too few to hold everything a token has to carry (where it is, what it has seen of the table and the other points). A linear map is the simplest way to lift xyz into that space without losing information.</dd>
+    <dt>fourier (RelFourier)</dt><dd><b>What:</b> finds each point's nearest outline point, takes the 3-D offset \(\delta\), and encodes it as \(\sin,\cos(2^k\pi\delta)\) for \(k=0..7\) (48 numbers → 256). <b>Why:</b> the offset to the table edge is meaningful even when the absolute position is still noisy, and the high frequencies resolve detail of about 2 cm that raw xyz blurs.</dd>
+    <dt>type_emb</dt><dd><b>What:</b> one of two learned 256-dim vectors, added to every token: vector 0 for the 64 table tokens, vector 1 for the 1,024 object tokens. <b>Why:</b> both kinds of token are just xyz points, so without a tag the model cannot tell a fixed table point from an object point it must move. The tag tells every block which tokens are the condition and which are being generated.</dd>
+    <dt>null_table</dt><dd><b>What:</b> a learned 256-dim vector added to the table tokens when <code>drop = 1</code>. <b>Why:</b> zeroing the table's xyz alone looks like a tiny table at the origin; the vector says explicitly "there is no table".</dd>
+    <dt>sincos, t_mlp</dt><dd><b>What:</b> turn the scalar \(t\) into a 64-dim sinusoid, then (two linear layers) into the 256-dim time vector \(c\). <b>Why:</b> sinusoids at many frequencies make one number easy to use at both coarse and fine scales; the same embedding is used in project 3.</dd>
+    <dt>AdaLNBlock ×8</dt><dd><b>What:</b> eight transformer blocks over all 1,088 tokens, each modulated by \(c\) (section 3). <b>Why:</b> self-attention lets every object point see the whole table and every other point, which a consistent layout needs; 8 blocks at width 256 (9.5 M parameters) fit the T4 in time and memory.</dd>
+    <dt>norm, out</dt><dd><b>What:</b> a final LayerNorm and a zero-initialised linear layer (256 → 3) per token. <b>Why:</b> they read a 3-dim velocity off each token; the zero init makes the first velocity 0, so training starts stable.</dd>
+    <dt>v̂</dt><dd><b>What:</b> the predicted velocity \(x_1-x_0\) for every token. <b>Why only object rows count:</b> the loss uses the 1,024 object rows and the sampler zeroes the 64 table rows, because the table must never move.</dd>
+  </dl>
+  <div class="scroll">
+  <svg class="d" viewBox="0 0 980 440" role="img" aria-label="Block diagram of SceneTransformer">
+    <defs><marker id="a" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L8 4 L0 8 z" style="fill:#000;stroke:none"/></marker></defs>
+
+    <!-- x_t input, split into table rows and object rows -->
+    <text class="t" x="80" y="30">x_t (B, 1088, 3)</text>
+    <rect x="20" y="40" width="120" height="200"/>
+    <rect x="20.5" y="40.5" width="119" height="39.5" style="fill:#f6f6f6;stroke:none"/><path class="r" d="M20 80 H140"/>
+    <text class="t" x="80" y="57">table rows</text><text class="s" x="80" y="71">(64, 3) · clean</text>
+    <text class="t" x="80" y="150">object rows</text><text class="s" x="80" y="164">(1024, 3) · noisy</text>
+
+    <!-- token embedding -->
+    <rect x="200" y="40" width="180" height="44"/>
+    <text class="t" x="290" y="58">inp</text><text class="s" x="290" y="72">Linear 3→256</text>
+    <rect x="200" y="106" width="180" height="68"/>
+    <text class="t" x="290" y="124">fourier (RelFourier)</text>
+    <text class="s" x="290" y="138">offset to nearest table pt</text>
+    <text class="s" x="290" y="151">sin/cos, 8 freqs → 48</text>
+    <text class="s" x="290" y="164">Linear 48→256 · scale s</text>
+    <rect x="200" y="196" width="180" height="44"/>
+    <text class="t" x="290" y="214">type_emb</text><text class="s" x="290" y="228">Embedding(2, 256)</text>
+
+    <path d="M140 62 H200" marker-end="url(#a)"/><text class="l" x="170" y="57">points</text>
+    <path d="M140 140 H200" marker-end="url(#a)"/><text class="l" x="170" y="135">points</text><text class="l" x="170" y="153">+ table</text>
+    <path d="M140 218 H200" marker-end="url(#a)"/><text class="l" x="170" y="213">type id</text>
+
+    <!-- sum, then null_table on table rows -->
+    <circle cx="420" cy="140" r="12"/><text x="420" y="144">+</text>
+    <path d="M380 62 H420 V128" marker-end="url(#a)"/>
+    <path d="M380 140 H408" marker-end="url(#a)"/>
+    <path d="M380 218 H420 V152" marker-end="url(#a)"/>
+    <circle cx="470" cy="140" r="12"/><text x="470" y="144">+</text>
+    <path d="M432 140 H458" marker-end="url(#a)"/>
+    <rect class="cond" x="410" y="280" width="120" height="56"/>
+    <text class="t" x="470" y="298">null_table</text><text class="s" x="470" y="312">(256,) · table rows</text><text class="s" x="470" y="325">when drop = 1</text>
+    <path class="k" d="M470 280 V152" marker-end="url(#a)"/>
+    <path d="M482 140 H520" marker-end="url(#a)"/><text class="l" x="501" y="134">h</text>
+
+    <!-- 8 stacked AdaLN blocks -->
+    <rect x="548" y="62" width="170" height="100"/><rect x="544" y="66" width="170" height="100"/>
+    <rect x="540" y="70" width="170" height="100"/><rect x="536" y="74" width="170" height="100"/>
+    <rect x="532" y="78" width="170" height="100"/><rect x="528" y="82" width="170" height="100"/>
+    <rect x="524" y="86" width="170" height="100"/><rect x="520" y="90" width="170" height="100"/>
+    <text class="t" x="605" y="112">AdaLNBlock × 8</text>
+    <text class="s" x="605" y="128">(B, 1088, 256) in/out</text>
+    <text class="s" x="605" y="142">8-head self-attention</text>
+    <text class="s" x="605" y="156">MLP 256→1024→256</text>
+    <text class="s" x="605" y="170">adaLN-Zero from c</text>
+    <text class="s" x="605" y="184">1,184,512 params each</text>
+
+    <!-- head -->
+    <path d="M718 140 H740" marker-end="url(#a)"/>
+    <rect x="740" y="116" width="90" height="48"/>
+    <text class="t" x="785" y="135">norm</text><text class="s" x="785" y="150">LayerNorm 256</text>
+    <path d="M830 140 H860" marker-end="url(#a)"/>
+    <rect x="860" y="112" width="100" height="58"/>
+    <text class="t" x="910" y="132">out</text><text class="s" x="910" y="147">Linear 256→3</text><text class="s" x="910" y="160">zero-init</text>
+    <path d="M910 170 V220" marker-end="url(#a)"/>
+    <rect x="850" y="220" width="120" height="60"/>
+    <text class="t" x="910" y="240">v̂ (B, 1088, 3)</text><text class="s" x="910" y="255">velocity x₁ − x₀</text><text class="s" x="910" y="269">table rows set to 0</text>
+
+    <!-- conditioning inputs -->
+    <rect x="20" y="290" width="120" height="46"/>
+    <text class="t" x="80" y="308">drop (B,)</text><text class="s" x="80" y="323">1 = hide table</text>
+    <path class="k" d="M140 308 H410" marker-end="url(#a)"/><text class="l" x="275" y="303">CFG flag</text>
+    <path class="k" d="M80 290 V240" marker-end="url(#a)"/><text class="l st" x="86" y="268">zero table xyz</text>
+
+    <rect x="20" y="370" width="120" height="46"/>
+    <text class="t" x="80" y="388">t (B,)</text><text class="s" x="80" y="403">logit-normal in (0,1)</text>
+    <path d="M140 393 H200" marker-end="url(#a)"/>
+    <rect class="cond" x="200" y="370" width="180" height="46"/>
+    <text class="t" x="290" y="388">sincos(t)</text><text class="s" x="290" y="403">(B, 64), 32 freqs</text>
+    <path d="M380 393 H430" marker-end="url(#a)"/>
+    <rect class="cond" x="430" y="370" width="190" height="46"/>
+    <text class="t" x="525" y="388">t_mlp (FCBlock)</text><text class="s" x="525" y="403">64→256, GELU, 256→256</text>
+    <path d="M620 393 H670" marker-end="url(#a)"/>
+    <rect class="cond" x="670" y="364" width="130" height="58"/>
+    <text class="t" x="735" y="382">c (B, 256)</text>
+    <g><rect x="687" y="392" width="6" height="6"/><rect x="695" y="392" width="6" height="6"/><rect x="703" y="392" width="6" height="6"/><rect x="711" y="392" width="6" height="6"/><rect x="719" y="392" width="6" height="6"/><rect x="727" y="392" width="6" height="6"/><rect x="735" y="392" width="6" height="6"/><rect x="743" y="392" width="6" height="6"/><rect x="751" y="392" width="6" height="6"/><rect x="759" y="392" width="6" height="6"/><rect x="767" y="392" width="6" height="6"/><rect x="775" y="392" width="6" height="6"/></g>
+    <text class="s" x="735" y="414">time vector</text>
+    <path class="k" d="M735 364 V250 H600 V190" marker-end="url(#a)"/><text class="l" x="668" y="244">c → adaLN in every block</text>
+  </svg>
+  </div>
+  <div class="legend"><span>── forward pass</span><span>┈┈ conditioning (t, drop)</span><span>- - residual</span><span>grey fill = conditioning block</span><span>stacked boxes = 8 copies</span></div>
+</section>
+
+<section>
+  <h2>3. Inside one AdaLNBlock</h2>
+  <p class="prose">The parts of figure 2, then the figure.</p>
+  <dl style="margin-bottom:12px">
+    <dt>norm1, norm2</dt><dd><b>What:</b> LayerNorm before each half of the block (the "pre-norm" layout). <b>Why:</b> normalising before, not after, keeps the residual stream clean and trains stably at depth 8.</dd>
+    <dt>adaLN_modulation</dt><dd><b>What:</b> SiLU and one linear layer turn \(c\) into a shift \(\beta\), scale \(\gamma\) and gate \(\alpha\) for each half. <b>Why:</b> time should change <em>how</em> each block computes, not just add a constant to its input (what runs 1–2 did). Zero weights with \(\alpha\) starting at 1 make the block begin as a plain transformer layer, so older checkpoints still load.</dd>
+    <dt>modulate</dt><dd><b>What:</b> \((1+\gamma)\odot\mathrm{LN}(X)+\beta\). <b>Why:</b> a per-channel scale and shift is a cheap but strong way to condition every feature on \(t\) (the same idea as FiLM).</dd>
+    <dt>8 heads</dt><dd><b>What:</b> each head projects tokens to 32-dim queries, keys and values and mixes all 1,088 tokens through its own attention map. <b>Why:</b> different heads can track different relations (distance to the table edge, nearby objects) at the same total cost as one 256-dim head.</dd>
+    <dt>concat · W_o</dt><dd><b>What:</b> stacks the 8 head outputs back into 256 dims and mixes them. <b>Why:</b> it combines what the heads found into one update.</dd>
+    <dt>× gate, + (residual)</dt><dd><b>What:</b> the gate \(\alpha\) scales each update per channel, then the block adds it onto its input. <b>Why:</b> residual connections keep gradients flowing through 8 blocks, and the gate lets \(t\) decide how much each block changes the tokens.</dd>
+    <dt>linear1, GELU, linear2</dt><dd><b>What:</b> an MLP that widens each token to 1,024 dims and back, one token at a time. <b>Why:</b> attention only mixes tokens; the MLP is where each token's features are transformed non-linearly.</dd>
+  </dl>
+  <div class="scroll">
+  <svg class="d" viewBox="0 0 1070 490" role="img" aria-label="Block diagram of one AdaLNBlock">
+    <defs><marker id="b" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L8 4 L0 8 z" style="fill:#000;stroke:none"/></marker></defs>
+
+    <!-- attention half -->
+    <rect x="20" y="96" width="100" height="48"/><text class="t" x="70" y="115">x</text><text class="s" x="70" y="130">(B, 1088, 256)</text>
+    <path d="M120 120 H150" marker-end="url(#b)"/><circle class="dot" cx="135" cy="120" r="2.5"/>
+    <rect x="150" y="96" width="80" height="48"/><text class="t" x="190" y="115">norm1</text><text class="s" x="190" y="130">LN 256</text>
+    <path d="M230 120 H260" marker-end="url(#b)"/>
+    <rect class="op" x="260" y="96" width="130" height="48"/><text class="t" x="325" y="115">modulate</text><text class="s" x="325" y="130">(1+γ₁)⊙x + β₁</text>
+    <path d="M390 120 H420" marker-end="url(#b)"/>
+
+    <rect x="448" y="22" width="250" height="140"/><rect x="444" y="26" width="250" height="140"/>
+    <rect x="440" y="30" width="250" height="140"/><rect x="436" y="34" width="250" height="140"/>
+    <rect x="432" y="38" width="250" height="140"/><rect x="428" y="42" width="250" height="140"/>
+    <rect x="424" y="46" width="250" height="140"/><rect x="420" y="50" width="250" height="140"/>
+    <text class="t" x="545" y="68">head i of h = 8</text>
+    <rect x="432" y="80" width="70" height="38"/><text class="t" x="467" y="96">Q</text><text class="s" x="467" y="110">256→32</text>
+    <rect x="510" y="80" width="70" height="38"/><text class="t" x="545" y="96">K</text><text class="s" x="545" y="110">256→32</text>
+    <rect x="588" y="80" width="70" height="38"/><text class="t" x="623" y="96">V</text><text class="s" x="623" y="110">256→32</text>
+    <rect class="op" x="432" y="128" width="148" height="52"/><text class="t" x="506" y="147">softmax(QKᵀ/√d_k)</text><text class="s" x="506" y="162">(1088, 1088), d_k=32</text>
+    <rect class="op" x="588" y="128" width="70" height="52"/><text class="t" x="623" y="147">A·V</text><text class="s" x="623" y="162">(1088, 32)</text>
+
+    <path d="M698 120 H730" marker-end="url(#b)"/>
+    <rect x="730" y="96" width="120" height="48"/><text class="t" x="790" y="115">Concat · Wᴼ</text><text class="s" x="790" y="130">8 · 32 = 256 → 256</text>
+    <path d="M850 120 H868" marker-end="url(#b)"/>
+    <circle cx="880" cy="120" r="12"/><text x="880" y="124">×</text>
+    <path d="M892 120 H918" marker-end="url(#b)"/>
+    <circle cx="930" cy="120" r="12"/><text x="930" y="124">+</text>
+    <path class="r" d="M135 120 V10 H930 V108" marker-end="url(#b)"/><text class="l" x="300" y="13">residual</text>
+
+    <!-- carry to MLP half -->
+    <path d="M930 132 V310 H100 V400 H150" marker-end="url(#b)"/><text class="l" x="520" y="304">x′ (B, 1088, 256)</text>
+    <circle class="dot" cx="115" cy="400" r="2.5"/>
+    <path class="r" d="M115 400 V470 H930 V412" marker-end="url(#b)"/><text class="l" x="520" y="466">residual</text>
+
+    <!-- modulation from c -->
+    <rect x="20" y="222" width="100" height="46"/><text class="t" x="70" y="241">c</text><text class="s" x="70" y="256">(B, 256)</text>
+    <path d="M120 245 H150" marker-end="url(#b)"/>
+    <rect class="cond" x="150" y="200" width="190" height="90"/>
+    <text class="t" x="245" y="220">adaLN_modulation</text>
+    <text class="s" x="245" y="236">SiLU → Linear 256→1536</text>
+    <text class="s" x="245" y="250">→ β₁, γ₁, α₁, β₂, γ₂, α₂</text>
+    <text class="s" x="245" y="264">each (B, 256)</text>
+    <text class="s" x="245" y="278">init: W = 0, α = 1</text>
+    <path class="k" d="M325 200 V144" marker-end="url(#b)"/><text class="l st" x="331" y="174">β₁, γ₁ (shift, scale)</text>
+    <path class="k" d="M340 225 H880 V132" marker-end="url(#b)"/><text class="l" x="600" y="219">α₁ (gate)</text>
+    <path class="k" d="M325 290 V376" marker-end="url(#b)"/><text class="l st" x="331" y="345">β₂, γ₂ (shift, scale)</text>
+    <path class="k" d="M340 265 H880 V388" marker-end="url(#b)"/><text class="l" x="600" y="259">α₂ (gate)</text>
+
+    <!-- MLP half -->
+    <rect x="150" y="376" width="80" height="48"/><text class="t" x="190" y="395">norm2</text><text class="s" x="190" y="410">LN 256</text>
+    <path d="M230 400 H260" marker-end="url(#b)"/>
+    <rect class="op" x="260" y="376" width="130" height="48"/><text class="t" x="325" y="395">modulate</text><text class="s" x="325" y="410">(1+γ₂)⊙x + β₂</text>
+    <path d="M390 400 H420" marker-end="url(#b)"/>
+    <rect x="420" y="376" width="130" height="48"/><text class="t" x="485" y="395">linear1</text><text class="s" x="485" y="410">256 → 1024</text>
+    <path d="M550 400 H580" marker-end="url(#b)"/>
+    <rect class="op" x="580" y="376" width="70" height="48"/><text class="t" x="615" y="404">GELU</text>
+    <path d="M650 400 H680" marker-end="url(#b)"/>
+    <rect x="680" y="376" width="130" height="48"/><text class="t" x="745" y="395">linear2</text><text class="s" x="745" y="410">1024 → 256</text>
+    <path d="M810 400 H868" marker-end="url(#b)"/>
+    <circle cx="880" cy="400" r="12"/><text x="880" y="404">×</text>
+    <path d="M892 400 H918" marker-end="url(#b)"/>
+    <circle cx="930" cy="400" r="12"/><text x="930" y="404">+</text>
+    <path d="M942 400 H960" marker-end="url(#b)"/>
+    <rect x="960" y="376" width="100" height="48"/><text class="t" x="1010" y="395">x out</text><text class="s" x="1010" y="410">(B, 1088, 256)</text>
+  </svg>
+  </div>
+</section>
+
+<section class="prose">
+  <h2>4. Equations</h2>
+  <p>Notation: batch \(B\); tokens \(N = N_T + N_O = 64 + 1024\); model width \(d = 256\); heads \(h = 8\); head width \(d_k = d/h = 32\); MLP width \(d_{\text{ff}} = 1024\). \(X \in \mathbb R^{N\times d}\) is one scene's token matrix. \(x_0\) is noise, \(x_1\) is data, \(y\) is the table outline, and \(t=0\) is noise.</p>
+  <p>\(\mathrm{LN}\) is LayerNorm, applied to each token's 256 features on its own, with mean \(\mu\), variance \(\sigma^2\), \(\epsilon = 10^{-5}\), and a learned per-channel weight \(g\) and bias \(b\) of shape \((256,)\):</p>
+  \[ \mathrm{LN}(x) = g \odot \frac{x - \mu}{\sqrt{\sigma^2 + \epsilon}} + b, \qquad \mu = \tfrac{1}{d}\textstyle\sum_{k} x_k, \quad \sigma^2 = \tfrac{1}{d}\textstyle\sum_{k} (x_k - \mu)^2 \]
+  <p>Token embedding, with \(p_i^\star\) the outline point nearest to point \(x^{(i)}\) and \(\delta_i = x^{(i)} - p_i^\star\):</p>
+  \[ X_i = W_{\text{in}}\,x^{(i)} + s\,W_{\phi}\,\phi(\delta_i) + E_{\text{type}(i)}, \qquad \phi(\delta) = \big[\sin(2^k\pi\delta),\ \cos(2^k\pi\delta)\big]_{k=0}^{7} \in \mathbb R^{48} \]
+  <p>Sinusoidal time embedding with frequencies \(\omega_k = 1000^{\,1-k/32}\), followed by a two-layer MLP:</p>
+  \[ c = \mathrm{MLP}\big([\sin(\omega t);\ \cos(\omega t)]\big) \in \mathbb R^{d}, \qquad \omega \in \mathbb R^{32} \]
+  <p>Multi-head attention, as in Vaswani et al. (2017):</p>
+  \[ \mathrm{Attention}(Q,K,V) = \mathrm{softmax}\!\Big(\frac{QK^\top}{\sqrt{d_k}}\Big)V \]
+  \[ \mathrm{MultiHead}(X) = \mathrm{Concat}(\mathrm{head}_1,\dots,\mathrm{head}_h)\,W^O, \qquad \mathrm{head}_i = \mathrm{Attention}(XW_i^Q,\ XW_i^K,\ XW_i^V), \quad W_i^{Q},W_i^{K},W_i^{V} \in \mathbb R^{d\times d_k} \]
+  <p>adaLN-Zero block, as in DiT (Peebles &amp; Xie, 2023), with \((\beta_1,\gamma_1,\alpha_1,\beta_2,\gamma_2,\alpha_2) = W_{\text{ada}}\,\mathrm{SiLU}(c) + b_{\text{ada}}\):</p>
+  \[ X \leftarrow X + \alpha_1 \odot \mathrm{MultiHead}\big((1+\gamma_1)\odot\mathrm{LN}(X) + \beta_1\big) \]
+  \[ X \leftarrow X + \alpha_2 \odot \mathrm{FFN}\big((1+\gamma_2)\odot\mathrm{LN}(X) + \beta_2\big), \qquad \mathrm{FFN}(z) = W_2\,\mathrm{GELU}(W_1 z + b_1) + b_2 \]
+  <p>Conditional flow matching with a linear path (rectified flow). The table rows of \(x_t\) are always the clean table, and the loss covers only the object rows:</p>
+  \[ x_t = (1-t)\,x_0 + t\,x_1, \qquad u_t = x_1 - x_0, \qquad x_0 \sim \mathcal N(0, I),\quad t = \mathrm{sigmoid}(z),\ z\sim\mathcal N(0,1) \]
+  \[ \mathcal L(\theta) = \mathbb E_{t,\,x_0,\,x_1}\Big[\tfrac{1}{N_O}\textstyle\sum_{i\in\text{obj}} \big\lVert v_\theta(x_t,t,y)_i - u_{t,i} \big\rVert^2\Big] + \lambda\,\mathrm{CD}(\hat x_1, x_1), \qquad \hat x_1 = x_t + (1-t)\,v_\theta(x_t,t,y),\quad \lambda = 0.1 \]
+  <p>Sampling with classifier-free guidance and 50 Euler steps from \(t=0\) to \(1\), with the table held fixed:</p>
+  \[ \tilde v_\theta = v_\theta(x_t,t,\varnothing) + w\,\big(v_\theta(x_t,t,y) - v_\theta(x_t,t,\varnothing)\big), \qquad x_{t+\Delta t} = x_t + \Delta t\,\tilde v_\theta,\quad \Delta t = \tfrac{1}{50} \]
+</section>
+
+<section>
+  <h2>5. Parameters</h2>
+  <div class="scroll" style="border:0">
+  <table>
+    <tr><th>Part</th><th>Shape</th><th class="n">Params</th></tr>
+    <tr><td>inp</td><td>Linear 3→256</td><td class="n">1,024</td></tr>
+    <tr><td>fourier</td><td>Linear 48→256 + scale</td><td class="n">12,545</td></tr>
+    <tr><td>type_emb</td><td>Embedding (2, 256)</td><td class="n">512</td></tr>
+    <tr><td>null_table</td><td>256</td><td class="n">256</td></tr>
+    <tr><td>t_mlp</td><td>64→256→256</td><td class="n">82,432</td></tr>
+    <tr><td>8 × AdaLNBlock</td><td>attention 263,168 · MLP 525,568 · adaLN 394,752 · LN 1,024</td><td class="n">9,476,096</td></tr>
+    <tr><td>norm</td><td>LayerNorm 256</td><td class="n">512</td></tr>
+    <tr><td>out</td><td>Linear 256→3</td><td class="n">771</td></tr>
+    <tr><th>Total</th><th>matches <code>clean_ema.pt</code></th><th class="n">9,574,148</th></tr>
+  </table>
+  </div>
+</section>
+
+<section class="prose">
+  <h2>6. Why this architecture</h2>
+  <p><strong>The data is a set of points.</strong> A table scene is 1,088 unordered xyz points. A transformer without positional encoding fits that directly: shuffle the tokens and the outputs shuffle the same way. A UNet needs a grid, and a 3 m × 3 m × 0.6 m voxel grid at 2 cm has 675,000 cells for about 1,000 points.</p>
+  <p><strong>Every object needs to see the whole table.</strong> In every block, each object token attends to all 64 table tokens and all 1,023 other object tokens. That lets the model place a monitor relative to the desk edge and keep two objects from landing in the same spot.</p>
+  <p><strong>The table goes in as context tokens.</strong> The 64 outline tokens sit in the same sequence as the objects and never get noise, so the model learns \(p(\text{objects}\mid\text{table})\) directly. You don't need cross-attention or a separate encoder. Run 1 below tried the alternative, learning \(p(\text{table},\text{objects})\) and inpainting the table with RePaint, and it did worse.</p>
+  <p><strong>Flow matching reuses project 3.</strong> The straight path, velocity target and Euler sampler come from <code>pointcloud_fm.ipynb</code>. With straight paths, 50 Euler steps are enough; 200 steps measured slightly worse.</p>
+  <p><strong>adaLN-Zero gives time a stronger handle.</strong> Runs 1 and 2 added the time embedding to the tokens, which gives every block the same weak signal. adaLN-Zero (from DiT) lets \(t\) scale, shift and gate the activations inside every block. Its zero init makes each block a plain <code>TransformerEncoderLayer</code> at step 0, so older checkpoints still load.</p>
+  <p><strong>Relative Fourier features give local detail.</strong> Run 2's Fourier features encoded absolute xyz, which is pure noise near \(t=0\). Offsets to the nearest outline point put each token in the table's own frame, and the top frequency resolves about 2 cm.</p>
+  <p><strong>Small choices keep training stable.</strong> The null-table vector lets one network give both conditional and unconditional velocities, so you can sample with guidance \(w&gt;1\). The zero-initialised output layer makes the first predicted velocity 0.</p>
+</section>
+
+<section>
+  <h2>7. Trained runs and why they failed</h2>
+  <p class="prose">All four runs trained on TO_Crowd: 3,924 scenes, split 95/5 by scene. Each scene has 64 outline points and 1,024 object points. In each image below, grey points are the table outline and orange points are objects.</p>
+
+  <article class="run">
+    <h3>Run 1 · <code>outline</code>: joint model with RePaint inpainting</h3>
+    <div class="meta">outline_ema_e136.pt · 6,403,331 params · stopped at epoch 136 · training time: not logged (no Kaggle log kept for this run)</div>
+    <div class="cols">
+      <figure><img src="diag_grid_labelled.png" alt="Run 1 samples on four validation tables"><figcaption>Top row: real objects on four validation tables. The lower rows show this model's samples.</figcaption></figure>
+      <div>
+        <p><strong>Setup.</strong> The model learned \(p(\text{table},\text{objects})\) over all 1,088 tokens, and RePaint inpainting filled a given table. The time embedding was added to the tokens before each block. The model had no Fourier branch.</p>
+        <p><strong>Output.</strong> Objects came out as thin filaments and scattered points. In the bottom row, the outline points scatter along with the objects.</p>
+        <p><strong>Why it failed.</strong> The model spent capacity generating tables it is always given. RePaint only approximates \(p(\text{objects}\mid\text{table})\), and it needs about 4× the forward passes. Raw xyz with no Fourier features also blurs anything smaller than a few centimetres.</p>
+      </div>
+    </div>
+  </article>
+
+  <article class="run">
+    <h3>Run 2 · <code>cond</code>: table-conditioned</h3>
+    <div class="meta">cond_ema.pt · 6,415,875 params · 351 epochs, 20,007 steps · training time 3.5 h on a Kaggle T4 (kernel version 5)</div>
+    <div class="cols">
+      <figure><img src="diag_grid_cond_labelled.png" alt="Run 2 samples on the same four tables"><figcaption>Top row: real objects. Rows 2 and 3: two different seeds on the same tables.</figcaption></figure>
+      <div>
+        <p><strong>Changes.</strong> The table rows of \(x_t\) became the clean table, and the loss covered only the object rows. The model added absolute xyz Fourier features through a zero-initialised layer. The data split each scene by height, without labels. Noise and data were paired at random.</p>
+        <p><strong>Output.</strong> A haze of points filled each table's footprint, with no separate objects. The two seeds look almost the same, which means the model learned the average scene for each table.</p>
+        <p><strong>Why it failed.</strong> About 20% of the target points were wall, floor and background, because splitting by height can't tell them from objects. The points have no order, so with random pairing the regression target is the average over every pairing, and the model learns a blur. The Fourier branch read the noisy \(x_t\), so it carried no signal early in sampling. Additive time conditioning also gave the blocks little to work with.</p>
+      </div>
+    </div>
+  </article>
+
+  <article class="run">
+    <h3>Run 3 · <code>clean</code>: clean data, adaLN-Zero, sorted coupling</h3>
+    <div class="meta">clean_ema.pt · 9,574,148 params · 345 epochs, 20,010 steps · COUPLING='sorted' · training time 3.8 h on a Kaggle T4 (kernel version 8)</div>
+    <div class="cols">
+      <figure><img src="compare_50.png" alt="Run 3 samples on four outlines"><figcaption>Four table outlines, 50 Euler steps.</figcaption></figure>
+      <div>
+        <p><strong>Changes.</strong> Semantic labels now filter the data to small tabletop objects, and each object instance gets an equal share of the 1,024 points. This run is the architecture drawn above: adaLN-Zero, relative Fourier features, a null-table vector for guidance, a sorted-projection coupling, and a 0.1 Chamfer term.</p>
+        <p><strong>Output.</strong> Each table gets one central blob or streak of points.</p>
+        <p><strong>Why it failed.</strong> The sorted coupling has an index bug, so the run still trained with random pairing (see below). The data is also small: 9.6 M parameters for about 3,700 training scenes. A crowded scene with 64 objects leaves each object only 16 points, which is too few for the model to learn object shapes.</p>
+      </div>
+    </div>
+  </article>
+
+  <article class="run">
+    <h3>Run 4 · <code>clean</code> + Sinkhorn coupling</h3>
+    <div class="meta">clean_sinkhorn_ema.pt · 9,574,148 params · 121 epochs, 7,018 steps · COUPLING='sinkhorn' · training time 2.9 h on a Kaggle T4 (kernel version 9); Sinkhorn makes each step 2.2× slower</div>
+    <div class="cols">
+      <figure><img src="sinkhorn_final.png" alt="Run 4 samples on four outlines"><figcaption>The same four outlines as run 3.</figcaption></figure>
+      <div>
+        <p><strong>Changes.</strong> Noise and data were paired with entropic optimal transport: 50 Sinkhorn iterations at \(\varepsilon = 0.05\). Training ran for 7,000 steps.</p>
+        <p><strong>Output.</strong> Each table gets a Gaussian-looking cloud, and the results are worse than run 3.</p>
+        <p><strong>Why it failed.</strong> The coupling code averages the noise points together, which shrinks the training noise toward its mean: it measured a standard deviation of 0.124 against 1.005 for real noise. Sampling starts from \(\mathcal N(0,I)\) noise the model never saw in training, so the samples stay close to noise. The training log shows the gap: the final train loss was 0.046, but the validation loss, which uses real \(\mathcal N(0,I)\) noise, was 0.155.</p>
+      </div>
+    </div>
+  </article>
+</section>
+
+<section class="prose">
+  <h2>8. The two coupling bugs</h2>
+  <p>Both bugs are in <code>couple()</code> and <code>sinkhorn()</code> in the training cell. I measured them on one batch of random noise \(a\) paired with a stand-in data cloud \(b\).</p>
+  <p>A coupling chooses a permutation \(\sigma\) of the noise points so that noise point \(x_0^{(\sigma(j))}\) trains against data point \(x_1^{(j)}\). Optimal transport picks \(\sigma^\star = \arg\min_\sigma \sum_j \lVert x_0^{(\sigma(j))} - x_1^{(j)}\rVert^2\).</p>
+  <p><strong>Sorted.</strong> Project both sets onto a random direction, and let \(\pi_0\) and \(\pi_1\) sort the noise and data projections (\(\pi(k)\) is the index of the \(k\)-th smallest). Matching ranks gives \(\sigma = \pi_0\circ\pi_1^{-1}\). The code builds the inverse pairing instead:</p>
+  \[ \text{intended: } \sigma = \pi_0\circ\pi_1^{-1} \qquad \text{code: } \sigma = \pi_1\circ\pi_0^{-1} \]
+  <p>The code's version only shuffles the noise. The average distance from each noise point to its data partner was 1.731, the same as random pairing. Fixing the index gives 1.578.</p>
+  <p><strong>Sinkhorn.</strong> Sinkhorn returns an entropic transport plan \(P \in \mathbb R^{N_O\times N_O}\), with rows indexed by noise point \(i\) and columns by data point \(j\). The code normalises each row and returns a convex combination of noise points:</p>
+  \[ \tilde x_0^{(i)} = \sum_j \frac{P_{ij}}{\sum_{j'} P_{ij'}}\; x_0^{(j)} \]
+  <p>The weights belong to data points but multiply noise points, and averaging 1,024 Gaussian points leaves a standard deviation near 0.12. A coupling should only permute the noise and never average it. A hard assignment does that: <code>scipy.optimize.linear_sum_assignment</code> on the cost matrix, or the sorted coupling with its index fixed.</p>
+  <p class="note">Next step: fix both bugs, retrain run 3's setup, and compare against random pairing with the notebook's retrieval and coverage metrics.</p>
+</section>
+
+<section class="prose" id="ar">
+  <h2>9. Object-level autoregressive model</h2>
+  <p class="note"><code>kevin_experiments/object_ar/object_ar_fm.ipynb</code> · <code>ObjectTransformer(D=256, depth=8, heads=8)</code> · 9,567,244 parameters · Kaggle kernel <code>table-object-ar</code></p>
+  <p><strong>Motivation.</strong> Runs 1–4 place all 1,024 object points at once, and they fail at the layout step: the points have to agree on how many objects there are, which classes, and where, all at the same time. This model changes the unit of generation. <strong>One token is one object</strong> (its box and class), and the model generates <strong>the next object</strong> given the table and the objects already placed, or STOP. It factorises a scene as</p>
+  \[ p(o_1,\dots,o_n \mid y) = \prod_{k=1}^{n} p(o_k \mid o_{&lt;k},\, y)\;\cdot\; p(\text{STOP} \mid o_{\le n},\, y) \]
+  <p>Each factor is a small flow-matching model over one 12-dim token. The transformer blocks, time embedding and Euler sampler are the ones from sections 2–4. Shapes are not generated: each object is drawn as a real TO-Scene instance of the generated class and size, so every object comes out crisp and the learning goes into the layout.</p>
+</section>
+
+<section>
+  <h3>9.1 Parts</h3>
+  <dl>
+    <dt>object token</dt><dd><b>What:</b> 12 numbers per object: box centre (3) and log box size (3) in the table frame, each standardised over the training objects, then the class as 6 analog bits in \(\{-1,1\}\) (\(2^6=64\ge\) 52 classes + STOP). <b>Why:</b> a box and a class are all the layout needs; log size treats a 2 cm and a 20 cm object on the same footing; standardising puts every number on the same scale as the \(\mathcal N(0,1)\) noise; analog bits give a continuous target for a discrete class in 6 numbers instead of 53.</dd>
+    <dt>table y</dt><dd><b>What:</b> the 64-point outline of the table top, rotated into its principal axes and scaled like the object centres. <b>Why:</b> the table frame makes "front edge" and "long side" mean the same thing on every table, and a shared scale keeps table and object positions comparable.</dd>
+    <dt>placed objects C</dt><dd><b>What:</b> up to \(M=40\) clean object tokens already on the table, in no order; empty slots are zero and masked. <b>Why:</b> this is what makes the model autoregressive: each new object is chosen given everything placed so far. 40 slots cover the most crowded scene (24 objects).</dd>
+    <dt>next object x_t</dt><dd><b>What:</b> one token partway between noise and the next object (or STOP). <b>Why:</b> generating one object per step turns one hard joint decision into a chain of easy ones.</dd>
+    <dt>inp</dt><dd><b>What:</b> Linear 3 → 256 for the table points, the same layer as figure 1. <b>Why:</b> same lift into the transformer's 256-dim space; keeping its name and shape lets it warm-start from the table-fill model.</dd>
+    <dt>obj_inp</dt><dd><b>What:</b> one Linear 12 → 256 used for both placed and next tokens. <b>Why:</b> sharing it puts a clean object and the noisy candidate in the same embedding space, so the model can compare them directly (for example, to avoid an occupied spot).</dd>
+    <dt>type_emb</dt><dd><b>What:</b> one of three learned 256-dim vectors added to every token: 0 = table point, 1 = placed object, 2 = next object. <b>Why:</b> placed and next objects share <code>obj_inp</code>, so without a tag the model could not tell a fixed object of the context from the noisy token it has to move.</dd>
+    <dt>key-padding mask</dt><dd><b>What:</b> marks the empty context slots so attention ignores them. <b>Why:</b> scenes have 0–40 placed objects; the mask lets one fixed-size batch hold them all without the zeros acting as fake objects.</dd>
+    <dt>AdaLNBlock ×8</dt><dd><b>What:</b> section 3's block, with the mask passed to the attention. <b>Why:</b> reusing it means the blocks can warm-start from the trained table-fill model and keep its adaLN time conditioning.</dd>
+    <dt>h[:, −1], out</dt><dd><b>What:</b> only the last token's final state is read out, through a zero-initialised Linear 256 → 12. <b>Why:</b> only the next object is being generated; the table and placed tokens are context and need no output.</dd>
+    <dt>no positional encoding</dt><dd><b>Why:</b> the placed objects are a set; the model cannot depend on the order they were added in, so any partial scene is a valid context.</dd>
+  </dl>
+</section>
+
+<section>
+  <h3>9.2 Full model: one step folded like an RNN (left), and inside the step (right)</h3>
+  <div class="scroll">
+  <svg class="d" viewBox="0 0 1540 500" style="min-width:1350px" role="img" aria-label="Left: the model as one RNN-style cell with its feedback loops. Right: the inside of the cell.">
+    <defs><marker id="z9" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L8 4 L0 8 z" style="fill:#000;stroke:none"/></marker></defs>
+    <text class="t" x="220" y="22">(a) one generation step, folded like an RNN</text>
+    <rect x="130" y="170" width="180" height="110" style="stroke-width:2"/>
+    <text class="t" x="220" y="205" style="font-size:15px">f_θ</text><text class="s" x="220" y="223">ObjectTransformer</text><text class="s" x="220" y="237">one forward pass</text><text class="s" x="220" y="251">(zoomed in on the right)</text>
+    <path d="M357 213 V120 H50 V225 H130" marker-end="url(#z9)"/><text class="l" x="200" y="114">inner loop: x_t fed back, t ← t + 1/50, 50 times</text>
+    <text class="l" x="92" y="219">x_t</text>
+    <text class="s st" x="8" y="302">start: x₀ ~ N(0, I) at t = 0</text>
+    <path d="M310 225 H345" marker-end="url(#z9)"/><text class="l" x="327" y="219">v̂</text>
+    <circle cx="357" cy="225" r="12"/><text x="357" y="229">+</text><text class="s" x="402" y="210">x_t + v̂ / 50</text>
+    <path d="M357 237 V300" marker-end="url(#z9)"/><text class="l st" x="364" y="272">at t = 1</text>
+    <rect x="330" y="300" width="100" height="56"/><text class="t" x="380" y="318">decode o_k</text><text class="s" x="380" y="333">box + class</text><text class="s" x="380" y="347">STOP → done</text>
+    <rect class="cond" x="120" y="330" width="72" height="42"/><text class="t" x="156" y="347">table y</text><text class="s" x="156" y="362">condition</text>
+    <rect class="cond" x="198" y="330" width="72" height="42"/><text class="t" x="234" y="347">C_k−1</text><text class="s" x="234" y="362">prev. state</text>
+    <rect class="cond" x="276" y="330" width="40" height="42"/><text class="t" x="296" y="355">t</text>
+    <path class="k" d="M156 330 V280" marker-end="url(#z9)"/><path class="k" d="M234 330 V280" marker-end="url(#z9)"/><path class="k" d="M296 330 V280" marker-end="url(#z9)"/>
+    <path d="M380 356 V440 H234 V372" style="stroke-width:2" marker-end="url(#z9)"/>
+    <text class="l t" x="300" y="462">outer loop = autoregression: C_k = C_k−1 ∪ {o_k}</text>
+    <path class="k" d="M310 170 L470 46"/><path class="k" d="M310 280 L470 486"/>
+    <text class="t" x="1000" y="36">(b) inside f_θ: one forward pass</text>
+    <rect x="470" y="46" width="1060" height="440" style="fill:none"/>
+    <svg x="478" y="56" width="1044" height="422" viewBox="0 0 1060 420">
+    <defs><marker id="c9" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L8 4 L0 8 z" style="fill:#000;stroke:none"/></marker></defs>
+    <!-- inputs -->
+    <rect x="20" y="30" width="140" height="46"/>
+    <text class="t" x="90" y="48">table y</text><text class="s" x="90" y="63">(B, 64, 3) · clean</text>
+    <rect x="20" y="100" width="140" height="60"/>
+    <text class="t" x="90" y="118">placed objects C</text><text class="s" x="90" y="133">(B, 40, 12) · clean</text><text class="s" x="90" y="147">empty slots padded</text>
+    <rect x="20" y="186" width="140" height="46"/>
+    <text class="t" x="90" y="204">next object x_t</text><text class="s" x="90" y="219">(B, 1, 12) · noisy</text>
+
+    <!-- embeddings -->
+    <rect x="210" y="30" width="170" height="46"/>
+    <text class="t" x="295" y="48">inp</text><text class="s" x="295" y="63">Linear 3→256</text>
+    <rect x="210" y="110" width="170" height="110"/>
+    <text class="t" x="295" y="150">obj_inp</text><text class="s" x="295" y="165">Linear 12→256</text><text class="s" x="295" y="179">shared by placed</text><text class="s" x="295" y="192">and next tokens</text>
+    <rect x="210" y="256" width="170" height="46"/>
+    <text class="t" x="295" y="274">type_emb</text><text class="s" x="295" y="289">Embedding(3, 256)</text>
+    <path d="M160 53 H210" marker-end="url(#c9)"/><text class="l" x="185" y="48">points</text>
+    <path d="M160 130 H210" marker-end="url(#c9)"/><text class="l" x="185" y="125">tokens</text>
+    <path d="M160 209 H210" marker-end="url(#c9)"/><text class="l" x="185" y="204">token</text>
+
+    <!-- concat -->
+    <rect class="op" x="420" y="110" width="80" height="80"/>
+    <text class="t" x="460" y="140">concat</text><text class="s" x="460" y="155">+ type</text><text class="s" x="460" y="169">(B, 105, 256)</text>
+    <path d="M380 53 H460 V110" marker-end="url(#c9)"/>
+    <path d="M380 150 H420" marker-end="url(#c9)"/>
+    <path d="M380 279 H460 V190" marker-end="url(#c9)"/><text class="l st" x="466" y="250">0 table · 1 placed · 2 next</text>
+
+    <!-- 8 stacked AdaLN blocks -->
+    <rect x="568" y="72" width="170" height="104"/><rect x="564" y="76" width="170" height="104"/>
+    <rect x="560" y="80" width="170" height="104"/><rect x="556" y="84" width="170" height="104"/>
+    <rect x="552" y="88" width="170" height="104"/><rect x="548" y="92" width="170" height="104"/>
+    <rect x="544" y="96" width="170" height="104"/><rect x="540" y="100" width="170" height="104"/>
+    <text class="t" x="625" y="122">AdaLNBlock × 8</text>
+    <text class="s" x="625" y="138">(B, 105, 256) in/out</text>
+    <text class="s" x="625" y="152">8-head self-attention</text>
+    <text class="s" x="625" y="166">key-padding mask</text>
+    <text class="s" x="625" y="180">adaLN-Zero from c</text>
+    <text class="s" x="625" y="194">same blocks as §3</text>
+    <path d="M500 150 H540" marker-end="url(#c9)"/><text class="l" x="520" y="145">h</text>
+
+    <!-- head -->
+    <path d="M738 150 H760" marker-end="url(#c9)"/>
+    <rect x="760" y="126" width="80" height="48"/>
+    <text class="t" x="800" y="145">norm</text><text class="s" x="800" y="160">LN 256</text>
+    <path d="M840 150 H862" marker-end="url(#c9)"/>
+    <rect class="op" x="862" y="126" width="80" height="48"/>
+    <text class="t" x="902" y="145">h[:, −1]</text><text class="s" x="902" y="160">next token</text>
+    <path d="M942 150 H960" marker-end="url(#c9)"/>
+    <rect x="960" y="122" width="90" height="56"/>
+    <text class="t" x="1005" y="141">out</text><text class="s" x="1005" y="155">Linear 256→12</text><text class="s" x="1005" y="168">zero-init</text>
+    <path d="M1005 178 V230" marker-end="url(#c9)"/>
+    <rect x="945" y="230" width="110" height="56"/>
+    <text class="t" x="1000" y="249">v̂ (B, 12)</text><text class="s" x="1000" y="264">velocity of the</text><text class="s" x="1000" y="277">next object only</text>
+
+    <!-- padding mask -->
+    <path class="k" d="M90 160 V172 H204 V330 H625 V204" marker-end="url(#c9)"/><text class="l" x="410" y="325">pad mask: empty slots are never attended to</text>
+
+    <!-- time conditioning -->
+    <rect x="20" y="356" width="140" height="46"/>
+    <text class="t" x="90" y="374">t (B,)</text><text class="s" x="90" y="389">logit-normal in (0,1)</text>
+    <path d="M160 379 H210" marker-end="url(#c9)"/>
+    <rect class="cond" x="210" y="356" width="170" height="46"/>
+    <text class="t" x="295" y="374">sincos(t)</text><text class="s" x="295" y="389">(B, 64)</text>
+    <path d="M380 379 H420" marker-end="url(#c9)"/>
+    <rect class="cond" x="420" y="356" width="180" height="46"/>
+    <text class="t" x="510" y="374">t_mlp (FCBlock)</text><text class="s" x="510" y="389">64→256, GELU, 256→256</text>
+    <path d="M600 379 H660" marker-end="url(#c9)"/>
+    <rect class="cond" x="660" y="356" width="110" height="46"/>
+    <text class="t" x="715" y="374">c (B, 256)</text><text class="s" x="715" y="389">time vector</text>
+    <path class="k" d="M715 356 V345 H700 V204" marker-end="url(#c9)"/><text class="l st" x="722" y="350">c → adaLN in every block</text>
+  </svg>
+  </svg>
+  </div>
+  <div class="legend"><span>━━ outer loop: autoregression over objects</span><span>── data flow and inner loop over t</span><span>┈┈ conditioning / zoom</span><span>grey fill = conditioning block / operation</span><span>stacked boxes = 8 copies</span><span>105 tokens = 64 table + 40 slots + 1 next</span></div>
+  <p class="prose" style="margin-top:8px"><b>How to read it.</b> (a) draws the model the way an RNN is usually drawn: one cell \(f_\theta\), its output leaving on the right and fed back in on the left, and the condition and the previous state entering from below. The cell's input on the left is the next object's token \(x_t\); one pass gives its velocity \(\hat v\), and an Euler step moves \(x_t\) a little. That feedback (thin loop over the top) runs 50 times as \(t\) goes from 0 to 1 and turns noise into one object. At \(t=1\) the token is decoded into the object \(o_k\) (or STOP), and the bold loop underneath appends it to the placed objects, \(C_k = C_{k-1}\cup\{o_k\}\), which enters the next step from below. That is the autoregression. It plays the role of an RNN's hidden state, except that the "state" is the explicit set of objects already on the table. (b) zooms into the cell: the table, the placed objects and the noisy token become 105 tokens and pass through the 8 transformer blocks. Training never runs either loop: it samples one random \(t\) for one random next object (section 9.3).</p>
+</section>
+
+<section>
+  <h3>9.3 Training: one scene gives many examples</h3>
+  <p class="prose"><b>Motivation:</b> the model must answer "what comes next?" for any partial scene, in any order. So each training example is a random partial scene: shuffle a scene's objects, cut at a random point, and train the model to produce the next one.</p>
+  <div class="scroll">
+  <svg class="d" viewBox="0 0 980 230" role="img" aria-label="How a training example is cut from a real scene with five objects">
+    <defs><marker id="d9" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L8 4 L0 8 z" style="fill:#000;stroke:none"/></marker></defs>
+    <text class="t st" x="20" y="18">a real scene: n = 5 objects (own scanned points)</text>
+    <rect x="20" y="28" width="62" height="62" style=""/><image href="../../object_ar/results/thumb_o1.png" x="21" y="29" width="60" height="60"/>
+    <text x="51" y="104">o1</text><text class="s" x="51" y="117">mug</text>
+    <rect x="86" y="28" width="62" height="62" style=""/><image href="../../object_ar/results/thumb_o2.png" x="87" y="29" width="60" height="60"/>
+    <text x="117" y="104">o2</text><text class="s" x="117" y="117">can</text>
+    <rect x="152" y="28" width="62" height="62" style=""/><image href="../../object_ar/results/thumb_o3.png" x="153" y="29" width="60" height="60"/>
+    <text x="183" y="104">o3</text><text class="s" x="183" y="117">bottle</text>
+    <rect x="218" y="28" width="62" height="62" style=""/><image href="../../object_ar/results/thumb_o4.png" x="219" y="29" width="60" height="60"/>
+    <text x="249" y="104">o4</text><text class="s" x="249" y="117">fruit</text>
+    <rect x="284" y="28" width="62" height="62" style=""/><image href="../../object_ar/results/thumb_o5.png" x="285" y="29" width="60" height="60"/>
+    <text x="315" y="104">o5</text><text class="s" x="315" y="117">phone</text>
+    <path d="M352 59 H400" marker-end="url(#d9)"/><text class="l" x="376" y="52">shuffle π</text>
+    <text class="t" x="590" y="18">random order, cut at k ~ U{0..n} (here k = 3)</text>
+    <rect x="406" y="28" width="62" height="62" style=""/><image href="../../object_ar/results/thumb_o3.png" x="407" y="29" width="60" height="60"/>
+    <text x="437" y="104">o3</text><text class="s" x="437" y="117">bottle</text>
+    <rect x="472" y="28" width="62" height="62" style=""/><image href="../../object_ar/results/thumb_o5.png" x="473" y="29" width="60" height="60"/>
+    <text x="503" y="104">o5</text><text class="s" x="503" y="117">phone</text>
+    <rect x="538" y="28" width="62" height="62" style=""/><image href="../../object_ar/results/thumb_o1.png" x="539" y="29" width="60" height="60"/>
+    <text x="569" y="104">o1</text><text class="s" x="569" y="117">mug</text>
+    <rect x="620" y="28" width="62" height="62" style="stroke-width:2.5"/><image href="../../object_ar/results/thumb_o4.png" x="621" y="29" width="60" height="60"/>
+    <text x="651" y="104">o4</text><text class="s" x="651" y="117">fruit</text>
+    <rect x="702" y="28" width="62" height="62" style="stroke-dasharray:3 3"/><image href="../../object_ar/results/thumb_o2.png" x="703" y="29" width="60" height="60"/>
+    <text x="733" y="104">o2</text><text class="s" x="733" y="117">can</text>
+    <path d="M406 128 H600"/><text class="s" x="503" y="142">context C: clean tokens</text>
+    <path d="M620 128 H682"/><text class="s" x="651" y="142">target x₁</text>
+    <path d="M702 128 H764"/><text class="s" x="733" y="142">unused this time</text>
+    <path d="M770 59 H795" marker-end="url(#d9)"/>
+    <rect class="op" x="795" y="30" width="175" height="58"/><text class="t" x="882" y="50">flow matching on x₁</text><text class="s" x="882" y="65">x_t = (1−t)x₀ + t x₁</text><text class="s" x="882" y="79">loss: v̂ vs x₁ − x₀</text>
+    <text class="s st" x="20" y="174">If k = n (all 5 placed), the target is the STOP token: centre and size at the mean, class bits = code 52.</text>
+    <text class="s st" x="20" y="192">The next training step uses a different scene, a new random order and cut, a new t and new noise.</text>
+    <text class="s st" x="20" y="210">Augmentation per scene: flip the table's x and y axes (each with p = 0.5), scale everything by U(0.9, 1.1).</text>
+  </svg>
+  </div>
+  <div class="prose" style="margin-top:12px">
+    <p>With \(\pi\) a random permutation, \(k\sim\mathcal U\{0,\dots,n\}\), \(C=\{o_{\pi(1)},\dots,o_{\pi(k)}\}\) and \(x_1 = o_{\pi(k+1)}\) (or \(o_{\text{STOP}}\) when \(k=n\)):</p>
+    \[ x_t = (1-t)\,x_0 + t\,x_1,\qquad x_0\sim\mathcal N(0,I_{12}),\qquad \mathcal L(\theta) = \mathbb E\,\big\lVert v_\theta(x_t,\,t;\ y,\,C) - (x_1 - x_0)\big\rVert^2 \]
+    <p>Token encoding and decoding, with \(b(j)\in\{-1,1\}^6\) the binary code of class \(j\):</p>
+    \[ o = \Big[\tfrac{c-\mu_c}{\sigma_c},\ \tfrac{\log s-\mu_s}{\sigma_s},\ b(j)\Big],\qquad \hat j = \arg\max_{j\in\{0..52\}}\ b(j)^\top \hat o_{7:12} \]
+    <p>A scene with \(n\) objects yields about \(n!\,(n+1)\) different examples, so 6,266 scenes give far more training signal than 6,266 samples. Training never runs a loop: each step is one random object at one random \(t\).</p>
+  </div>
+  <div class="scroll" style="border:0;margin-top:8px">
+  <table>
+    <tr><th>Setting</th><th>Value</th><th>Why</th></tr>
+    <tr><td>Data</td><td>TO_Crowd + TO_Vanilla, read straight from the <code>.tar.gz</code>; scenes with a labelled table and labelled tabletop objects only: 6,266 scenes, 36,159 objects</td><td>The labels give each object's box and class. TO_Crowd alone has 2,111 usable scenes; TO_Vanilla triples the data and adds sparse tables.</td></tr>
+    <tr><td>Split</td><td>95 / 5 by scene (5,953 / 313), seeded; shapes retrieved only from training scenes</td><td>Validation tables are never seen in training, and no validation shape leaks into the demos.</td></tr>
+    <tr><td>Augmentation</td><td>flip the table's x and y axes, scale U(0.9, 1.1)</td><td>A layout mirrored or slightly resized is still plausible; it multiplies the data for free.</td></tr>
+    <tr><td>Batch, steps</td><td>256 scenes, up to 15,000 steps</td><td>105-token sequences are cheap, so a large batch fits and gives smooth gradients.</td></tr>
+    <tr><td>Optimiser</td><td>AdamW, lr 2·10⁻⁴, cosine decay to 5%</td><td>Standard for transformers of this size; the decay settles the weights at the end.</td></tr>
+    <tr><td>EMA</td><td>decay 0.999</td><td>Smoother weights sample better.</td></tr>
+    <tr><td>Time</td><td>\(t=\sigma(z),\ z\sim\mathcal N(0,1)\)</td><td>More examples at mid \(t\), where the velocity is hardest.</td></tr>
+    <tr><td>Precision</td><td>fp16 + GradScaler, <code>torch.compile</code></td><td>Speed on the T4.</td></tr>
+    <tr><td>Checkpoints</td><td>~20, val loss on fixed prefixes, noise and \(t\); early stop after 6 without improvement</td><td>Fixed val inputs make the losses comparable; early stopping guards against memorising a few thousand scenes. The run stopped at epoch 640 (best at 448).</td></tr>
+    <tr><td>Warm start</td><td><code>load_matching</code> from <code>clean_ema.pt</code>: 120 of 125 tensors (blocks, time MLP, <code>inp</code>); <code>obj_inp</code>, <code>type_emb</code>, <code>out</code> fresh</td><td>The blocks already know table geometry and time conditioning. No run without warm start was made, so its benefit is not measured.</td></tr>
+    <tr><td>Weight init</td><td>PyTorch defaults, zero-init output, adaLN-Zero</td><td>The first velocity is 0 and every block starts as identity-like, so the fresh layers don't disturb the warm-started ones.</td></tr>
+  </table>
+  </div>
+</section>
+
+<section>
+  <h3>9.4 Sampling: build a scene object by object</h3>
+  <div class="scroll">
+  <svg class="d" viewBox="0 0 980 210" role="img" aria-label="Autoregressive sampling loop">
+    <defs><marker id="e9" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L8 4 L0 8 z" style="fill:#000;stroke:none"/></marker></defs>
+    <rect x="20" y="40" width="120" height="56"/><text class="t" x="80" y="60">table y</text><text class="s" x="80" y="75">+ optional start</text><text class="s" x="80" y="88">objects</text>
+    <path d="M140 68 H170" marker-end="url(#e9)"/>
+    <rect class="cond" x="170" y="40" width="120" height="56"/><text class="t" x="230" y="60">context C</text><text class="s" x="230" y="75">k placed objects</text><text class="s" x="230" y="88">(k = 0 at start)</text>
+    <path d="M290 68 H320" marker-end="url(#e9)"/>
+    <rect class="op" x="320" y="40" width="150" height="56"/><text class="t" x="395" y="60">Euler, 50 steps</text><text class="s" x="395" y="75">x₀ ~ N(0, I₁₂) → x₁</text><text class="s" x="395" y="88">one token per scene</text>
+    <path d="M470 68 H500" marker-end="url(#e9)"/>
+    <rect x="500" y="40" width="140" height="56"/><text class="t" x="570" y="60">decode</text><text class="s" x="570" y="75">centre, size,</text><text class="s" x="570" y="88">class = nearest code</text>
+    <path d="M640 68 H670" marker-end="url(#e9)"/>
+    <path d="M710 38 L750 68 L710 98 L670 68 Z" style="fill:#fff"/><text class="t" x="710" y="72">STOP?</text>
+    <path d="M750 68 H790" marker-end="url(#e9)"/><text class="l" x="770" y="62">yes</text>
+    <rect x="790" y="40" width="170" height="56"/><text class="t" x="875" y="60">retrieve shapes</text><text class="s" x="875" y="75">same class, 3 nearest in</text><text class="s" x="875" y="88">log size, scaled into box</text>
+    <path d="M710 98 V150 H230 V96" marker-end="url(#e9)"/><text class="l" x="470" y="145">no: append the object to C, k ← k + 1 (stop anyway at 40)</text>
+    <text class="s st" x="20" y="186"><tspan font-weight="600">allow_stop=False</tspan> resamples a STOP (up to 5 tries), so a finished scene can keep growing: "add 8 more objects to this table".</text>
+    <text class="s st" x="20" y="202">Start objects can be a real half-scene (the "continue" demo) or any user-placed objects; the model only ever sees the set C.</text>
+  </svg>
+  </div>
+</section>
+
+<section>
+  <h3>9.5 Worked example: feeding in real objects</h3>
+  <p class="prose">A real validation table from TO_Vanilla with a mug, a can and a bottle already on it. Panel 1 shows them from above; panel 2 shows the exact 12 numbers each one becomes; panel 3 shows 12 independent samples of the next object from the trained model (dashed, coloured by class), with the 3 placed objects in grey.</p>
+  <figure><img src="../../object_ar/results/ar_example.png" alt="Worked example: table with mug, can and bottle; their tokens; 12 sampled next objects" style="width:100%;border:1px solid #ccc"><figcaption>The real 4th object on this table is a fruit. The model's 12 samples: fruit ×3, bag ×2, tea pot, can, vase, eye glasses, and STOP 3 times. Different samples are different plausible continuations; that spread is what the flow models.</figcaption></figure>
+  <figure style="margin-top:10px"><img src="../../object_ar/results/ar_example_3d.png" alt="The scene before and after the first sampled object is added, with retrieved shapes" style="width:100%;border:1px solid #ccc"><figcaption>Left: the 3 placed objects drawn with retrieved shapes. Right: after appending the first sample (a tea pot) and drawing it with a retrieved tea-pot instance. Repeating this until STOP is the outer loop of figure 9.2.</figcaption></figure>
+  <figure style="margin-top:10px"><img src="../../object_ar/results/ar_strip.png" alt="The same table from empty to 10 objects, one object added per panel" style="width:100%;border:1px solid #ccc"><figcaption>More and more objects: the same table from empty, one object added per panel, in the order the model chose them (mug, bag, can, eye glasses, mug, phone, bottle, alarm, remote control, fruit). STOP was resampled here so the table keeps filling past where the model would normally stop; every panel is one more turn of the outer loop.</figcaption></figure>
+</section>
+
+<section>
+  <h3>9.6 Results (run 5, <code>objar</code>)</h3>
+  <div class="prose">
+    <p>Every one of the 313 validation tables was filled from empty and compared with its real objects.</p>
+  </div>
+  <div class="scroll" style="border:0">
+  <table>
+    <tr><th></th><th class="n">objects / scene</th><th class="n">footprint inside table</th><th class="n">overlapping pairs</th><th class="n">corr(count, table area)</th></tr>
+    <tr><td>real</td><td class="n">5.96</td><td class="n">65.2%</td><td class="n">0.4%</td><td class="n">0.58</td></tr>
+    <tr><td>generated</td><td class="n">4.77</td><td class="n">63.2%</td><td class="n">2.0%</td><td class="n">0.66</td></tr>
+  </table>
+  </div>
+  <div class="prose" style="margin-top:8px">
+    <p>TV distance between real and generated: <b>0.150</b> for the number of objects, <b>0.082</b> for the class distribution (0 = identical).</p>
+    <p><b>What works.</b> Classes match the data closely, and bigger tables get more objects, as in the real scenes (correlation 0.66 vs 0.58). The fraction of footprints inside the outline matches the real one; the real value is only 65% because the outline is a convex hull of the top's highest 2 cm, and real objects often sit at or over its edge.</p>
+    <p><b>What doesn't yet.</b> The model stops a little early (4.77 vs 5.96 objects), places overlapping pairs 5× as often as real scenes (2.0% vs 0.4%), and some objects float above the table, because nothing forces an object's bottom onto the table top.</p>
+  </div>
+  <figure style="margin-top:10px"><img src="../../object_ar/results/grid.png" alt="Four validation tables: real objects on top, two generated fills below" style="width:100%;border:1px solid #ccc"><figcaption>Four validation tables. Top row: real objects; rows 2–3: two independent fills from empty. All objects are drawn with retrieved shapes.</figcaption></figure>
+  <div class="run" style="margin-top:12px">
+    <div class="cols">
+      <figure><img src="../../object_ar/results/build.gif" alt="Objects appear one by one on an empty table"><figcaption>Build animation: objects appear in the order the model placed them.</figcaption></figure>
+      <figure><img src="../../object_ar/results/objar_loss.png" alt="Training loss curve"><figcaption>Training loss. Validation loss fell from 1.66 (epoch 32) to 0.860 (epoch 448), then flattened, which triggered early stopping at epoch 640.</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h3>9.7 Parameters</h3>
+  <div class="scroll" style="border:0">
+  <table>
+    <tr><th>Part</th><th>Shape</th><th class="n">Params</th></tr>
+    <tr><td>inp</td><td>Linear 3→256</td><td class="n">1,024</td></tr>
+    <tr><td>obj_inp</td><td>Linear 12→256</td><td class="n">3,328</td></tr>
+    <tr><td>type_emb</td><td>Embedding (3, 256)</td><td class="n">768</td></tr>
+    <tr><td>t_mlp</td><td>64→256→256</td><td class="n">82,432</td></tr>
+    <tr><td>8 × AdaLNBlock</td><td>as in section 5</td><td class="n">9,476,096</td></tr>
+    <tr><td>norm</td><td>LayerNorm 256</td><td class="n">512</td></tr>
+    <tr><td>out</td><td>Linear 256→12</td><td class="n">3,084</td></tr>
+    <tr><th>Total</th><th>matches the notebook's count</th><th class="n">9,567,244</th></tr>
+  </table>
+  </div>
+</section>
+
+<section class="prose">
+  <h3>9.8 Why this design, in one place</h3>
+  <p><strong>It removes the step runs 1–4 fail at.</strong> Their samples go wrong early in sampling, when 1,024 points have to agree on a whole layout at once. Here each step makes one decision, one object, given everything already placed. That is the same split that ATISS and FastSynth use for indoor scenes.</p>
+  <p><strong>The sequence is short.</strong> 105 tokens instead of 1,088, so attention is about 100× cheaper per sample and a batch of 256 scenes fits easily on a T4.</p>
+  <p><strong>STOP is just another class.</strong> The model decides how many objects a table gets with the same flow-matching head that picks classes, so no separate count model is needed. Bigger tables should get more objects; the evaluation measures this as the correlation between object count and table area.</p>
+  <p><strong>Analog bits keep the class continuous.</strong> Flow matching needs a continuous target. Six ±1 bits per class (Chen et al., 2022) keep the token at 12 dims instead of 53 for a one-hot, and decoding to the nearest code always gives a valid class.</p>
+  <p><strong>Shapes are retrieved, so every object is crisp.</strong> Generation stays in the layout, where the point-level models failed; the shape of a mug comes from a real scanned mug. A learned per-class shape model could replace retrieval later without touching the layout model.</p>
+  <p><strong>It continues any scene.</strong> Because the context is a set and there is no fixed order, the model can start from an empty table, from half of a real scene, or from objects a user placed, and keep adding.</p>
+</section>
+</main>
