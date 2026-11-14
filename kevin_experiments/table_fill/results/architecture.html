@@ -329,17 +329,17 @@
     <rect x="130" y="170" width="180" height="110" style="stroke-width:2"/>
     <text class="t" x="220" y="200" style="font-size:15px">f_θ</text><text class="s" x="220" y="220">transformer, 8 blocks</text><text class="s" x="220" y="234">same weights every step</text><text class="s" x="220" y="248">no hidden state: its memory</text><text class="s" x="220" y="261">is the objects placed so far</text>
     <path d="M357 213 V120 H50 V225 H130" marker-end="url(#z9)"/><text class="l" x="200" y="114">inner loop: x_t fed back, t ← t + 1/50, 50 times</text>
-    <text class="l" x="92" y="219">x_t</text>
+    <text class="l" x="92" y="219">x_t</text><text class="s" x="92" y="240">next object</text>
     <text class="s st" x="8" y="302">start: x₀ ~ N(0, I) at t = 0</text>
     <path d="M310 225 H345" marker-end="url(#z9)"/><text class="l" x="327" y="219">v̂</text>
     <circle cx="357" cy="225" r="12"/><text x="357" y="229">+</text><text class="s" x="402" y="210">x_t + v̂ / 50</text>
     <path d="M357 237 V300" marker-end="url(#z9)"/><text class="l st" x="364" y="272">at t = 1</text>
-    <rect x="324" y="300" width="112" height="54"/><text class="t" x="380" y="318">object o_k</text><text class="s" x="380" y="333">token → box + class</text><text class="s" x="380" y="346">if STOP: stop early</text>
+    <rect x="324" y="300" width="112" height="52"/><text class="t" x="380" y="318">object o_k</text><text class="s" x="380" y="333">token → position,</text><text class="s" x="380" y="346">size and class</text><path d="M380 352 V372" marker-end="url(#z9)"/><path d="M380 372 L412 397 L380 422 L348 397 Z" style="fill:#fff"/><text class="t" x="380" y="401" style="font-size:10px">STOP?</text><path d="M412 397 H438" marker-end="url(#z9)"/><text class="l" x="425" y="391">yes</text><text class="t st" x="441" y="401">done</text><text class="l st" x="386" y="436">no</text>
     <rect class="cond tb" x="120" y="330" width="72" height="42"/><text class="t" x="156" y="347">table y</text><text class="s" x="156" y="362">condition</text>
-    <rect class="cond" x="198" y="330" width="72" height="42"/><text class="t" x="234" y="347">objects</text><text class="s" x="234" y="362">placed so far</text>
+    <rect class="cond" x="196" y="330" width="76" height="42"/><text class="t" x="234" y="347">C</text><text class="s" x="234" y="362">placed objects</text>
     <rect class="cond tc" x="276" y="330" width="40" height="42"/><text class="t" x="296" y="355">t</text>
     <path class="k tb" d="M156 330 V280" marker-end="url(#z9t)"/><path class="k" d="M234 330 V280" marker-end="url(#z9)"/><path class="k tc" d="M296 330 V280" marker-end="url(#z9r)"/>
-    <path d="M380 354 V440 H234 V372" style="stroke-width:2" marker-end="url(#z9)"/>
+    <path d="M380 422 V440 H234 V372" style="stroke-width:2" marker-end="url(#z9)"/>
     <text class="l t" x="300" y="462">outer loop = autoregression: C_k = C_k−1 ∪ {o_k}</text>
     
     <text class="t" x="1000" y="36">(b) inside f_θ: one forward pass</text>
