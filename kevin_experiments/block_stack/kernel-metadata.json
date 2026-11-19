@@ -1,0 +1,15 @@
+{
+  "id": "kevinseriousying/block-stack-gnn",
+  "title": "Block Stack GNN",
+  "code_file": "block_stack_gnn.ipynb",
+  "language": "python",
+  "kernel_type": "notebook",
+  "is_private": true,
+  "enable_gpu": true,
+  "enable_internet": false,
+  "dataset_sources": [],
+  "competition_sources": [],
+  "kernel_sources": [],
+  "enable_tpu": false,
+  "machine_shape": "NvidiaTeslaT4"
+}

@@ -1,0 +1,32 @@
+{
+  "steps": 30000,
+  "train_seconds": 769.2,
+  "final_loss": 0.9535545259900391,
+  "stacks_scored": 256,
+  "valid_stacks": 0.03125,
+  "blocks_on_a_grid_cell": 0.7746310830116272,
+  "blocks_per_stack_in_distinct_cells": 32.6171875,
+  "next_block_correct_by_layer": [
+    0.9275,
+    0.9462,
+    0.9479,
+    0.9453
+  ],
+  "median_landing_error_blocks": 0.026033103466033936,
+  "first_block_cell_counts": [
+    36,
+    23,
+    26,
+    35,
+    27,
+    43,
+    18,
+    25,
+    23
+  ],
+  "valid_when_finishing_partial_stacks": {
+    "9": 0.1484375,
+    "18": 0.24609375,
+    "27": 0.546875
+  }
+}

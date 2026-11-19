@@ -1,0 +1,7 @@
+{
+  "starts": 256,
+  "placed_blocks": 6,
+  "median_landing_error_blocks": 0.02929031290113926,
+  "p90_landing_error_blocks": 0.03985338285565376,
+  "paths_passing_through_tower": 1.0
+}

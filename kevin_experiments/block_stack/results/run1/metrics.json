@@ -1,0 +1,13 @@
+{
+  "steps": 4000,
+  "train_seconds": 56.3,
+  "final_loss": 0.11527744192630053,
+  "towers_scored": 64,
+  "valid": 0.03125,
+  "counter_clockwise_share_of_valid": 0.5,
+  "direction_kept": {
+    "2": 0.3125,
+    "6": 0.625,
+    "10": 0.96875
+  }
+}
