@@ -1,15 +1,20 @@
 {
-  "id": "kevinseriousying/table-object-ar",
-  "title": "Table Object AR",
-  "code_file": "object_ar_fm.ipynb",
+  "id": "kevinseriousying/table-object-ar-v2-local",
+  "title": "Table Object AR v2 local",
+  "code_file": "object_ar_v2.ipynb",
   "language": "python",
   "kernel_type": "notebook",
   "is_private": true,
   "enable_gpu": true,
   "enable_internet": true,
-  "dataset_sources": ["kevinseriousying/tablefill-clean"],
+  "dataset_sources": [
+    "kevinseriousying/tablefill-clean"
+  ],
   "competition_sources": [],
-  "kernel_sources": [],
+  "kernel_sources": [
+    "kevinseriousying/table-object-ar-v2-full",
+    "kevinseriousying/table-object-ar-v2-fixed-size"
+  ],
   "enable_tpu": false,
   "machine_shape": "NvidiaTeslaT4"
 }

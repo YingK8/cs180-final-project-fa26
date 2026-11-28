@@ -1,0 +1,14 @@
+{
+  "id": "kevinseriousying/internscenes-inspect",
+  "title": "InternScenes inspect",
+  "code_file": "inspect_internscenes.ipynb",
+  "language": "python",
+  "kernel_type": "notebook",
+  "is_private": true,
+  "enable_gpu": false,
+  "enable_internet": true,
+  "dataset_sources": [],
+  "competition_sources": [],
+  "kernel_sources": [],
+  "enable_tpu": false
+}
