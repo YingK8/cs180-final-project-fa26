@@ -1,14 +1,15 @@
 {
-  "id": "kevinseriousying/internscenes-inspect",
-  "title": "InternScenes inspect",
-  "code_file": "inspect_internscenes.ipynb",
+  "id": "kevinseriousying/room-ar",
+  "title": "Room AR",
+  "code_file": "room_ar.ipynb",
   "language": "python",
   "kernel_type": "notebook",
   "is_private": true,
-  "enable_gpu": false,
-  "enable_internet": true,
+  "enable_gpu": true,
+  "enable_internet": false,
   "dataset_sources": [],
   "competition_sources": [],
   "kernel_sources": [],
-  "enable_tpu": false
+  "enable_tpu": false,
+  "machine_shape": "NvidiaTeslaT4"
 }
