@@ -6,8 +6,10 @@
   "kernel_type": "notebook",
   "is_private": true,
   "enable_gpu": true,
-  "enable_internet": false,
-  "dataset_sources": [],
+  "enable_internet": true,
+  "dataset_sources": [
+    "kevinseriousying/hf-token"
+  ],
   "competition_sources": [],
   "kernel_sources": [],
   "enable_tpu": false,

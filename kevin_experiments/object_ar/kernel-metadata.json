@@ -1,6 +1,6 @@
 {
-  "id": "kevinseriousying/table-object-ar-v2-local",
-  "title": "Table Object AR v2 local",
+  "id": "kevinseriousying/table-ar",
+  "title": "Table AR",
   "code_file": "object_ar.ipynb",
   "language": "python",
   "kernel_type": "notebook",
@@ -8,11 +8,10 @@
   "enable_gpu": true,
   "enable_internet": true,
   "dataset_sources": [
-    "kevinseriousying/tablefill-clean"
+    "kevinseriousying/hf-token"
   ],
   "competition_sources": [],
   "kernel_sources": [
-    "kevinseriousying/table-object-ar-v2-full",
     "kevinseriousying/table-object-ar-v2-fixed-size"
   ],
   "enable_tpu": false,
