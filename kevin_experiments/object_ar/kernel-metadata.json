@@ -12,7 +12,9 @@
   ],
   "competition_sources": [],
   "kernel_sources": [
-    "kevinseriousying/table-object-ar-v2-fixed-size"
+    "kevinseriousying/table-object-ar-v2-fixed-size",
+    "kevinseriousying/table-ar",
+    "kevinseriousying/table-ar-4-datasets"
   ],
   "enable_tpu": false,
   "machine_shape": "NvidiaTeslaT4"
