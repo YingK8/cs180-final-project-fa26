@@ -1,0 +1,162 @@
+{
+  "TO-Scene real": {
+    "objects per table": 6.31,
+    "overlapping pairs": 0.00847650416682114,
+    "same-class overlaps": 0.0,
+    "off table": 0.05258658073842525,
+    "not resting": 0.031676733307540415,
+    "class mix TV": 0.0,
+    "count error": 0.0,
+    "neighbour distance error m": 0.0
+  },
+  "TO-Scene other real": {
+    "objects per table": 6.585,
+    "overlapping pairs": 0.009637372487471724,
+    "same-class overlaps": 0.0,
+    "off table": 0.062076479718089106,
+    "not resting": 0.0391112176142633,
+    "class mix TV": 0.06665366142988205,
+    "count error": 0.03147385103011095,
+    "neighbour distance error m": 0.07504608110637095
+  },
+  "TO-Scene nearest training": {
+    "objects per table": 6.565,
+    "overlapping pairs": 0.0047817343293721955,
+    "same-class overlaps": 0.0,
+    "off table": 0.06691738922148943,
+    "not resting": 0.025672619380056858,
+    "class mix TV": 0.07935880124568939,
+    "count error": 0.05141045958795564,
+    "neighbour distance error m": 0.073411115778724
+  },
+  "TO-Scene model": {
+    "objects per table": 6.625,
+    "overlapping pairs": 0.015185602084176623,
+    "same-class overlaps": 9.136591761855025e-05,
+    "off table": 0.008476837817579509,
+    "not resting": 0.0,
+    "class mix TV": 0.09455431252717972,
+    "count error": 0.04672345483359745,
+    "neighbour distance error m": 0.08397025973724805
+  },
+  "InternScenes scans real": {
+    "objects per table": 1.6864406779661016,
+    "overlapping pairs": 0.12142857174212868,
+    "same-class overlaps": 0.02702702702702703,
+    "off table": 0.3863297020227222,
+    "not resting": 0.0,
+    "class mix TV": 0.0,
+    "count error": 0.0,
+    "neighbour distance error m": NaN
+  },
+  "InternScenes scans other real": {
+    "objects per table": 2.0254237288135593,
+    "overlapping pairs": 0.00909090939570557,
+    "same-class overlaps": 0.0022727273065935483,
+    "off table": 0.33273921711212495,
+    "not resting": 0.0,
+    "class mix TV": 0.26425012946128845,
+    "count error": 0.04164892257899666,
+    "neighbour distance error m": NaN
+  },
+  "InternScenes scans nearest training": {
+    "objects per table": 1.9745762711864407,
+    "overlapping pairs": 0.0695396749439036,
+    "same-class overlaps": 0.0017984725262333706,
+    "off table": 0.3935337034448729,
+    "not resting": 0.0,
+    "class mix TV": 0.22552679479122162,
+    "count error": 0.05787411634443401,
+    "neighbour distance error m": NaN
+  },
+  "InternScenes scans model": {
+    "objects per table": 1.61864406779661,
+    "overlapping pairs": 0.15750915843706864,
+    "same-class overlaps": 0.001221001243744141,
+    "off table": 0.10522598886893968,
+    "not resting": 0.0,
+    "class mix TV": 0.2455471009016037,
+    "count error": 0.04041393407716551,
+    "neighbour distance error m": NaN
+  },
+  "InternScenes generated real": {
+    "objects per table": 1.8624338624338623,
+    "overlapping pairs": 0.0,
+    "same-class overlaps": 0.0,
+    "off table": 0.06305114648960254,
+    "not resting": 0.0,
+    "class mix TV": 0.0,
+    "count error": 0.0,
+    "neighbour distance error m": 0.0
+  },
+  "InternScenes generated other real": {
+    "objects per table": 1.8994708994708995,
+    "overlapping pairs": 0.0,
+    "same-class overlaps": 0.0,
+    "off table": 0.046031746047514456,
+    "not resting": 0.0,
+    "class mix TV": 0.05923968553543091,
+    "count error": 0.027386964886964894,
+    "neighbour distance error m": 0.03525915295940318
+  },
+  "InternScenes generated nearest training": {
+    "objects per table": 1.8518518518518519,
+    "overlapping pairs": 0.0030030030924994666,
+    "same-class overlaps": 0.0,
+    "off table": 0.02821869509560721,
+    "not resting": 0.0,
+    "class mix TV": 0.0631493628025055,
+    "count error": 0.030393217893217937,
+    "neighbour distance error m": 0.030715543413414374
+  },
+  "InternScenes generated model": {
+    "objects per table": 1.746031746031746,
+    "overlapping pairs": 0.0030303031206130983,
+    "same-class overlaps": 0.0,
+    "off table": 0.0017636684828965122,
+    "not resting": 0.0,
+    "class mix TV": 0.06344696879386902,
+    "count error": 0.02224627224627227,
+    "neighbour distance error m": 0.03967435125099576
+  },
+  "MesaTask real": {
+    "objects per table": 7.135,
+    "overlapping pairs": 0.04894814169448283,
+    "same-class overlaps": 0.005251410149150725,
+    "off table": 0.037538156919181345,
+    "not resting": 0.0,
+    "class mix TV": 0.0,
+    "count error": 0.0,
+    "neighbour distance error m": 0.0
+  },
+  "MesaTask other real": {
+    "objects per table": 7.555,
+    "overlapping pairs": 0.06020591690687079,
+    "same-class overlaps": 0.007232916548417591,
+    "off table": 0.03978391103446484,
+    "not resting": 0.0,
+    "class mix TV": 0.161893829703331,
+    "count error": 0.0529292221443588,
+    "neighbour distance error m": 0.10347338402996364
+  },
+  "MesaTask nearest training": {
+    "objects per table": 7.58,
+    "overlapping pairs": 0.050397520062282,
+    "same-class overlaps": 0.0092582537693345,
+    "off table": 0.04293293794617057,
+    "not resting": 0.0,
+    "class mix TV": 0.19239719212055206,
+    "count error": 0.05044849334267695,
+    "neighbour distance error m": 0.10066576222526678
+  },
+  "MesaTask model": {
+    "objects per table": 6.995,
+    "overlapping pairs": 0.03718215045590086,
+    "same-class overlaps": 0.0035566661960733724,
+    "off table": 0.027986832968890665,
+    "not resting": 0.0,
+    "class mix TV": 0.1788608580827713,
+    "count error": 0.06286965662228451,
+    "neighbour distance error m": 0.09724421252137337
+  }
+}

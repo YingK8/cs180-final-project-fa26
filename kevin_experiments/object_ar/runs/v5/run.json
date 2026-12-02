@@ -1,0 +1,14 @@
+{
+ "kaggle": "kevinseriousying/table-ar/5",
+ "pushed_utc": "2026-11-30T00:35Z",
+ "status": "complete",
+ "commit": "355f1d222d9c8d350ad1c548908337fffc5d0bc5",
+ "closest_commit": "355f1d222d9c8d350ad1c548908337fffc5d0bc5",
+ "lines_different_from_closest": 0,
+ "notebook_sha256": "aca7ce6a0f835d5d7dd24b670f0301e038b3b15c08e069a1d5753d76a1ad6fa2",
+ "checkpoints_sha256": {
+  "table_model.pt": "e1be57111d476e5814d9e870f3a26ef6d0aab88807768786b27bf0376f0ee5c9"
+ },
+ "saved_at_step": 9000,
+ "trained_steps": 42737
+}

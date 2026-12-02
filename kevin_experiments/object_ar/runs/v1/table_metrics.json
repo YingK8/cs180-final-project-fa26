@@ -1,0 +1,82 @@
+{
+  "TO-Scene real": {
+    "objects per table": 6.31,
+    "overlapping pairs": 0.00847650416682114,
+    "off table": 0.05258658073842525,
+    "unsupported": 0.031676733307540415,
+    "stacked": 0.0,
+    "class mix TV": 0.0,
+    "count error": 0.0,
+    "neighbour distance error m": 0.0
+  },
+  "TO-Scene other real": {
+    "objects per table": 6.585,
+    "overlapping pairs": 0.009637372487471724,
+    "off table": 0.062076479718089106,
+    "unsupported": 0.0391112176142633,
+    "stacked": 0.0,
+    "class mix TV": 0.06665366888046265,
+    "count error": 0.031473851030110946,
+    "neighbour distance error m": 0.07504608110637095
+  },
+  "TO-Scene guidance 1.0": {
+    "objects per table": 6.28,
+    "overlapping pairs": 0.07176702503923967,
+    "off table": 0.18508378390091748,
+    "unsupported": 0.06293827695912452,
+    "stacked": 0.0005583472961756453,
+    "class mix TV": 0.11138295382261276,
+    "count error": 0.08634310618066564,
+    "neighbour distance error m": 0.11031509158092206
+  },
+  "TO-Scene guidance 2.0": {
+    "objects per table": 6.34,
+    "overlapping pairs": 0.11915408070128279,
+    "off table": 0.16430736385547934,
+    "unsupported": 0.07451127879508776,
+    "stacked": 0.004333355131760314,
+    "class mix TV": 0.14303193986415863,
+    "count error": 0.0909786053882726,
+    "neighbour distance error m": 0.19742178033237012
+  },
+  "InternScenes real": {
+    "objects per table": 1.6785714285714286,
+    "overlapping pairs": 0.06802721119352749,
+    "off table": 0.3664540822750756,
+    "unsupported": 0.0,
+    "stacked": 0.007440476279173579,
+    "class mix TV": 0.0,
+    "count error": 0.0,
+    "neighbour distance error m": NaN
+  },
+  "InternScenes other real": {
+    "objects per table": 1.8303571428571428,
+    "overlapping pairs": 0.05213675284997011,
+    "off table": 0.34015151552323786,
+    "unsupported": 0.0,
+    "stacked": 0.020089285847331797,
+    "class mix TV": 0.23969900608062744,
+    "count error": 0.044880319148936136,
+    "neighbour distance error m": NaN
+  },
+  "InternScenes guidance 1.0": {
+    "objects per table": 1.5178571428571428,
+    "overlapping pairs": 0.26471861801815755,
+    "off table": 0.40315315369013194,
+    "unsupported": 0.24399399488895862,
+    "stacked": 0.0,
+    "class mix TV": 0.2302878499031067,
+    "count error": 0.04226823708206683,
+    "neighbour distance error m": NaN
+  },
+  "InternScenes guidance 2.0": {
+    "objects per table": 1.4553571428571428,
+    "overlapping pairs": 0.24615384896214193,
+    "off table": 0.35660660723308185,
+    "unsupported": 0.24887387467934205,
+    "stacked": 0.0,
+    "class mix TV": 0.2415481060743332,
+    "count error": 0.04008358662613982,
+    "neighbour distance error m": NaN
+  }
+}
