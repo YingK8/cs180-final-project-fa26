@@ -10,5 +10,6 @@
   "table_model_ordered.pt": "26dfba2ba526ab20e26bd9d5d5f9da8dec5926aa4fa3a8d15723afa5ef4d0a14"
  },
  "saved_at_step": 7000,
- "trained_steps": 42744
+ "trained_steps": 42744,
+ "code_path": "kevin_experiments/object_ar/object_ar.ipynb"
 }

@@ -2,7 +2,7 @@
  "kaggle": "kevinseriousying/table-ar/7",
  "pushed_utc": "2026-11-30T04:15Z",
  "status": "complete",
- "commit": null,
+ "commit": "a97f830a6c5497d7fe5014f4abb818b29d082e7d",
  "closest_commit": "355f1d222d9c8d350ad1c548908337fffc5d0bc5",
  "lines_different_from_closest": 78,
  "notebook_sha256": "42f0164e0553acb04444de6ea8b416150f8b47e2c8d0a5b636e607aa0cb304f9",
@@ -10,5 +10,6 @@
   "table_model.pt": "a2c10fcbbcb7da9f183b2d1931b41c7a775d7f061ea083dd9177473cd6c93eab"
  },
  "saved_at_step": 8000,
- "trained_steps": 43843
+ "trained_steps": 43843,
+ "code_path": "kevin_experiments/object_ar/runs/v7/notebook.ipynb"
 }
