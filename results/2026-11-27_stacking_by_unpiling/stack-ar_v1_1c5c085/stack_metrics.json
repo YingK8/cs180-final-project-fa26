@@ -1,0 +1,38 @@
+{
+  "synthetic": {
+    "model": {
+      "placed_share": 0.9767711962833914,
+      "fill_rate": 0.4235760122537613,
+      "height_m": 0.3159199506044388,
+      "footprint_m2": 0.16854708641767502,
+      "seconds": 70.93439960479736
+    },
+    "baseline": {
+      "placed_share": 1.0,
+      "fill_rate": 0.4244740456342697,
+      "height_m": 0.22653749585151672,
+      "footprint_m2": 0.24774426966905594
+    },
+    "ground_truth": {
+      "placed_share": 1.0,
+      "fill_rate": 0.5809485912322998,
+      "height_m": 0.26860806345939636,
+      "footprint_m2": 0.16008564084768295
+    }
+  },
+  "to_scene": {
+    "model": {
+      "placed_share": 0.9759615384615384,
+      "fill_rate": 0.43206919729709625,
+      "height_m": 0.29068300127983093,
+      "footprint_m2": 0.11944766715168953,
+      "seconds": 52.27196645736694
+    },
+    "baseline": {
+      "placed_share": 1.0,
+      "fill_rate": 0.36887113749980927,
+      "height_m": 0.2821885049343109,
+      "footprint_m2": 0.16370175778865814
+    }
+  }
+}

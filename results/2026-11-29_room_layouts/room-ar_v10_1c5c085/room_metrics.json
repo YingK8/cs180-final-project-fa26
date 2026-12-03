@@ -1,0 +1,50 @@
+{
+  "real": {
+    "objects per room": 24.32,
+    "overlapping pairs": 0.02718149915104732,
+    "outside floor": 0.8456945440173149,
+    "class mix TV": 0.0,
+    "count error": 0.0,
+    "neighbour distance error m": 0.0
+  },
+  "other real rooms": {
+    "objects per room": 24.07,
+    "overlapping pairs": 0.021588871250860394,
+    "outside floor": 0.860420315861702,
+    "class mix TV": 0.14776135981082916,
+    "count error": 0.21316200657894735,
+    "neighbour distance error m": 0.32165719802087406
+  },
+  "guidance 1.0": {
+    "objects per room": 22.53,
+    "overlapping pairs": 0.05181705560768023,
+    "outside floor": 0.8437869769334793,
+    "class mix TV": 0.15074454247951508,
+    "count error": 0.2446258223684211,
+    "neighbour distance error m": 0.4630386519366162
+  },
+  "guidance 1.5": {
+    "objects per room": 22.77,
+    "overlapping pairs": 0.054413096208591014,
+    "outside floor": 0.8710529500246048,
+    "class mix TV": 0.12926480174064636,
+    "count error": 0.1913980263157895,
+    "neighbour distance error m": 0.46115983309659914
+  },
+  "guidance 2.0": {
+    "objects per room": 22.31,
+    "overlapping pairs": 0.045975019317120315,
+    "outside floor": 0.8808216714859008,
+    "class mix TV": 0.14942868053913116,
+    "count error": 0.20074013157894743,
+    "neighbour distance error m": 0.474877490116937
+  },
+  "guidance 3.0": {
+    "objects per room": 24.34,
+    "overlapping pairs": 0.05254865759983659,
+    "outside floor": 0.8888913574814796,
+    "class mix TV": 0.15421739220619202,
+    "count error": 0.20335937500000006,
+    "neighbour distance error m": 0.5383238325749967
+  }
+}

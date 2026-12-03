@@ -1,0 +1,74 @@
+{
+ "TO-Scene real": {
+  "objects per table": 5.5,
+  "stacked share": 0.0,
+  "pair overlap": 0.0,
+  "any corner off its support": 0.0,
+  "class mix difference": 0.0,
+  "stacked pairs seen in training": null,
+  "stayed put in physics": 1.0
+ },
+ "TO-Scene model": {
+  "objects per table": 4.0,
+  "stacked share": 0.5,
+  "pair overlap": 0.0,
+  "any corner off its support": 0.625,
+  "class mix difference": 0.9090909957885742,
+  "stacked pairs seen in training": 0.0,
+  "stayed put in physics": 0.5
+ },
+ "InternScenes scans real": {
+  "objects per table": 1.0,
+  "stacked share": 0.0,
+  "pair overlap": 0.0,
+  "any corner off its support": 0.5,
+  "class mix difference": 0.0,
+  "stacked pairs seen in training": null,
+  "stayed put in physics": 1.0
+ },
+ "InternScenes scans model": {
+  "objects per table": 4.0,
+  "stacked share": 0.5,
+  "pair overlap": 0.0,
+  "any corner off its support": 0.625,
+  "class mix difference": 1.0,
+  "stacked pairs seen in training": 0.0,
+  "stayed put in physics": 0.5
+ },
+ "InternScenes generated real": {
+  "objects per table": 2.5,
+  "stacked share": 0.0,
+  "pair overlap": 0.0,
+  "any corner off its support": 0.0,
+  "class mix difference": 0.0,
+  "stacked pairs seen in training": null,
+  "stayed put in physics": 1.0
+ },
+ "InternScenes generated model": {
+  "objects per table": 4.0,
+  "stacked share": 0.5,
+  "pair overlap": 0.0,
+  "any corner off its support": 0.75,
+  "class mix difference": 1.0,
+  "stacked pairs seen in training": 0.0,
+  "stayed put in physics": 0.25
+ },
+ "MesaTask real": {
+  "objects per table": 11.0,
+  "stacked share": 0.0,
+  "pair overlap": 0.0,
+  "any corner off its support": 0.0,
+  "class mix difference": 0.0,
+  "stacked pairs seen in training": null,
+  "stayed put in physics": 1.0
+ },
+ "MesaTask model": {
+  "objects per table": 4.0,
+  "stacked share": 0.5,
+  "pair overlap": 0.0,
+  "any corner off its support": 0.625,
+  "class mix difference": 0.9999999403953552,
+  "stacked pairs seen in training": 0.0,
+  "stayed put in physics": 0.5
+ }
+}

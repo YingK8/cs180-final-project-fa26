@@ -1,0 +1,153 @@
+{
+  "G": {
+    "config": {
+      "fourier_pos": true,
+      "class_adaln": true,
+      "rel_geom": true,
+      "yaw": true,
+      "graph": true,
+      "fixed_size": true
+    },
+    "real_val": {
+      "objects_per_scene": 6.236666666666666,
+      "stop_after_1": 0.006666666666666667,
+      "pmi_corr_train": 0.803017462470386,
+      "related_distance": 0.8301982879638672,
+      "overlap_pairs_10pct": 0.011080332100391388,
+      "scenes_with_overlap_10pct": 0.1476510067114094,
+      "inside_all_corners": 0.9743452668190002,
+      "repeated_class_share": 0.14556043247381847
+    },
+    "no_rejection": {
+      "objects_per_scene": 6.0344444444444445,
+      "stop_after_1": 0.0077777777777777776,
+      "pmi_corr_train": 0.8496997402941533,
+      "related_distance": 1.002193570137024,
+      "overlap_pairs_10pct": 0.07645831257104874,
+      "scenes_with_overlap_10pct": 0.6248600223964166,
+      "inside_all_corners": 0.9007549285888672,
+      "repeated_class_share": 0.1563641690297259,
+      "empty_scenes": 0
+    },
+    "with_rejection": {
+      "objects_per_scene": 6.187777777777778,
+      "stop_after_1": 0.013333333333333334,
+      "pmi_corr_train": 0.8520547185212101,
+      "related_distance": 1.011789083480835,
+      "overlap_pairs_10pct": 0.0,
+      "scenes_with_overlap_10pct": 0.0,
+      "inside_all_corners": 0.9996408820152283,
+      "repeated_class_share": 0.16412302749024496,
+      "empty_scenes": 0
+    },
+    "with_graph": {
+      "objects_per_scene": 4.5,
+      "stop_after_1": 0.07,
+      "pmi_corr_train": 0.7336545031061805,
+      "related_distance": 1.086193710565567,
+      "overlap_pairs_10pct": 0.0,
+      "scenes_with_overlap_10pct": 0.0,
+      "inside_all_corners": 0.9985185265541077,
+      "repeated_class_share": 0.12243081135054429,
+      "edge_satisfaction": 0.7261089610002978
+    },
+    "large_tables": {
+      "real_objects_per_m2": 6.6436967849731445,
+      "1.2x0.6": {
+        "objects_per_m2": 10.416666666666668,
+        "overlap_pairs_10pct": 0.0,
+        "inside_all_corners": 1.0,
+        "repeated_class_share": 0.2797619104385376
+      },
+      "2.4x1.0": {
+        "objects_per_m2": 3.125,
+        "overlap_pairs_10pct": 0.0,
+        "inside_all_corners": 1.0,
+        "repeated_class_share": 0.16458333656191826
+      },
+      "4.0x1.5": {
+        "objects_per_m2": 1.5,
+        "overlap_pairs_10pct": 0.0,
+        "inside_all_corners": 1.0,
+        "repeated_class_share": 0.1979166716337204
+      },
+      "6.0x2.0": {
+        "objects_per_m2": 0.7291666666666666,
+        "overlap_pairs_10pct": 0.0,
+        "inside_all_corners": 1.0,
+        "repeated_class_share": 0.23402778059244156
+      }
+    }
+  },
+  "H": {
+    "config": {
+      "fourier_pos": true,
+      "class_adaln": true,
+      "rel_geom": true,
+      "yaw": true,
+      "fixed_size": true,
+      "local": true,
+      "presence": true
+    },
+    "real_val": {
+      "objects_per_scene": 6.236666666666666,
+      "stop_after_1": 0.006666666666666667,
+      "pmi_corr_train": 0.803017462470386,
+      "related_distance": 0.8301982879638672,
+      "overlap_pairs_10pct": 0.011080332100391388,
+      "scenes_with_overlap_10pct": 0.1476510067114094,
+      "inside_all_corners": 0.9743452668190002,
+      "repeated_class_share": 0.14556043247381847
+    },
+    "no_rejection": {
+      "objects_per_scene": 76.28222222222222,
+      "stop_after_1": 0.006666666666666667,
+      "pmi_corr_train": 0.911792609749682,
+      "related_distance": 0.32047826051712036,
+      "overlap_pairs_10pct": 0.03403111547231674,
+      "scenes_with_overlap_10pct": 0.9586129753914989,
+      "inside_all_corners": 0.8747924566268921,
+      "repeated_class_share": 0.5195653451068534,
+      "empty_scenes": 0
+    },
+    "with_rejection": {
+      "objects_per_scene": 26.63888888888889,
+      "stop_after_1": 0.0033333333333333335,
+      "pmi_corr_train": 0.9014602614781229,
+      "related_distance": 0.7543959617614746,
+      "overlap_pairs_10pct": 0.0,
+      "scenes_with_overlap_10pct": 0.0,
+      "inside_all_corners": 0.9999165534973145,
+      "repeated_class_share": 0.46308166570133635,
+      "empty_scenes": 0
+    },
+    "with_graph": {},
+    "large_tables": {
+      "real_objects_per_m2": 6.6436967849731445,
+      "1.2x0.6": {
+        "objects_per_m2": 31.25,
+        "overlap_pairs_10pct": 0.0,
+        "inside_all_corners": 1.0,
+        "repeated_class_share": 0.5390151515603065
+      },
+      "2.4x1.0": {
+        "objects_per_m2": 19.270833333333336,
+        "overlap_pairs_10pct": 0.0,
+        "inside_all_corners": 1.0,
+        "repeated_class_share": 0.5129464343190193
+      },
+      "4.0x1.5": {
+        "objects_per_m2": 12.75,
+        "overlap_pairs_10pct": 0.0,
+        "inside_all_corners": 1.0,
+        "repeated_class_share": 0.6936762928962708
+      },
+      "6.0x2.0": {
+        "objects_per_m2": 6.291666666666667,
+        "overlap_pairs_10pct": 0.0,
+        "inside_all_corners": 1.0,
+        "repeated_class_share": 0.6444943398237228
+      }
+    }
+  }
+}

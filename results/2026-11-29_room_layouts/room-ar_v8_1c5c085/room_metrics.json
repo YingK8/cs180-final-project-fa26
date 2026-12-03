@@ -1,0 +1,65 @@
+{
+  "real": {
+    "objects_per_room": 22.86,
+    "overlap_pairs_10pct": 0.023551969402469695,
+    "repeated_class_share": 0.3414011603593826,
+    "class_distribution_tv": 0.0,
+    "count_error": 0.0,
+    "nearest_distance_error_m": 0.0,
+    "pairs_covered": 1.0
+  },
+  "other_real_rooms": {
+    "objects_per_room": 24.15,
+    "overlap_pairs_10pct": 0.027506251139566302,
+    "repeated_class_share": 0.36931682519614695,
+    "class_distribution_tv": 0.14198985695838928,
+    "count_error": 0.23385389326334205,
+    "nearest_distance_error_m": 0.3671049120332855,
+    "pairs_covered": 1.0
+  },
+  "unguided": {
+    "objects_per_room": 24.56,
+    "overlap_pairs_10pct": 0.007732928879704559,
+    "repeated_class_share": 0.37256011451335297,
+    "class_distribution_tv": 0.6249629855155945,
+    "count_error": 0.938241469816273,
+    "nearest_distance_error_m": 0.7081551085950973,
+    "pairs_covered": 0.3
+  },
+  "class": {
+    "objects_per_room": 7.04,
+    "overlap_pairs_10pct": 0.006295984083848013,
+    "repeated_class_share": 0.2656031649331657,
+    "class_distribution_tv": 0.46233245730400085,
+    "count_error": 0.6403543307086614,
+    "nearest_distance_error_m": 0.982360715064032,
+    "pairs_covered": 0.6333333333333333
+  },
+  "pose": {
+    "objects_per_room": 28.12,
+    "overlap_pairs_10pct": 0.008395760910604726,
+    "repeated_class_share": 0.371590545591043,
+    "class_distribution_tv": 0.5383328199386597,
+    "count_error": 0.8772265966754158,
+    "nearest_distance_error_m": 0.679048181273268,
+    "pairs_covered": 0.6333333333333333
+  },
+  "both": {
+    "objects_per_room": 14.75,
+    "overlap_pairs_10pct": 0.008763322776924539,
+    "repeated_class_share": 0.27510369651847416,
+    "class_distribution_tv": 0.39292168617248535,
+    "count_error": 0.697904636920385,
+    "nearest_distance_error_m": 0.6910895216345382,
+    "pairs_covered": 0.7333333333333333
+  },
+  "both_x2": {
+    "objects_per_room": 41.56,
+    "overlap_pairs_10pct": 0.014495718513721043,
+    "repeated_class_share": 0.38040847301483155,
+    "class_distribution_tv": 0.7094365358352661,
+    "count_error": 4.0347725284339475,
+    "nearest_distance_error_m": 0.875169162392528,
+    "pairs_covered": 0.6666666666666666
+  }
+}

@@ -1,0 +1,99 @@
+{
+ "closest to asked type": "2 of 12",
+ "MesaTask: asked for bathroom_vanity": {
+  "bathroom_vanity": 0.8907923102378845,
+  "coffee_table": 0.997300922870636,
+  "dining_table": 0.982107400894165,
+  "dressing_table": 0.9984375238418579,
+  "kitchen_counter": 0.9889888763427734,
+  "office_table": 0.9929494857788086
+ },
+ "MesaTask: asked for coffee_table": {
+  "bathroom_vanity": 0.8907923102378845,
+  "coffee_table": 0.997300922870636,
+  "dining_table": 0.982107400894165,
+  "dressing_table": 0.9984375238418579,
+  "kitchen_counter": 0.9889888763427734,
+  "office_table": 0.9929494857788086
+ },
+ "MesaTask: asked for dining_table": {
+  "bathroom_vanity": 0.8907923102378845,
+  "coffee_table": 0.997300922870636,
+  "dining_table": 0.982107400894165,
+  "dressing_table": 0.9984375238418579,
+  "kitchen_counter": 0.9889888763427734,
+  "office_table": 0.9929494857788086
+ },
+ "MesaTask: asked for dressing_table": {
+  "bathroom_vanity": 0.8907923102378845,
+  "coffee_table": 0.997300922870636,
+  "dining_table": 0.982107400894165,
+  "dressing_table": 0.9984375238418579,
+  "kitchen_counter": 0.9889888763427734,
+  "office_table": 0.9929494857788086
+ },
+ "MesaTask: asked for kitchen_counter": {
+  "bathroom_vanity": 0.8907923102378845,
+  "coffee_table": 0.997300922870636,
+  "dining_table": 0.982107400894165,
+  "dressing_table": 0.9984375238418579,
+  "kitchen_counter": 0.9889888763427734,
+  "office_table": 0.9929494857788086
+ },
+ "MesaTask: asked for office_table": {
+  "bathroom_vanity": 0.8907923102378845,
+  "coffee_table": 0.997300922870636,
+  "dining_table": 0.982107400894165,
+  "dressing_table": 0.9984375238418579,
+  "kitchen_counter": 0.9889888763427734,
+  "office_table": 0.9929494857788086
+ },
+ "TO-Scene: asked for bathroom_vanity": {
+  "bathroom_vanity": 0.8907923102378845,
+  "coffee_table": 0.997300922870636,
+  "dining_table": 0.982107400894165,
+  "dressing_table": 0.9984375238418579,
+  "kitchen_counter": 0.9889888763427734,
+  "office_table": 0.9929494857788086
+ },
+ "TO-Scene: asked for coffee_table": {
+  "bathroom_vanity": 0.8907923102378845,
+  "coffee_table": 0.997300922870636,
+  "dining_table": 0.982107400894165,
+  "dressing_table": 0.9984375238418579,
+  "kitchen_counter": 0.9889888763427734,
+  "office_table": 0.9929494857788086
+ },
+ "TO-Scene: asked for dining_table": {
+  "bathroom_vanity": 0.8907923102378845,
+  "coffee_table": 0.997300922870636,
+  "dining_table": 0.982107400894165,
+  "dressing_table": 0.9984375238418579,
+  "kitchen_counter": 0.9889888763427734,
+  "office_table": 0.9929494857788086
+ },
+ "TO-Scene: asked for dressing_table": {
+  "bathroom_vanity": 0.8907923102378845,
+  "coffee_table": 0.997300922870636,
+  "dining_table": 0.982107400894165,
+  "dressing_table": 0.9984375238418579,
+  "kitchen_counter": 0.9889888763427734,
+  "office_table": 0.9929494857788086
+ },
+ "TO-Scene: asked for kitchen_counter": {
+  "bathroom_vanity": 0.8907923102378845,
+  "coffee_table": 0.997300922870636,
+  "dining_table": 0.982107400894165,
+  "dressing_table": 0.9984375238418579,
+  "kitchen_counter": 0.9889888763427734,
+  "office_table": 0.9929494857788086
+ },
+ "TO-Scene: asked for office_table": {
+  "bathroom_vanity": 0.8907923102378845,
+  "coffee_table": 0.997300922870636,
+  "dining_table": 0.982107400894165,
+  "dressing_table": 0.9984375238418579,
+  "kitchen_counter": 0.9889888763427734,
+  "office_table": 0.9929494857788086
+ }
+}
