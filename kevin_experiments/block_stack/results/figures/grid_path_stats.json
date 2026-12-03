@@ -1,6 +1,0 @@
-{
-  "paths": 512,
-  "median_landing_error_blocks": 0.026477614417672157,
-  "landed_on_empty_cell": 0.87890625,
-  "paths_passing_through_placed_blocks": 1.0
-}
