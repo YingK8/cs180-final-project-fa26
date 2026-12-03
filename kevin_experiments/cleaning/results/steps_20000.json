@@ -1,0 +1,74 @@
+{
+ "clean layouts (the goal)": {
+  "angle": 1.0402811480624467e-06,
+  "colliding_pairs": 0.0,
+  "off_surface": 0.0,
+  "compact": 0.58729541314518
+ },
+ "from scratch": {
+  "trained_share": 1.0,
+  "minutes": 5.72451765537262,
+  "clean_loss": 0.6144878774881363,
+  "placement_change_on_v5_scenes": 0.2845231771469116,
+  "class_change_on_v5_scenes": 2.4693575859069825,
+  "angle": 0.3285800381442528,
+  "colliding_pairs": 0.24963235294117647,
+  "off_surface": 0.09660574412532637,
+  "compact": 0.5853508212343818
+ },
+ "all weights": {
+  "trained_share": 1.0,
+  "minutes": 5.766722257932027,
+  "clean_loss": 0.6020814776420593,
+  "placement_change_on_v5_scenes": 0.26487051248550414,
+  "class_change_on_v5_scenes": 1.6488076448440552,
+  "angle": 0.14729990616616662,
+  "colliding_pairs": 0.23161764705882354,
+  "off_surface": 0.07745865970409051,
+  "compact": 0.5789835189545104
+ },
+ "all weights, 10x smaller steps": {
+  "trained_share": 1.0,
+  "minutes": 5.774918619791666,
+  "clean_loss": 0.6238723576068879,
+  "placement_change_on_v5_scenes": 0.21209857538342475,
+  "class_change_on_v5_scenes": 0.3255006581544876,
+  "angle": 0.4378326684316062,
+  "colliding_pairs": 0.21470588235294116,
+  "off_surface": 0.10182767624020887,
+  "compact": 0.5295780231704528
+ },
+ "decoder only": {
+  "trained_share": 0.4697848047878082,
+  "minutes": 3.1489363590876263,
+  "clean_loss": 0.6308571755886078,
+  "placement_change_on_v5_scenes": 0.2527313783764839,
+  "class_change_on_v5_scenes": 0.0,
+  "angle": 0.174906064590533,
+  "colliding_pairs": 0.19963235294117648,
+  "off_surface": 0.10095735422106179,
+  "compact": 0.5031474628865463
+ },
+ "small add-on (LoRA)": {
+  "trained_share": 0.034854698993550495,
+  "minutes": 5.552790462970734,
+  "clean_loss": 0.6186240613460541,
+  "placement_change_on_v5_scenes": 0.26537956595420836,
+  "class_change_on_v5_scenes": 0.9962193250656128,
+  "angle": 0.3120062192681537,
+  "colliding_pairs": 0.22904411764705881,
+  "off_surface": 0.09225413402959094,
+  "compact": 0.5556848318727743
+ },
+ "all weights + remember v5": {
+  "trained_share": 1.0,
+  "minutes": 12.230098378658294,
+  "clean_loss": 0.6051683992147445,
+  "placement_change_on_v5_scenes": 0.02862878399901092,
+  "class_change_on_v5_scenes": 0.05309371761977673,
+  "angle": 0.23772969411002567,
+  "colliding_pairs": 0.21948529411764706,
+  "off_surface": 0.08006962576153177,
+  "compact": 0.5470527872890873
+ }
+}
