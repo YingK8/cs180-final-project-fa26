@@ -135,6 +135,40 @@ script in `cs180-tidy-table/logs_tim/remote/` (v5 scenes, then `pilot.py` at 1,0
 5,000 / 20,000 steps for six of them, weights kept per run). **Blocked:** I could not get at the Vast.ai key
 (permission denied when looking for it), so no instance is running and nothing has been spent.
 
+14:50: Tim supplied a new key. Rented one RTX 3090 on Vast.ai (Maryland, $0.167/h, instance 63966534, label
+`tidy-train`). Training started there at 14:55 local: v5 scenes took 2 min 40 s, then `pilot.py` at 1,000 steps
+(all nine methods), 5,000 and 20,000 steps (six methods). Results land in `/root/tidy/kevin_experiments/cleaning/
+results/` on the machine; copy back, then destroy the instance. Push waits for this (Tim: "push after training is
+done").
+
+### Bridge to Kevin's table model: results (15:15)
+
+`stackgen/bridge.py`, [BRIDGE.md](BRIDGE.md), tests 8/8. Six scenes from his v5 generator (47-60 objects each,
+343 objects, 104 stacked), every box replaced by the nearest real object.
+
+| condition | stayed put | stacked stayed put | on intended support | min tilt |
+|---|---|---|---|---|
+| boxes, our physics | 100% | 100% | 99% | 10.6 deg |
+| scans | 95% | 89% | 97% | 0.7 deg |
+| scans after repair | 99% | 96% | 99% | 0.7 deg |
+| PartNet | 94% | 83% | 97% | 0.7 deg |
+| PartNet after repair | 99% | 98% | 99% | 0.7 deg |
+
+- Reading: his layouts mostly survive real shapes (95% vs 100% with boxes); a small local repair fixes most of
+  the rest. Tilt does not survive: every real scene has one weak object that moves at about 1 deg.
+- Scans scenes look like cluttered kitchen or desk tables. Odd stand-ins happen (39 of his 197 classes have no
+  word mapping; matching is size first), and scans are mostly shrunk (median scale 0.66).
+- Open points raised: arena memory should scale with the number of collision pieces (64 MB dropped contacts
+  silently on a 60-object PartNet scene); some rest poses fail at about 1 deg alone on the table although the
+  analytic margin says 14-50 deg; `tilt_test` may not restore solver state between trials. Not fixed yet.
+
+### Robot arm direction (Tim, 14:55) — in progress
+
+Tim wants this to happen with a robot arm later: "it generates, then generates a way to place it", on an AR4
+simulator. Started: ROS 2 + Gazebo in Docker (`ros/`, `ROS.md`), the Annin Robotics AR4 with MoveIt, export of
+our objects and builds to Gazebo (`stackgen/export_sdf.py`), and a placing sequence from a build
+(`stackgen/place_plan.py`: order, pick and place poses, partial-structure stability check per step).
+
 ### What is reusable from Kevin's experiments (survey, 2026-12-03 afternoon)
 
 Read-only survey of `kevin_experiments/` here and of the remote branches `kevin-stacking` and
