@@ -27,6 +27,12 @@ All other experiments are on the `kevin-experiments` branch, in folders numbered
 - `cube_rebuild.ipynb` makes its own data. `tidy_table.ipynb` needs `tables_cache_official.pt` and `mesatask_layouts.json.gz` in `data/`. They are outputs of the private Kaggle notebook `kevinseriousying/table-data-prep`, so ask Kevin for them.
 - Set `QUICK=1` before starting Jupyter for a small test run. Quick results only show that the code runs.
 
+## Cleaning test (`kevin_experiments/cleaning`)
+
+Compares ways to fine-tune a copy of v5 on clean layouts. Results: `results/fine_tuning_results.json`, example layouts: `results/clean_layouts.png`.
+One run of 1,000 steps per method, so small differences may be luck. The weights are not included.
+To rerun from the top folder: `python kevin_experiments/cleaning/clean_data.py`, then `v5_scenes.py` with 0, 1, 2 and 3, then `pilot.py`.
+
 ## Setup
 
 ```bash
