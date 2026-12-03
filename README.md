@@ -1,24 +1,30 @@
-# CS 180 — Flow Matching for Point Clouds and 3D Table Scenes
+# CS 180: 3D point clouds and table scenes with flow matching
 
-Three flow-matching experiments. Same conventions throughout: noise at `t = 0`, data at `t = 1`,
-the network predicts the velocity `x_1 - x_0`, and training happens in box coordinates.
+Most of these models start from random noise and move it, step by step, into a 3D shape or an object's place on a table.
+This branch, `kevin-stacking`, focuses on **objects stacked on other objects**.
 
-| Experiment | Notebook |
+## Stacking (current work)
+
+| File in `kevin_experiments/stack_up/` | What it does |
 |---|---|
-| Point-cloud FM (ShapeNet chairs, GNN UNet) | [`pointcloud_fm.ipynb`](kevin_experiments/pointcloud_fm/pointcloud_fm.ipynb) |
-| Growing point clouds (512 → 2048 points while denoising) | [`growing_pointcloud_fm.ipynb`](kevin_experiments/pointcloud_fm/growing_pointcloud_fm.ipynb) |
-| Table filling (TO-Scene, table-conditioned transformer) | [`table_fill_fm.ipynb`](kevin_experiments/table_fill/table_fill_fm.ipynb) |
+| [`stack_up.ipynb`](kevin_experiments/stack_up/stack_up.ipynb) | Fills a table, then uses flat objects as new tables. Uses the trained v5 table model; trains nothing. |
+| [`stack_table_model.ipynb`](kevin_experiments/stack_up/stack_table_model.ipynb) | A new model that also picks what each object rests on. Only a short test run so far, not fully trained. |
+| [`count_mesatask_stacks.py`](kevin_experiments/stack_up/count_mesatask_stacks.py) | Counts the stacks in the MesaTask dataset. |
 
-## Layout
+## Other experiments
 
-```text
-kevin_experiments/
-  pointcloud_fm/   pointcloud_fm.ipynb, growing_pointcloud_fm.ipynb
-  table_fill/      table_fill_fm.ipynb, sample_outline.py,
-                   kernel-metadata.json, kaggle.yml, results/
-```
+| Folder in `kevin_experiments/` | What it does |
+|---|---|
+| [`object_ar`](kevin_experiments/object_ar) | Fills a table one object at a time. Scores for every training run are in [`runs/RUNS.md`](kevin_experiments/object_ar/runs/RUNS.md). |
+| [`table_plane`](kevin_experiments/table_plane) | Finds a table with an iPhone camera and can fill it with objects. |
+| [`procedural`](kevin_experiments/procedural) | Builds table scenes from hand-written rules. |
+| [`stack_ar`](kevin_experiments/stack_ar) | Learns stacking by taking piles apart. |
+| [`room_ar`](kevin_experiments/room_ar) | Generates room layouts. |
+| [`table_fill`](kevin_experiments/table_fill) | Fills a blank table with points. |
+| [`block_stack`](kevin_experiments/block_stack), [`block_grid`](kevin_experiments/block_grid) | Stacks of blocks. |
+| [`pointcloud_fm`](kevin_experiments/pointcloud_fm) | Generates chair point clouds. |
 
-Run notebooks from the repository root so their relative `results/` paths resolve.
+`yoko_experiments/` holds a scene graph of stacked chairs.
 
 ## Setup
 
@@ -27,16 +33,7 @@ python -m venv .venv && . .venv/bin/activate
 pip install -r requirements.txt
 ```
 
-- Point-cloud notebooks download the ShapeNet chair mirror (needs `torch_geometric`).
-- Table filling downloads TO-Scene (~3 GB). On Kaggle: GPU T4 x2, Internet on, attach the previous
-  version's output to resume.
-- Headless table filling, after a checkpoint exists in `kevin_experiments/table_fill/results/`:
-
-  ```bash
-  .venv/bin/python kevin_experiments/table_fill/sample_outline.py [checkpoint.pt]
-  ```
-
-Each notebook resumes from a checkpoint in its `results/` directory when present, otherwise it
-trains. Weights (`*.pt`), datasets (`data/`) and `.kaggle-outputs/` are gitignored.
-
-![Filling hand-drawn table shapes](kevin_experiments/table_fill/results/shapes_grid.png)
+- Run notebooks from the top folder of this repo so their file paths work.
+- Train on Kaggle: the datasets are large. Most experiment folders have a `kernel-metadata.json` for Kaggle.
+- Some notebooks install extra packages themselves.
+- Model weights (`*.pt`), datasets (`data/`) and Kaggle downloads (`.kaggle-outputs/`) are not in git.
