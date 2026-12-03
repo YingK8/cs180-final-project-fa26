@@ -1,0 +1,317 @@
+# Stacking dataset: working notes
+
+Goal: data for a model that stacks PartNet objects (how high, into what shape). For each attempt we
+want: which object went on which, the resting relative pose, the contact points (and which PartNet
+part they touch), and how stable the result is when tilted in every direction.
+
+Contract and file formats: [SPEC.md](SPEC.md). Code: `stackgen/`. Data: `data/stackgen/` (gitignored).
+
+## Status
+
+_Updated as work lands. Times are PST, night of 2026-12-03._
+
+| time | what |
+|---|---|
+| 02:28 | Tim asleep until ~07:00. Overnight authority, disk free to use, Opus 5.5 agents do the code. |
+| 02:29 | Extraction of PartNet meshes started (`PartNet/data_v0/`, part `.obj`s + JSON only, ~150 GB). |
+| 02:31 | Shared asset format + synthetic fixtures written (`stackgen/assets.py`). |
+| 02:33 | Four Opus 5.5 agents launched in parallel: assets, physics core, deterministic geometry, literature scan. |
+| 02:49 | Extraction finished: all 32,537 shapes. Physics core finished: 13 tests pass, tilt test within 0.9 deg of analytic answers, all 480 real assets tried simulate cleanly. 4,151 assets built so far. |
+| 02:51 | Datagen agent launched (pair trials + towers with bridging). |
+| 02:52 | Planner agent launched (search-based stacker, no training: tallest tower, arch, stick bug, hiding spot). |
+| 02:53 | Literature scan finished: [RESEARCH.md](RESEARCH.md). Prompt agent launched (text -> silhouette + build request, local models on the 4090). |
+| 03:09 | Geometry module finished: 12 tests pass; stable poses, support surfaces, axis lines, silhouettes cached for the first 10,799 assets (rest filling in). 20,546 of 32,537 assets built, 0 failures. |
+| 03:15 | Text front end finished ([PROMPT.md](PROMPT.md)): sentence -> silhouette (SDXL-Turbo, 8 candidates, CLIP picks one) + build request (Qwen2.5-3B, validated against PartNet categories). 7 of 8 test silhouettes good. ~14 GB of models in `data/stackgen/models/`. |
+| 03:16 | Model agent launched: flow-matching placement model + outcome predictor + physics-verified evaluation, training on the 4090. |
+| 03:25 | **All 32,537 assets built, 0 failures** (21.7 min on 18 workers). Hollow categories rebuilt: a dropped box ends inside 98% of bowls, 88% of mugs. Geometry cache being refreshed for the ~18.8k assets that changed (done ~03:40). |
+| 03:34 | Datagen validated on a pilot (4,431 pair rows, 98 towers); I checked the contact sheet of 16 "stacked" pairs: all genuinely stacked. Production queued to start when the geometry cache refresh ends: 18 workers on pairs, 5 on towers, until ~06:45. Fixed a cache-format bug in `geometry.py` (files written by the CLI could not be read by other processes). |
+| 03:36 | **Production started.** Measured at 03:40: 76 pair trials/s (~274k/hour). Stacked rate so far: guided 60%, random 7%, nest 53%, perturb 60%. Towers: 0.3/s. |
+| 03:42 | Report agent launched: independent re-simulation audit of stored trials, statistics, galleries, dataset card. |
+| 04:24 | 220k pair trials, 972 towers. **Independent audit passed** (180k rows): 0 invariant violations; 400/400 re-simulated stacked pairs still stacked after 4 s; 800/800 replays reproduce the outcome exactly; tilt label reproduces within 1 deg in 390/400. Report: `data/stackgen/report/report.md`, dataset card: [DATASET.md](DATASET.md). Placement model training has started on the GPU. |
+| 05:09 | **Planner finished** ([PLANNER.md](PLANNER.md)). Every build below passed a 5 s final settle and an 8-direction tilt test. Hiding spot: IoU 0.93, shaft and chamber open. Real-size tower: 6.99 m (three fridges, an upside-down tripod lamp, an upturned table, a chair), all directions >= 5.3 deg. Cat from a text prompt: IoU 0.81. Stick bug: IoU 0.57, not convincing. Follow-up pass on the stick bug started (parts retrieval: tent laptops as legs, a beam as body). |
+| 05:32 | Stick bug follow-up done: `stick_bug_parts_v18` (three laptops standing as tents for legs, a lamp tube with a pointed end as body and head, a chair frame as the antenna). From the side it reads as a stick insect; in a 3/4 view it reads as laptops with a lamp across them. 536k pair trials, 2,362 towers. |
+| 05:48 | **Placement model evaluated** ([MODEL.md](MODEL.md)). On 300 held-out pairs, dropped in MuJoCo with the generator's own labelling: learned proposals stack 51.8% (57.6% when asked for high stability) vs 43.6% for geometric proposals and 11.1% for random drops. Follow-up started: a longer run on all data (fm3) and autoregressive towers built by the model. |
+| 06:36 | **Model-built towers evaluated.** Stacking 8 random unseen objects one at a time with physics checks: the model places 3.14 objects per episode vs 1.90 for geometric proposals on the same objects (96 episodes), with 17 vs 29 simulations per placement. A longer run on more data (`fm3`) is not better than `fm2`. 827,761 pair trials, 3,532 towers; production ends 06:45. |
+| 06:48 | **Production finished (06:45) and the final report ran clean.** 965,643 pair trials (357,941 stacked), 3,736 towers with 23,798 accepted placements, tallest 4.43 m. Audit of the final data: 0 failures in the pair invariants, 400/400 stacked pairs still stacked when re-simulated, 800/800 replays give the same outcome. Nothing is running. See "Final totals" below. |
+
+## Final totals (06:48)
+
+From `python -m stackgen.report` on the finished data (`data/stackgen/report/report.md`, curated copy in
+`results/stackgen_report/`).
+
+| | |
+|---|---|
+| Pair trials | 965,643 (train 869,249 / val 48,114 / test 48,280), all 32,537 assets, 24 categories |
+| Stacked pairs | 357,941 (543 distinct base/top category pairs with at least one stack) |
+| Stacked rate by mode | guided 60.1%, perturb 59.2%, nest 52.0%, random 7.3% |
+| Stacked rate, asset-uniform (reweighted) | guided 56.5%, nest 31.8%, random 5.2% |
+| Min tilt of stacked pairs | median 8.2 deg; stable past 5 / 10 / 20 deg in every direction: 62.3% / 43.6% / 22.4% |
+| Towers | 3,736 (1,454 reached the 12-object limit), 23,798 accepted placements, tallest 4.43 m, median 0.48 m |
+| Tower acceptance by mode | guided 38.1%, bridge 16.0%, random 2.4% |
+| Size on disk | pairs 1.6 GB, towers 103 MB |
+
+Audit of the final data:
+
+- Pair invariants: 0 failures over all 965,643 rows.
+- 400 stacked pairs rebuilt from stored poses: 400 satisfy the definition, 400 hold for 4 s more, 399
+  reproduce the stored tilt (one perturb row: 20.5 deg stored, 7.0 deg re-run).
+- 800 replays from stored start poses: 800 same outcome, final poses bit-identical.
+- Towers: 36 of 27,534 accepted states have a stacked object with a floor support edge (40 with any
+  floor contact); 65 of 66 re-simulated states pass.
+- Blow-ups are 748 rows (0.08%). Of the 154 "through floor" ones, 65 of 150 re-run do not blow up with
+  a 64 MB MuJoCo arena (38 would have been stacked): this is the `gen_pairs.py` memory limit listed
+  under code debt, and it mislabels roughly 70 rows in the whole set. Rows that did not blow up are
+  unaffected (0 of 820 checked change with the larger arena).
+- Still true: 3.7% of stacked tops sit under 5 mm above the floor and 13.1% of stacked pairs have a
+  min tilt under 1 deg. Both are filters to choose, not errors (see decisions).
+
+## Approach
+
+1. **Assets.** Each PartNet shape becomes a set of convex collision pieces (physics engines need convex
+   shapes), sized to a plausible real-world size, with surface points labelled by PartNet part.
+2. **Deterministic geometry.** For every object: its stable resting poses, and its flat upward-facing
+   surfaces that something could sit on. This is the non-random route: it says where to try.
+3. **Physics trials (MuJoCo).** Put a base object on the floor, place or drop a top object, simulate to
+   rest. Two proposal modes: *guided* (a stable pose over a support surface) and *random drop*
+   (random orientation and offset), so the data has both likely stacks and honest failures.
+4. **Multi-direction stability.** Every successful stack is tilted toward 8 compass directions until
+   something moves; the critical angle per direction is stored. A stack that is good in all directions
+   has a high minimum. An analytic estimate is stored alongside.
+5. **Towers.** Keep adding objects on top until it falls; record the sequence.
+6. **Axis lines (Tim, 02:36).** Each object gets a line segment through its centroid along its main
+   axis, plus elongation and a stick/plate/blob class. For target shapes like a stick bug, the target is
+   a skeleton of segments and objects are matched to segments. Every trial's final pose then gives the
+   segment in world space for free.
+
+7. **Silhouettes (Tim, 02:42).** Each object gets a 128x128 mask and outline polygon seen along each
+   principal axis (view 0 = the largest face), built by projecting the convex collision pieces. The same
+   function gives the union silhouette of a whole stack from any direction, to compare with a target
+   outline. Target in mind: the Saddam Hussein hiding-spot diagram, a side-view cross-section with a
+   hollow chamber. A hollow means objects must **bridge a gap** (rest on two supports), so tower
+   generation should include bridging placements, not only one-on-one stacks.
+
+## How the data gets used (architecture, 02:53)
+
+Three layers, each useful without the next:
+
+1. **Procedural planner, no training** (`stackgen/planner.py`). Search adds one object at a time: propose
+   placements from the deterministic geometry, verify each in MuJoCo, keep the one that best fills the
+   target silhouette while staying stable in all 8 tilt directions, roll back failures. This alone should
+   produce the tallest-tower and target-shape builds.
+2. **Learned placement model** (flow matching, same conventions as `stack_ar`: noise at t=0, data at t=1,
+   velocity prediction, EMA). Input: the objects already placed (point-cloud embedding + pose each) and
+   the next object's point cloud; output: the next object's pose (position + rotation). Trained on
+   settled, stable pairs and tower steps only, conditioned on the minimum tilt angle so it can be asked
+   for robust placements. A small second head predicts stacked/not and the 8-direction tilt profile, for
+   ranking. It replaces the geometric proposals inside the same planner loop: sample N poses, rank,
+   verify in physics, roll back. The measurable result: physics-verified success rate of learned
+   proposals vs geometric proposals vs random drops on held-out objects.
+3. **Text front end** (`stackgen/prompt.py`). A sentence -> a silhouette image (small local text-to-image
+   model) and a build request (which object categories, which objective), fed to the planner.
+
+Why this shape: the two closest prior works both get most of their stability from a check inside
+sampling rather than from the generator alone. StackGen3D (flow matching, silhouette targets) went from
+45% to 72% stable with best-of-10 sampling; BrickGPT went from 24% to 98.8% by rolling back to the last
+stable brick. So the planner loop is the backbone and the model is a better proposal source.
+
+## Decisions made overnight (change any of these)
+
+- **Physics engine: MuJoCo 4.1.** It installs on Python 3.14; PyBullet (used in `stack_ar`) has no wheel for it.
+- **Code lives in `tim_experiments/stack_datagen/`**, as scripts rather than a notebook, because the
+  generator runs for hours across 32 processes.
+- **Only part meshes and JSON were extracted** from the 100 GB archive (~150 GB on disk), into
+  `PartNet/data_v0/`. Renders and point samples were skipped.
+- **Contact settings (physics agent).** Stiffer-than-default contacts, elliptic friction cones, no-slip
+  iterations, no rolling friction. Result: a box on a slab drifts 0.0000 mm in 10 s. Side effect: round
+  objects never stop rolling.
+- **Tilt test definition.** For each of 8 directions, gravity is tilted in one step and the stack passes
+  if nothing moves more than 2% of its size; the critical angle is found by bisection (about 0.5 deg
+  resolution), capped at 45 deg. It also records whether the failure was a slide or a topple.
+- **Object sizes and masses (assets agent).** One real-world size per category (largest side, +-15%
+  per-object jitter): e.g. Mug 0.12 m, Bowl 0.18, Chair 0.95, Table 1.2, Bed 2.0, Refrigerator 1.75,
+  with overrides for subtypes (floor lamp 1.6, pendulum clock 1.8, watch 0.10). Densities are tuned so
+  each category's median mass hits an estimate (Chair 7 kg, Table 20, Mug 0.35, Fridge 80). Both tables
+  are at the top of `stackgen/build_assets.py`; `--remass` re-applies densities in ~1.5 min.
+- **Concave decomposition without CoACD.** CoACD took 12-150 s per bowl; the agent wrote a faster
+  surface-splitting method (0.1-1 s). 64 pieces max per object, 48 vertices per piece.
+- **Liquid parts dropped** (170 shapes): a coffee surface inside a mug acted as a solid lid.
+- **Compute: local only so far.** The job is CPU physics and fits the 32 local cores. The cloud budget
+  is untouched unless local throughput becomes the limit.
+
+## Pilot numbers (03:30, before production)
+
+Pairs, 4,431 rows:
+
+| proposal mode | stacked | trials |
+|---|---|---|
+| guided (stable pose on a support surface) | 58.6% | 2,036 |
+| random drop | 7.9% | 1,866 |
+| nest (into a container) | 45.9% | 98 |
+| perturb (a success shifted 2-15 cm) | 58.9% | 431 |
+
+- Minimum tilt angle over 8 directions, stacked pairs: median 8.3 deg, 25th-75th percentile 3.2-18.3 deg;
+  19% are under 2 deg (often a furniture base that rocks).
+- Simulated vs analytic tilt: correlation 0.73, analytic about 2 deg low on average.
+- Towers: 98 built, median 6 objects, tallest 3.84 m (sitting on a fridge); accepted towers are
+  precarious (median min tilt 1.4 deg). Bridging placements accepted 16.9% of the time.
+- Schema, sampling bias and how to undo it: [SPEC.md](SPEC.md), section "Trial shards".
+
+## Placement model (05:46, run `fm2`)
+
+Flow matching in the house convention (noise at t=0, data at t=1, velocity, EMA), ~7.5M parameters,
+50 minutes on the 4090, trained on 161.7k stacked training-split pairs (data grew 288k -> 504k trials
+during the run). Evaluation: 300 held-out pairs (both objects unseen), 16 proposals per method on the
+same pairs, every proposal dropped and labelled by the generator's own code.
+
+| proposals | stacked, single sample | any of 16 | predictor picks 1 of 16 | median min tilt of successes |
+|---|---|---|---|---|
+| model, unconditional | 2487/4800 (51.8%) | 246/300 (82.0%) | 193/300 (64.3%) | 9.5 deg |
+| model, asked for 25 deg stability | 2765/4800 (57.6%) | 251/300 (83.7%) | 185/300 (61.7%) | 11.1 deg |
+| geometric (guided) | 2092/4800 (43.6%) | 214/300 (71.3%) | 163/300 (54.3%) | 8.0 deg |
+| random drop | 535/4800 (11.1%) | 166/300 (55.3%) | 112/300 (37.3%) | 11.3 deg |
+
+- Model minus guided, single sample: +8.2 points (95% CI +5.4 to +10.9, paired bootstrap over pairs).
+- Where the gain comes from: when a flat support patch fits, model and guided are equal (68.5% vs 67.9%).
+  On the 87 pairs where no patch ever fits, the model stacks 18.2% vs 1.9%: it finds placements the
+  geometry rules cannot propose.
+- The stability condition works modestly: asking for 25 deg instead of 3 deg raises the stacked rate by
+  11.6 points and the tilt of successes by about 2 deg. It never reaches the requested 25-35 deg.
+- Limits: 27% of samples start inside the base by >2 cm and need lifting; trained on pairs only, so
+  multi-object context is untested; the first run (`fm1`) memorised and was not significantly better
+  than guided.
+- Use: `Placer('data/stackgen/runs/fm2').sample(ctx, top_id, top_scale, k=16, stability=25, guidance=2)`,
+  then `drop_pose`, then `score`; details in [MODEL.md](MODEL.md).
+
+### Towers built by the model (06:36)
+
+`stackgen/stack_with_model.py`: 8 random test-split objects per episode, the first on the floor, the
+other 7 offered in a fixed order; 16 proposals each, ranked by the predictor, simulated in rank order
+under the tower generator's own acceptance rule, failures rolled back. Same objects for every method,
+96 episodes.
+
+| proposals | placed / offered | per episode | simulations per placement | height gained (mean) | towers with >= 3 deg margin |
+|---|---|---|---|---|---|
+| model (all placed objects as context) | 301/564 | 3.14 | 17.0 | 0.42 m | 35/96 |
+| model (only the top object as context) | 287/571 | 2.99 | 18.2 | 0.43 m | 29/96 |
+| geometric (guided), predictor-ranked | 182/486 | 1.90 | 29.2 | 0.28 m | 56/96 |
+| geometric (guided), drawn order | 195/497 | 2.03 | 28.5 | 0.27 m | 55/96 |
+
+- Model minus guided: +1.24 objects per episode (95% CI +0.91 to +1.60), +0.13 m of height.
+- The model's towers are less stable (final min tilt 4.3 deg lower), mostly because they are bigger; at
+  equal size both are marginal. When every step must keep >= 3 deg, the model still places more
+  (2.30 vs 1.54 per episode, 56 episodes) and 51/56 vs 50/56 final towers keep the margin.
+- The stability dial does not carry over to towers (no measurable effect), and 43.5% of accepted model
+  placements needed more than 2 cm of lifting out of penetration: the cost of training on pairs only.
+- Many model towers are piles on a big base rather than columns (184 of 301 placements raised the top).
+- `fm3` (40 more minutes, 648k -> 792k trials, pairs only): 57.1% vs `fm2`'s 57.6% with the stability
+  dial, 49.5% vs 51.8% without (significantly worse). **`fm2` stays the recommended checkpoint.** Tower
+  steps were not added as training examples; that is the obvious next experiment.
+- Pictures: `results/model/towers_model.png`, `towers_guided.png`, `tower_build.gif`.
+
+## Planner builds (05:09, no training involved)
+
+Builds are in `data/stackgen/builds/<name>/` (`final.png`, `front.png`, `silhouette.png`, `tilt.png`, `build.gif`, `build.json`).
+
+| target | build | IoU | height | objects | min tilt | what it is |
+|---|---|---|---|---|---|---|
+| tower 5 m | `tower_s3` | 0.97 | 5.00 m | 3 | 9.5 deg | fridge, cabinet, upturned table (scaled 1.4-1.6x) |
+| arch | `arch_v4` | 0.92 | 1.46 m | 5 | 7.2 deg | two fridge pillars, a cabinet bridging both |
+| hiding spot | `hiding_spot_v6` | 0.93 | 2.30 m | 6 | 3.9 deg | fridge wall, cabinets, a bed frame as the lid; shaft and chamber stay open |
+| "a cat sitting" (text) | `cat_sitting_v1` | 0.81 | 1.48 m | 7 | 11.2 deg | microwave body and head, two mugs as ears, chair + bag tail |
+| "a stone arch" (text) | `stone_arch_v3` | 0.79 | 2.01 m | 8 | 4.9 deg | opening clear, but the top rests on one pillar only |
+| "a giraffe" (text) | `giraffe_s1` | 0.68 | 2.21 m | 8 | 8.0 deg | no neck or head; a vague four-legged animal |
+| stick bug | `stick_bug_v10` | 0.57 | 0.97 m | 12 | 9.1 deg | a row of tables; reads as "long body on legs", not a stick insect |
+
+Stick bug, second pass (`stackgen/parts.py`): instead of greedy filling, split the skeleton into parts
+(three leg pairs, body, antennae) and retrieve the object whose own silhouette best matches each part.
+Best: `stick_bug_parts_v18`, 5 objects, 1.06 m, min tilt 3.2 deg. The target had to be adapted to what
+exists (legs at 40 deg instead of 14, bug 3.4 m long instead of 2.4), so its IoU (0.58 against the
+adapted target, 0.15 against the original) is not comparable with `stick_bug_v10`. Only one antenna
+stays on; thin objects slide off the narrow head.
+
+Tallest towers with >= 5 deg margin in all 8 directions: **6.99 m at real size** (`height_realsize_v1`:
+three fridges, an upside-down tripod floor lamp, an upturned table, a chair) and **16.34 m with 0.5-2x
+scaling allowed** (`height_v3`: a 2x table with four 2x bunk beds).
+
+Limits: objects are only placed in their resting poses and lowered from above, so nothing leans and
+nothing goes under an overhang; diagonal parts (bug legs, antennae, a giraffe neck) are out of reach.
+The greedy search favours big boxy furniture. Results vary a lot with the random object pool.
+
+## Audit and headline numbers (04:21, 180k pair rows, 790 towers)
+
+- Stacked rate by mode: guided 60.3%, random 7.3%, nest 51.9%, perturb 59.7%. On the unbiased
+  (uniform-sampling) rows: guided 56.5%, random 4.9%, nest 33.2%.
+- Best bases: Dishwasher 80%, Microwave 77%, Bed 75%, Refrigerator 74%. Worst: Earphone 24%, Knife 30%,
+  Faucet 33%. Best tops: Keyboard 88%, Microwave 83%. Worst: Chair 45%, Knife 50%.
+- Stability of stacked pairs: median min tilt 8.1 deg; 62% survive 5 deg in every direction, 44% survive
+  10 deg, 23% survive 20 deg; 13% are under 1 deg.
+- Perturbed successes: 82% still stack after a 2-3 cm shift, 45% after 14-15 cm.
+- Towers: tallest 4.12 m; tallest keeping a 3 deg margin 2.95 m (2.23 m gained above its base objects).
+  Stability collapses with size: median min tilt 23 deg with 1 object, under 1 deg from 8 objects on.
+- **Before training:** (1) 3.7% of "stacked" tops are under 5 mm above the floor (a bottle on scissors);
+  filter on `top_min_z` or `height_gain`. (2) Condition on `tilt_min_deg`, not on `stacked` alone.
+  (3) Use `mode`, not `mode_req`: 18.5k guided requests fell back to random drops. (4) Drop the 10 tower
+  states with a stacked object touching the floor (ids in the report). (5) Val/test hold out objects,
+  not categories.
+
+## Known problems
+
+- ~~Bowls and mugs are solid plugs~~ **fixed 03:25**: concave pieces are now split into several hulls
+  that follow the surface, so cavities stay open.
+- **Mixed categories have heavy outliers.** Density is one number per category, so grandfather clocks
+  (213 kg at the 95th percentile), big beds and fridges come out heavy; earbuds weigh ~2 g.
+- **10 pair trials "blew up" from MuJoCo running out of contact memory**, not physics (64-piece
+  keyboards/earphones; 0.006% of rows). `gen_pairs.py` should raise the arena size the way
+  `gen_towers.py` does; not changed during the run to avoid restarting production.
+- **About 10% of objects dropped at a random orientation keep rocking** past 3 s (big objects on a
+  curved rim). They are labelled not-rested rather than stacked.
+- **Some furniture rocks.** Uneven legs in the original meshes (e.g. table 19051 has one leg 2 cm
+  short) make the simulated tilt margin 1-2 deg where rigid geometry says 4-7 deg. Real mesh
+  geometry, not a sim bug; those objects get low stability labels.
+- **Round objects never stop rolling** (rolling friction is off so analytic checks stay exact), and a
+  ball has no stable pose.
+
+## Decisions waiting for Tim
+
+1. **Sizes and masses.** Objects are at one real-world size per category (+-15%) and the pair data adds a
+   scale jitter on top. For "fun" stacking you may prefer free scaling (the planner got 16 m with 0.5-2x
+   scaling vs 7 m at real size). The tables are at the top of `stackgen/build_assets.py`; masses are my
+   agents' estimates, not measured values.
+2. **What counts as "stacked".** Today: top at rest, held up by the base, not touching the floor. That
+   admits a bottle lying on scissors 3 mm off the floor (3.7% of positives are under 5 mm). The model
+   run already drops those. Pick a minimum height (5 mm? 2 cm?) or keep them.
+3. **How stable is "stable".** The planner accepts >= 2 deg in the worst of 8 directions; the tower
+   galleries use >= 3 deg; 62% of stacked pairs pass 5 deg. Choose the bar the project should quote.
+4. **Stick bug.** The best build reads as a stick insect from the side only, on an adapted target
+   (40 deg legs, longer body), with one antenna. Options: accept side-view; allow leaning placements
+   (not implemented); allow gluing/pinning (cheating, but it is a meme); or use more, smaller objects.
+5. **Where the code lives and what to commit.** Nothing is committed. New: `tim_experiments/stack_datagen/`
+   (code, docs, ~11 MB of result images) and, from earlier, `kevin_experiments/partnet_fm/` (which
+   arguably belongs under `tim_experiments/` too) plus `h5py` in the root `requirements.txt`.
+   `tim_experiments/stack_datagen/requirements.txt` lists what this project needs.
+6. **Do not publish the derived assets.** `data/` is gitignored already; the collision pieces and point
+   samples are derived from PartNet/ShapeNet meshes, whose terms forbid redistribution. Renders in a
+   class report are fine.
+7. **Disk.** 142 GB of extracted meshes in `PartNet/data_v0/` are only needed to rebuild assets (22 min).
+   Also 25 GB generator cache, 14 GB text/image models, 10 GB geometry cache under `data/stackgen/`.
+   Say if you want any of it removed; I deleted nothing.
+8. **More data or better data?** The generator resumes with the same command (it never overwrites). Next
+   data worth generating, in my order: leaning placements, more towers (only 3,736, and they are what
+   teach multi-object context), tower deconstruction sequences. More plain pairs has diminishing value.
+9. **Cloud budget: $0 spent.** Everything ran locally; Vast and RunPod were not touched.
+10. **Team conventions.** This project is scripts plus Markdown, not one notebook per experiment like the
+    rest of the repo. A thin notebook that loads the data, samples the model and shows builds is easy to
+    add if the team wants the usual format.
+
+## Known code debt (small, none blocks using the data)
+
+- `gen_pairs.py` should raise MuJoCo's contact memory like `gen_towers.py` does (12 lost trials overnight).
+  A `memory=` argument on `Scene` would replace three copies of the same patch.
+- `Scene.tilt_test` returns about 0.7 deg, not 0, when the stack already moves with no tilt; two calls
+  on the same state can differ by about 1 deg; tall stiff stacks vibrate enough that `settle` sometimes
+  will not report rest.
+- Geometry functions work in unscaled units; scaling helpers live in `gen_pairs.py`.
+- Mass comes from one density per category (grandfather clocks weigh 213 kg).
+
+## Log
+
