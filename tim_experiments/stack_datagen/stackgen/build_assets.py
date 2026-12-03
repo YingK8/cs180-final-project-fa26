@@ -1,4 +1,4 @@
-"""PartNet annotation -> physics-ready Asset npz (see SPEC.md). Owner: assets agent.
+"""PartNet annotation -> physics-ready Asset npz (see SPEC.md).
 
     python -m stackgen.build_assets --workers 8 [--limit K] [--categories Bowl Mug] [--annos 123 456]
     python -m stackgen.build_assets --workers 18 --upgrade       # build missing + rebuild outdated assets

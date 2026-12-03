@@ -4,7 +4,7 @@ from pathlib import Path
 
 import numpy as np
 
-from .paths import ASSETS, SYNTH
+from .paths import ASSETS, SYNTH, asset_root
 
 
 @dataclass
@@ -59,7 +59,7 @@ def save_asset(asset, root=ASSETS):
 def load_asset(anno_id, root=None):
     anno_id = str(anno_id)
     if root is None:
-        root = SYNTH if anno_id.startswith('synth_') else ASSETS
+        root = asset_root(anno_id)
     with np.load(Path(root) / f'{anno_id}.npz', allow_pickle=False) as z:
         kw = {k: z[k] for k in FIELDS}
     for k, cast in SCALARS.items():

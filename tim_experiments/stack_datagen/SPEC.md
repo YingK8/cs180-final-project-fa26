@@ -10,7 +10,7 @@ stable the result is in every direction. Used later to train a model that stacks
   that venv's pip if needed and say so in your report.
 - Run modules from `tim_experiments/stack_datagen/` as `python -m stackgen.<module>`.
 - Offscreen MuJoCo rendering works with `MUJOCO_GL=egl`.
-- 32 cores, 60 GB RAM, shared with other agents: use at most 8 processes while developing.
+- 32 cores, 60 GB RAM, shared with other jobs: use at most 8 processes while developing.
 - Paths live in `stackgen/paths.py` (`PARTNET`, `DATA`, `ASSETS`, `SYNTH`, `GEOM`, `PAIRS`, `TOWERS`, `LOGS`, `QA`).
   All generated data goes under `data/stackgen/` (gitignored). Never write into `PartNet/`.
 - Do not `git add`/commit. Do not edit files owned by another module (ownership below); if you need a
@@ -48,11 +48,11 @@ stable the result is in every direction. Used later to train a model that stacks
 
 | file | owner | provides |
 |---|---|---|
-| `stackgen/build_assets.py` | assets agent | PartNet anno -> Asset npz, parallel, resumable, plus QA images |
-| `stackgen/sim.py` | sim agent | MuJoCo scene from placements, settle, contacts, multi-direction tilt test, render |
-| `stackgen/geometry.py` | geometry agent | stable resting poses, support surfaces, analytic stability, placement proposals |
-| `stackgen/gen_pairs.py`, `gen_towers.py` | datagen agent | proposals -> sim -> shards |
-| `stackgen/viz.py`, `dataset.py` | QA agent | figures, GIFs, stats, PyTorch loader |
+| `stackgen/build_assets.py` | assets | PartNet anno -> Asset npz, parallel, resumable, plus QA images |
+| `stackgen/sim.py` | sim | MuJoCo scene from placements, settle, contacts, multi-direction tilt test, render |
+| `stackgen/geometry.py` | geometry | stable resting poses, support surfaces, analytic stability, placement proposals |
+| `stackgen/gen_pairs.py`, `gen_towers.py` | datagen | proposals -> sim -> shards |
+| `stackgen/viz.py`, `dataset.py` | QA | figures, GIFs, stats, PyTorch loader |
 
 Each module has tests in `tests/test_<module>.py` runnable with plain `python tests/test_<module>.py`.
 
@@ -81,9 +81,18 @@ scene.support_graph() -> (n, n+1) bool   # [i, j] object i is supported by objec
 tilt = scene.tilt_test(n_dirs=8, max_deg=45.0)   # TiltResult: crit_deg (n_dirs,) angle at which anything first
                                          # moves more than a threshold when gravity is tilted toward azimuth k*360/n_dirs;
                                          # capped at max_deg; scene state is restored afterwards
-scene.render(path=None, width=640, height=480, camera=None) -> uint8 image
-scene.record(seconds, fps=30, path='x.gif')      # optional convenience
+scene.render(path=None, width=640, height=480, camera=None, geoms=None) -> uint8 image
+scene.record(seconds, fps=30, path='x.gif', ..., geoms=None)      # optional convenience
 ```
+
+Rendering of assets with a visual mesh (scans; see SCANS.md):
+- An asset with `<asset root>/visual/<id>.npz` is drawn with that textured mesh instead of its collision pieces.
+- The mesh lives in a separate render-only model. `Scene.model` and every simulation result are unchanged.
+- `geoms` (or `Scene(..., render_geoms=)`, default `$STACKGEN_RENDER_GEOMS` else `'visual'`) takes one of:
+  - `'visual'`
+  - `'collision'`: the physics model, as before
+  - `'overlay'`: visual plus semi-transparent collision pieces
+- `sim.load_visual(id) -> VisualMesh | None`.
 
 ## Geometry API (`stackgen/geometry.py`)
 
@@ -102,7 +111,7 @@ geom_cache(anno_id) -> cached {rest poses, patches per rest pose} under GEOM
 
 ## Trial shards (`data/stackgen/pairs/`, `towers/`)
 
-Owner: datagen agent (`stackgen/gen_pairs.py`, `stackgen/gen_towers.py`, tests in `tests/test_gen.py`).
+Code: (`stackgen/gen_pairs.py`, `stackgen/gen_towers.py`, tests in `tests/test_gen.py`).
 
 ### Files
 

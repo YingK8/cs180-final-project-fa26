@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stack your stuff</title>
+<link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+<header>
+  <h1>Stack your stuff</h1>
+  <p class="sub">Scan a few of your things, pick a shape, and watch a physics planner stack copies of them into it.</p>
+</header>
+<main>
+
+<section id="sec-items" class="card">
+  <h2><span class="num">1</span> Your items</h2>
+  <form id="upload-form" class="upload">
+    <label class="file">
+      <input id="up-files" type="file" multiple>
+      <span>Choose scan files</span>
+    </label>
+    <div class="up-fields">
+      <input id="up-name" type="text" maxlength="60" placeholder="name (optional)">
+      <input id="up-size" type="number" min="0.1" max="1000" step="0.1" placeholder="longest side, cm (optional)">
+      <button id="up-go" type="submit">Add item</button>
+    </div>
+    <p class="hint">One item per upload: a <b>GLB</b> (Polycam, Scaniverse: export GLB), or an <b>OBJ</b> with its
+      <b>MTL</b> and texture images, or a <b>ZIP</b> of those (PLY / STL work too; USDZ does not). Give the real
+      size if the file is not in metres.</p>
+    <div id="up-files-list" class="hint"></div>
+    <div id="up-status" class="status"></div>
+  </form>
+  <div id="yours" class="grid items"></div>
+
+  <details id="samples" open>
+    <summary>Use sample items (already scanned)</summary>
+    <div id="sample-tabs" class="tabs"></div>
+    <div class="tab-actions"><button type="button" id="sample-all" class="small">select all shown</button>
+      <button type="button" id="sample-none" class="small">unselect all shown</button></div>
+    <div id="sample-grid" class="grid items"></div>
+  </details>
+
+  <div id="pool-bar" class="pool"></div>
+</section>
+
+<section id="sec-shape" class="card">
+  <h2><span class="num">2</span> Shape</h2>
+  <div id="presets" class="grid presets"></div>
+  <div class="row two">
+    <div>
+      <h3>Your own silhouette</h3>
+      <label class="file small"><input id="shape-file" type="file" accept="image/*"><span>Upload an image</span></label>
+      <p class="hint">Black (or dark) shape on a light background; the bottom of the shape stands on the floor.</p>
+      <div id="shape-up-status" class="status"></div>
+    </div>
+    <div>
+      <h3>Describe it</h3>
+      <form id="prompt-form" class="inline">
+        <input id="prompt-text" type="text" maxlength="200" placeholder="e.g. a sitting cat, a giraffe, a castle">
+        <button type="submit" id="prompt-go">Draw</button>
+      </form>
+      <div id="prompt-status" class="status"></div>
+    </div>
+  </div>
+  <div id="candidates" class="grid cands"></div>
+
+  <div class="row size">
+    <label>Size
+      <select id="size-dim">
+        <option value="auto">automatic</option>
+        <option value="width">width</option>
+        <option value="height">height</option>
+      </select>
+    </label>
+    <label><input id="size-m" type="number" min="0.1" max="6" step="0.05"> m</label>
+    <span id="size-info" class="hint"></span>
+  </div>
+  <figure class="target">
+    <img id="target-img" alt="target shape">
+    <figcaption id="target-cap"></figcaption>
+    <p id="target-credit" class="credit" hidden></p>
+  </figure>
+</section>
+
+<section id="sec-build" class="card">
+  <h2><span class="num">3</span> Build</h2>
+  <div class="row controls">
+    <label class="budget">Time budget <input id="budget" type="range" min="15" max="180" step="5" value="60">
+      <b id="budget-v">60 s</b></label>
+    <button id="build-go" class="primary">Start build</button>
+    <button id="build-cancel" class="danger" disabled>Cancel</button>
+  </div>
+  <div id="build-msg" class="status"></div>
+  <div id="progress-box" hidden>
+    <progress id="build-prog" max="60" value="0"></progress>
+    <div id="build-line" class="line"></div>
+    <div id="live" class="live">
+      <figure><img id="live-front" alt="front view"><figcaption>Front view; red: the target outline</figcaption></figure>
+      <figure><img id="live-persp" alt="3/4 view"><figcaption>3/4 view</figcaption></figure>
+      <figure id="live-top-fig" hidden><img id="live-top" alt="view from above"><figcaption>From above; red: the target outline</figcaption></figure>
+    </div>
+    <details class="log"><summary>planner log</summary><pre id="build-log"></pre></details>
+  </div>
+  <div id="result"></div>
+</section>
+
+<section id="sec-gallery" class="card">
+  <h2>Gallery</h2>
+  <div id="gallery" class="grid gallery"></div>
+</section>
+</main>
+<footer>stackgen demo: scans.py imports, planner.py stacks (MuJoCo), sim.py renders. Runs on this computer.</footer>
+<script src="/static/app.js"></script>
+</body>
+</html>

@@ -1,8 +1,16 @@
-"""2D target shapes for the procedural stacker (planner.py).
+"""Target shapes for the procedural stacker (planner.py): 2D masks in the view plane, optionally with a 3D volume.
 
 A target lives in the vertical view plane: world x is horizontal, z is up, and the camera looks along +y.
 Conventions match geometry.Silhouette: `mask[iz, ix]`, pixel centre = origin + (ix + .5, iz + .5) * pixel_size,
 row 0 is the BOTTOM row (z = origin[1]); show with imshow(origin='lower').
+
+Volumetric targets (stick_bug_3d, lying_figure, boxes_3d, mesh:<path>) also carry
+  volume       (nx, ny, nz) bool occupancy, volume[ix, iy, iz], voxel centre = vorigin + (i + .5) * voxel
+  vorigin      (3,) world (x, y, z) of the voxel grid corner; vorigin[2] = 0 (the floor)
+  voxel        voxel edge (m)
+  keep_volume  (nx, ny, nz) bool or None: space that must stay empty
+and their `mask` / `keep_out` are the projections along y (the front view, same pixel size), so every 2D code
+path, picture and metric works unchanged for them.
 
   mask      (H, W) bool   where material should be
   keep_out  (H, W) bool   hollows that must stay empty (or None)
@@ -10,7 +18,8 @@ row 0 is the BOTTOM row (z = origin[1]); show with imshow(origin='lower').
             when given, `mask` is the union of the thick segments
   ground    the floor is z = 0; every builder puts the target's lowest material on it
 
-Builders: tower, arch, stick_bug, hiding_spot, from_image. `save_preview(target, path)` writes a PNG.
+Builders: tower, arch, stick_bug, hiding_spot, from_image; 3D: stick_bug_3d, lying_figure, boxes_3d,
+volume_from_mesh. `save_preview(target, path)` writes a PNG (three views for a volumetric target).
 Run `python -m stackgen.targets` to write previews of every built-in target to data/stackgen/builds/targets/.
 """
 from __future__ import annotations
@@ -35,6 +44,36 @@ class Target:
     keep_out: np.ndarray = None      # (H, W) bool or None
     segments: list = None            # [{'p0': (x, z), 'p1': (x, z), 'thickness': t, 'name': str}] or None
     params: dict = field(default_factory=dict)
+    volume: np.ndarray = None        # (nx, ny, nz) bool or None (2D target)
+    vorigin: np.ndarray = None       # (3,) world (x, y, z) of the voxel grid corner
+    voxel: float = 0.0               # voxel edge (m)
+    keep_volume: np.ndarray = None   # (nx, ny, nz) bool or None
+
+    @property
+    def is_volume(self):
+        return self.volume is not None
+
+    def bbox3(self):
+        """(x0, x1, y0, y1, z0, z1) of the volume's material."""
+        if self.volume is None or not self.volume.any():
+            return (0.0,) * 6
+        out = []
+        for ax in range(3):
+            idx = np.nonzero(self.volume.any(tuple(a for a in range(3) if a != ax)))[0]
+            out += [self.vorigin[ax] + idx.min() * self.voxel, self.vorigin[ax] + (idx.max() + 1) * self.voxel]
+        return tuple(float(v) for v in out)
+
+    @property
+    def longest_horizontal(self):
+        """Longest horizontal extent (x or y) of the volume, else the 2D width."""
+        if self.volume is None:
+            return self.width
+        b = self.bbox3()
+        return max(b[1] - b[0], b[3] - b[2])
+
+    @property
+    def volume_m3(self):
+        return float(self.volume.sum()) * self.voxel ** 3 if self.volume is not None else 0.0
 
     # -- grid helpers ----------------------------------------------------------------------------
     @property
@@ -92,13 +131,37 @@ class Target:
                     segments=[dict(p0=list(map(float, s['p0'])), p1=list(map(float, s['p1'])),
                                    thickness=float(s['thickness']), name=s.get('name', ''))
                               for s in (self.segments or [])] or None,
-                    area_m2=self.area, bbox=list(self.bbox()))
+                    area_m2=self.area, bbox=list(self.bbox()),
+                    **(dict(volume=dict(shape=list(self.volume.shape), voxel=float(self.voxel),
+                                        origin=[float(v) for v in self.vorigin], volume_m3=self.volume_m3,
+                                        n_voxels=int(self.volume.sum()), bbox3=list(self.bbox3()),
+                                        keep_voxels=int(self.keep_volume.sum()) if self.keep_volume is not None else 0))
+                       if self.volume is not None else {}))
+
+    def scaled(self, f):
+        """The same shape f times larger (same pixels, pixel size and origin scaled; the floor stays at z = 0)."""
+        f = float(f)
+        segs = None
+        if self.segments:
+            segs = [dict(s, p0=tuple(f * np.asarray(s['p0'], float)), p1=tuple(f * np.asarray(s['p1'], float)),
+                         thickness=f * float(s['thickness'])) for s in self.segments]
+        params = dict(self.params)
+        params['scaled_by'] = f * float(params.get('scaled_by', 1.0))
+        return Target(self.name, self.mask.copy(), np.asarray(self.origin, float) * f, self.pixel_size * f,
+                      None if self.keep_out is None else self.keep_out.copy(), segs, params,
+                      None if self.volume is None else self.volume.copy(),
+                      None if self.vorigin is None else np.asarray(self.vorigin, float) * f, self.voxel * f,
+                      None if self.keep_volume is None else self.keep_volume.copy())
 
     def save(self, path):
         path = Path(path)
         path.parent.mkdir(parents=True, exist_ok=True)
+        extra = {}
+        if self.volume is not None:
+            extra = dict(volume=self.volume, vorigin=np.asarray(self.vorigin, float), voxel=self.voxel,
+                         keep_volume=self.keep_volume if self.keep_volume is not None else np.zeros(0, bool))
         np.savez_compressed(path.with_suffix('.npz'), mask=self.mask, keep_out=self.keep_out_mask,
-                            origin=self.origin, pixel_size=self.pixel_size)
+                            origin=self.origin, pixel_size=self.pixel_size, **extra)
         path.with_suffix('.json').write_text(json.dumps(self.to_json(), indent=1))
 
     @staticmethod
@@ -107,8 +170,13 @@ class Target:
         meta = json.loads(path.with_suffix('.json').read_text())
         with np.load(path.with_suffix('.npz')) as z:
             ko = z['keep_out'].astype(bool)
+            vol = dict(volume=None, vorigin=None, voxel=0.0, keep_volume=None)
+            if 'volume' in z.files:
+                kv = z['keep_volume'].astype(bool)
+                vol = dict(volume=z['volume'].astype(bool), vorigin=z['vorigin'], voxel=float(z['voxel']),
+                           keep_volume=kv if kv.size and kv.any() else None)
             return Target(meta['name'], z['mask'].astype(bool), z['origin'], float(z['pixel_size']),
-                          ko if ko.any() else None, meta.get('segments'), meta.get('params', {}))
+                          ko if ko.any() else None, meta.get('segments'), meta.get('params', {}), **vol)
 
 
 # ------------------------------------------------------------------------------------------------
@@ -318,11 +386,315 @@ def from_image(path, height_m, threshold=0.5, invert=None, fill_holes=False, red
                        keep_out_under=bool(keep_out_under), keep_margin=keep_margin))
 
 
-BUILTIN = dict(tower=tower, arch=arch, stick_bug=stick_bug, hiding_spot=hiding_spot)
+# ------------------------------------------------------------------------------------------------
+# volumetric targets: occupancy on a world-aligned voxel grid (z up, floor at z = 0)
+
+def from_volume(name, occ, vorigin, voxel, keep=None, params=None, segments3d=None):
+    """Target from an occupancy volume: the 2D mask / keep_out are its projections along y (front view)."""
+    occ = np.asarray(occ, bool)
+    vorigin = np.asarray(vorigin, float)
+    mask = occ.any(1).T.copy()                       # (nz, nx), row 0 at the bottom
+    ko = None
+    if keep is not None and np.asarray(keep).any():
+        keep = np.asarray(keep, bool)
+        ko = keep.any(1).T & ~mask
+        ko = ko if ko.any() else None
+    else:
+        keep = None
+    p = dict(params or {})
+    if segments3d:
+        p['segments3d'] = segments3d
+    return Target(name, mask, np.array([vorigin[0], vorigin[2]]), float(voxel), ko, None, p, occ, vorigin,
+                  float(voxel), keep)
+
+
+def _vgrid(lo, hi, voxel, pad=0.08):
+    """Voxel grid covering the box lo..hi (x, y, z) with a margin of pad x the largest size on the sides and
+    the top; the bottom layer starts exactly at z = 0."""
+    lo, hi = np.asarray(lo, float), np.asarray(hi, float)
+    m = pad * float((hi - lo).max())
+    o = np.array([lo[0] - m, lo[1] - m, 0.0])
+    top = np.array([hi[0] + m, hi[1] + m, hi[2] + m])
+    shape = tuple(int(np.ceil((top[k] - o[k]) / voxel)) for k in range(3))
+    return o, shape
+
+
+class _Raster3:
+    """Accumulates primitives (capsules, spheres, ellipsoids, boxes) into an occupancy grid."""
+
+    def __init__(self, o, shape, v):
+        self.o, self.shape, self.v = np.asarray(o, float), shape, float(v)
+        self.occ = np.zeros(shape, bool)
+
+    def _sub(self, lo, hi):
+        i0 = np.clip(np.floor((np.asarray(lo) - self.o) / self.v).astype(int), 0, self.shape)
+        i1 = np.clip(np.ceil((np.asarray(hi) - self.o) / self.v).astype(int) + 1, 0, self.shape)
+        sl = tuple(slice(a, b) for a, b in zip(i0, i1))
+        axes = [self.o[k] + (np.arange(i0[k], i1[k]) + 0.5) * self.v for k in range(3)]
+        X, Y, Z = np.meshgrid(*axes, indexing='ij')
+        return sl, X, Y, Z
+
+    def capsule(self, a, b, d):
+        a, b, r = np.asarray(a, float), np.asarray(b, float), d / 2
+        sl, X, Y, Z = self._sub(np.minimum(a, b) - r, np.maximum(a, b) + r)
+        if X.size == 0:
+            return
+        P = np.stack([X, Y, Z], -1) - a
+        ab = b - a
+        t = np.clip(P @ ab / max(float(ab @ ab), 1e-12), 0, 1)
+        dist = np.linalg.norm(P - t[..., None] * ab, axis=-1)
+        self.occ[sl] |= dist <= r
+
+    def ellipsoid(self, c, semi):
+        c, semi = np.asarray(c, float), np.asarray(semi, float)
+        sl, X, Y, Z = self._sub(c - semi, c + semi)
+        if X.size == 0:
+            return
+        self.occ[sl] |= ((X - c[0]) / semi[0]) ** 2 + ((Y - c[1]) / semi[1]) ** 2 + ((Z - c[2]) / semi[2]) ** 2 <= 1
+
+    def box(self, lo, hi):
+        sl, X, Y, Z = self._sub(lo, hi)
+        if X.size == 0:
+            return
+        self.occ[sl] |= (X >= lo[0]) & (X < hi[0]) & (Y >= lo[1]) & (Y < hi[1]) & (Z >= lo[2]) & (Z < hi[2])
+
+
+def _drop_to_floor(occ, keep=None):
+    """Shift the occupancy down so that its lowest layer is z = 0 (layer 0)."""
+    zs = np.nonzero(occ.any((0, 1)))[0]
+    if len(zs) and zs[0] > 0:
+        k = int(zs[0])
+        occ = np.concatenate([occ[:, :, k:], np.zeros(occ.shape[:2] + (k,), bool)], 2)
+        if keep is not None:
+            keep = np.concatenate([keep[:, :, k:], np.zeros(keep.shape[:2] + (k,), bool)], 2)
+    return occ, keep
+
+
+def stick_bug_3d(length=1.6, body_z=0.28, body_t=0.12, leg_t=0.10, leg_reach=0.20,
+                 attach_x=(0.25, 0.02, -0.22), feet_x=(0.33, 0.02, -0.32), knees=True, head_r=0.065,
+                 antenna_len=0.40, antenna_t=0.06, antenna_deg=12.0, antenna_spread_deg=14.0, raised_front_legs=False,
+                 keep_under=False, voxel=None):
+    """Stick insect as a skeleton of capsules (head toward +x, body along x at y = 0).
+
+    body: a horizontal capsule of diameter body_t at height body_z (centre line), from -length/2 to +length/2,
+    with a small head sphere at the front; legs: three pairs (front, middle, hind), splayed sideways (+-leg_reach
+    in y) and fore / aft (from the body at attach_x[k] x length to the foot at feet_x[k] x length), diameter
+    leg_t. knees=True (default): the insect's bent leg, a horizontal femur from the underside of the body out to
+    the knee and a vertical tibia from the floor up to the underside of the femur. The femurs form a layer just
+    under the body (legs attach under the thorax), so the target is buildable in courses: a column under each
+    knee, an item across each pair of columns (the femurs), long items along x from pair to pair (the body);
+    knees=False: one straight slanted capsule from the body to the foot (a stair of items, rarely buildable
+    beyond a course or two). antennae: two capsules from the head, forward,
+    antenna_deg up and +-antenna_spread_deg to the sides (they are cantilevers: stacking cannot make them).
+    raised_front_legs: the classic pose, the front pair stretched forward beside the antennae instead of
+    standing. The thicknesses are deliberately fat (about one item wide) so real items can make the limbs.
+    keep_under: the open space under the body between the legs (below the femur layer, inside the leg columns,
+    a leg_t / 2 margin off the material) is keep-out, so the body may not stand on posts of its own.
+    All lengths in metres; voxel defaults to length / 120."""
+    L = float(length)
+    v = float(voxel or L / 120)
+    segs = []
+    xt, xh = -L / 2, L / 2
+    segs.append(dict(name='body', a=(xt, 0.0, body_z), b=(xh - head_r, 0.0, body_z), d=body_t))
+    for k, (fa, ff) in enumerate(zip(attach_x, feet_x)):
+        for sgn, side in ((1, 'left'), (-1, 'right')):
+            a = (fa * L, sgn * 0.25 * body_t, body_z)
+            if k == 0 and raised_front_legs:
+                b = (xh + 0.35 * L, sgn * 0.6 * leg_reach, body_z + 0.15 * L * np.tan(np.radians(10)))
+                segs.append(dict(name=f'leg{k}_{side}', a=a, b=b, d=leg_t))
+            elif knees:
+                # femur layer under the body (slight overlap), tibia column ending under the femur layer, so each
+                # course rests on the one below: columns, then an item across each pair, then the body on those
+                zf = body_z - 0.5 * body_t - 0.4 * leg_t
+                segs.append(dict(name=f'femur{k}_{side}', a=(fa * L, sgn * 0.25 * body_t, zf),
+                                 b=(ff * L, sgn * leg_reach, zf), d=leg_t))
+                segs.append(dict(name=f'tibia{k}_{side}', a=(ff * L, sgn * leg_reach, max(zf - leg_t, leg_t / 2)),
+                                 b=(ff * L, sgn * leg_reach, leg_t / 2), d=leg_t))
+            else:
+                b = (ff * L, sgn * leg_reach, leg_t / 2)
+                segs.append(dict(name=f'leg{k}_{side}', a=a, b=b, d=leg_t))
+    for sgn, side in ((1, 'left'), (-1, 'right')):
+        e, az = np.radians(antenna_deg), np.radians(antenna_spread_deg)
+        a = np.array([xh, 0.0, body_z + 0.3 * head_r])
+        b = a + antenna_len * np.array([np.cos(e) * np.cos(az), sgn * np.cos(e) * np.sin(az), np.sin(e)])
+        segs.append(dict(name=f'antenna_{side}', a=tuple(a), b=tuple(b), d=antenna_t))
+    pts = np.array([s['a'] for s in segs] + [s['b'] for s in segs])
+    r = max(s['d'] for s in segs) / 2 + head_r
+    o, shape = _vgrid(pts.min(0) - r, pts.max(0) + r, v)
+    R = _Raster3(o, shape, v)
+    for s in segs:
+        R.capsule(s['a'], s['b'], s['d'])
+    R.ellipsoid((xh - head_r, 0.0, body_z), (head_r * 1.3, head_r, head_r))
+    keep = None
+    if keep_under:
+        from scipy.ndimage import binary_dilation
+        X, Y, Z = (o[k] + (np.arange(shape[k]) + 0.5) * v for k in range(3))
+        zf = body_z - 0.5 * body_t - 0.4 * leg_t if knees else body_z - 0.5 * body_t
+        m = 0.5 * leg_t
+        keep = ((X[:, None, None] >= xt) & (X[:, None, None] <= xh - head_r)
+                & (np.abs(Y)[None, :, None] <= leg_reach - 0.5 * leg_t - m)
+                & (Z[None, None, :] <= zf - 0.5 * leg_t - m))
+        keep &= ~binary_dilation(R.occ, iterations=max(1, int(round(m / v))))
+    occ, keep = _drop_to_floor(R.occ, keep)
+    segs3 = [dict(name=s['name'], p0=[float(x) for x in s['a']], p1=[float(x) for x in s['b']], thickness=float(s['d']))
+             for s in segs]
+    return from_volume('stick_bug_3d', occ, o, v, keep,
+                       dict(length=L, body_z=body_z, body_t=body_t, leg_t=leg_t, leg_reach=leg_reach,
+                            attach_x=list(attach_x), feet_x=list(feet_x), knees=bool(knees), head_r=head_r,
+                            antenna_len=antenna_len,
+                            antenna_t=antenna_t, antenna_deg=antenna_deg, antenna_spread_deg=antenna_spread_deg,
+                            raised_front_legs=bool(raised_front_legs), keep_under=bool(keep_under), voxel=v), segs3)
+
+
+def lying_figure(length=1.7, limb_t=0.12, torso_w=0.40, torso_t=0.22, head_r=0.11, arm_angle_deg=14.0,
+                 leg_angle_deg=5.0, bent_knees=False, knee_h=0.38, feet_up=True, voxel=None):
+    """A generic mannequin lying on its back on the floor, head toward +x, centred on y = 0 (a pictogram, not a
+    likeness): head (sphere), neck, torso and pelvis (ellipsoids), two arms slightly away from the body
+    (arm_angle_deg), two legs slightly apart (leg_angle_deg), feet pointing up; optional bent knees (knee_h
+    high). Every size is given for length = 1.7 m and scales with `length`; limbs are fattened (limb_t ~ an
+    item's width) so real items can make them. voxel defaults to length / 120."""
+    f = float(length) / 1.7
+    L = 1.7
+    v = float(voxel or length / 120)
+    leg_t = 1.15 * limb_t
+    x_head = L / 2 - head_r
+    x_sh = L / 2 - 0.27                                # shoulders
+    x_w = x_sh - 0.48                                  # waist
+    x_hip = x_w - 0.12
+    x_ank = -L / 2 + 0.09
+    prims = []                                         # (kind, args) in the 1.7 m frame
+    prims.append(('ellipsoid', (x_head, 0.0, head_r), (head_r * 1.08, head_r * 0.9, head_r)))
+    prims.append(('capsule', (x_head - 0.6 * head_r, 0.0, 0.07), (x_sh, 0.0, 0.08), 0.11))
+    prims.append(('ellipsoid', (0.5 * (x_sh + x_w), 0.0, torso_t / 2), (0.5 * (x_sh - x_w) + 0.03, torso_w / 2,
+                                                                         torso_t / 2)))
+    prims.append(('ellipsoid', (x_hip + 0.04, 0.0, 0.10), (0.15, 0.85 * torso_w / 2, 0.10)))
+    arm_len = 0.62
+    for sgn in (1, -1):
+        ya = sgn * (torso_w / 2 + 0.01)
+        a = np.array([x_sh - 0.04, ya, limb_t / 2])
+        ang = np.radians(arm_angle_deg)
+        b = a + arm_len * np.array([-np.cos(ang), sgn * np.sin(ang), 0.0])
+        prims.append(('capsule', tuple(a), tuple(b), limb_t))
+        prims.append(('ellipsoid', tuple(b + np.array([-0.06, 0, 0])), (0.09, 0.055, limb_t / 2)))   # hand
+        yh = sgn * 0.10
+        ang = np.radians(leg_angle_deg)
+        hip = np.array([x_hip, yh, leg_t / 2])
+        if bent_knees:
+            ank = np.array([x_ank + 0.22, yh + sgn * 0.85 * np.sin(ang), leg_t / 2])
+            knee = np.array([0.5 * (hip[0] + ank[0]), 0.5 * (hip[1] + ank[1]), knee_h])
+            prims.append(('capsule', tuple(hip), tuple(knee), leg_t))
+            prims.append(('capsule', tuple(knee), tuple(ank), 0.9 * leg_t))
+        else:
+            ank = np.array([x_ank, yh + sgn * (hip[0] - x_ank) * np.tan(ang), leg_t / 2])
+            prims.append(('capsule', tuple(hip), tuple(ank), leg_t))
+        if feet_up:
+            prims.append(('capsule', tuple(ank + np.array([-0.02, 0, 0])), tuple(ank + np.array([-0.05, 0, 0.17])),
+                          0.09))
+        else:
+            prims.append(('capsule', tuple(ank), tuple(ank + np.array([-0.18, 0, 0])), 0.09))
+    pts = []
+    for p in prims:
+        if p[0] == 'capsule':
+            pts += [np.asarray(p[1]) * f, np.asarray(p[2]) * f]
+        else:
+            pts += [np.asarray(p[1]) * f - np.asarray(p[2]) * f, np.asarray(p[1]) * f + np.asarray(p[2]) * f]
+    pts = np.array(pts)
+    o, shape = _vgrid(pts.min(0) - 0.1 * f, pts.max(0) + 0.1 * f, v)
+    R = _Raster3(o, shape, v)
+    for p in prims:
+        if p[0] == 'capsule':
+            R.capsule(np.asarray(p[1]) * f, np.asarray(p[2]) * f, p[3] * f)
+        else:
+            R.ellipsoid(np.asarray(p[1]) * f, np.asarray(p[2]) * f)
+    occ, _ = _drop_to_floor(R.occ)
+    return from_volume('lying_figure', occ, o, v, None,
+                       dict(length=float(length), limb_t=limb_t, torso_w=torso_w, torso_t=torso_t, head_r=head_r,
+                            arm_angle_deg=arm_angle_deg, leg_angle_deg=leg_angle_deg, bent_knees=bool(bent_knees),
+                            knee_h=knee_h, feet_up=bool(feet_up), voxel=v))
+
+
+def boxes_3d(boxes=((-0.25, 0.25, -0.05, 0.05, 0.0, 0.2), (0.15, 0.25, 0.05, 0.25, 0.0, 0.2)), keep=(), voxel=None):
+    """Union of axis-aligned boxes [x0, x1, y0, y1, z0, z1] (default: an L-shaped block 0.5 x 0.3 x 0.2 m),
+    keep: boxes that must stay empty. For tests and simple volumes."""
+    B = np.array(boxes, float).reshape(-1, 6)
+    lo, hi = B[:, [0, 2, 4]].min(0), B[:, [1, 3, 5]].max(0)
+    v = float(voxel or max(float((hi - lo).max()) / 60, 0.005))
+    o, shape = _vgrid(lo, hi, v, pad=0.15)
+    R = _Raster3(o, shape, v)
+    for b in B:
+        R.box(b[[0, 2, 4]], b[[1, 3, 5]])
+    K = None
+    if len(keep):
+        RK = _Raster3(o, shape, v)
+        for b in np.array(keep, float).reshape(-1, 6):
+            RK.box(b[[0, 2, 4]], b[[1, 3, 5]])
+        K = RK.occ & ~R.occ
+    return from_volume('boxes_3d', R.occ, o, v, K, dict(boxes=B.tolist(), keep=np.array(keep).tolist(), voxel=v))
+
+
+def volume_from_mesh(path, longest_m=1.6, thicken_m=0.0, up='y', yaw_deg=0.0, voxel=None, name=None):
+    """Any 3D model (anything trimesh loads: .glb, .obj, .stl, ...) as a reference volume.
+
+    up: the model's up axis ('y' for glTF, 'z', 'x', or '-y' ...), turned to +z; yaw_deg: then rotate about z;
+    scaled so its longest HORIZONTAL extent (x or y) is longest_m; centred on x = y = 0 and dropped on the
+    floor (lowest material at z = 0). Voxelised robustly (watertight or not): surface samples marked on the
+    grid, closed (dilate, fill enclosed cavities, erode, union with the surface), then thickened: every voxel
+    within thicken_m of the material is added (each limb grows by thicken_m on every side, so a thin leg
+    ends up about 2 x thicken_m thick). voxel defaults to longest_m / 120."""
+    import trimesh
+    from scipy.ndimage import binary_dilation, binary_erosion, binary_fill_holes, distance_transform_edt
+
+    m = trimesh.load(str(path), force='mesh')
+    Vt = np.asarray(m.vertices, float)
+    F = np.asarray(m.faces, int)
+    axes = {'x': 0, 'y': 1, 'z': 2}
+    sign = -1.0 if str(up).startswith('-') else 1.0
+    ua = axes[str(up).lstrip('+-')]
+    # rotation taking the up axis to +z (right-handed)
+    if ua == 2:
+        R = np.eye(3) * np.array([sign, 1, sign]) if sign < 0 else np.eye(3)
+    elif ua == 1:
+        R = np.array([[1, 0, 0], [0, 0, -1], [0, 1, 0]], float) if sign > 0 else np.array([[1, 0, 0], [0, 0, 1], [0, -1, 0]], float)
+    else:
+        R = np.array([[0, 0, -1], [0, 1, 0], [1, 0, 0]], float) if sign > 0 else np.array([[0, 0, 1], [0, 1, 0], [-1, 0, 0]], float)
+    c, s_ = np.cos(np.radians(yaw_deg)), np.sin(np.radians(yaw_deg))
+    Rz = np.array([[c, -s_, 0], [s_, c, 0], [0, 0, 1]])
+    V = Vt @ (Rz @ R).T
+    lo, hi = V.min(0), V.max(0)
+    sc = float(longest_m) / max(hi[0] - lo[0], hi[1] - lo[1], 1e-9)
+    V = (V - np.array([(lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, lo[2]])) * sc
+    v = float(voxel or longest_m / 120)
+    lo, hi = V.min(0), V.max(0)
+    margin = thicken_m + 3 * v
+    o = np.array([lo[0] - margin, lo[1] - margin, lo[2] - margin])
+    shape = tuple(int(np.ceil((hi[k] + margin - o[k]) / v)) + 1 for k in range(3))
+    mesh = trimesh.Trimesh(V, F, process=False)
+    n = int(min(6e6, max(2e4, mesh.area / (0.35 * v) ** 2)))
+    pts, _ = trimesh.sample.sample_surface(mesh, n, seed=0)
+    pts = np.concatenate([pts, V])
+    idx = np.clip(np.floor((pts - o) / v).astype(int), 0, np.array(shape) - 1)
+    surf = np.zeros(shape, bool)
+    surf[idx[:, 0], idx[:, 1], idx[:, 2]] = True
+    occ = binary_erosion(binary_fill_holes(binary_dilation(surf, iterations=1)), iterations=1) | surf
+    if thicken_m > 0:
+        occ = distance_transform_edt(~occ) * v <= thicken_m
+    # floor: material may not go below z = 0 (the grid corner o[2] sits below the lowest material)
+    occ, _ = _drop_to_floor(occ)
+    o = np.array([o[0], o[1], 0.0])
+    zs = np.nonzero(occ.any((0, 1)))[0]
+    occ = occ[:, :, :int(zs[-1]) + 1 + max(2, int(0.08 * len(zs)))] if len(zs) else occ
+    nm = name or Path(str(path)).stem
+    return from_volume(nm, occ, o, v, None, dict(mesh=str(path), longest_m=float(longest_m), thicken_m=float(thicken_m),
+                                                 up=str(up), yaw_deg=float(yaw_deg), voxel=v, n_faces=int(len(F))))
+
+
+BUILTIN = dict(tower=tower, arch=arch, stick_bug=stick_bug, hiding_spot=hiding_spot, stick_bug_3d=stick_bug_3d,
+               lying_figure=lying_figure, boxes_3d=boxes_3d)
 
 
 def make_target(spec, **kw):
-    """'tower' | 'arch' | 'stick_bug' | 'hiding_spot' | 'image:<path>' (kw: height_m, ...) | a saved
+    """'tower' | 'arch' | 'stick_bug' | 'hiding_spot' | 'stick_bug_3d' | 'lying_figure' | 'boxes_3d' |
+    'image:<path>' (kw: height_m, ...) | 'mesh:<path>' (kw: longest_m, thicken_m, up, yaw_deg, voxel) | a saved
     target path (.json/.npz) -> Target."""
     if isinstance(spec, Target):
         return spec
@@ -331,6 +703,8 @@ def make_target(spec, **kw):
     if spec.startswith('image:'):
         kw.setdefault('height_m', 2.0)
         return from_image(spec[6:], **kw)
+    if spec.startswith('mesh:'):
+        return volume_from_mesh(spec[5:], **kw)
     if Path(spec).with_suffix('.json').exists():
         return Target.load(spec)
     raise ValueError(f'unknown target {spec!r}')
@@ -340,6 +714,8 @@ def make_target(spec, **kw):
 # preview
 
 def save_preview(t, path, title=None):
+    if t.volume is not None:
+        return save_preview_3d(t, path, title)
     import matplotlib
     matplotlib.use('Agg')
     import matplotlib.pyplot as plt
@@ -364,6 +740,46 @@ def save_preview(t, path, title=None):
     fig.tight_layout()
     Path(path).parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(path, dpi=90)
+    plt.close(fig)
+
+
+def save_preview_3d(t, path, title=None):
+    """Three projections of a volumetric target: front (x-z, camera along +y), side (y-z, camera along -x) and
+    top (x-y); darker = more material along the view direction; keep-out in pink."""
+    import matplotlib
+    matplotlib.use('Agg')
+    import matplotlib.pyplot as plt
+
+    V, o, v = t.volume, np.asarray(t.vorigin, float), t.voxel
+    K = t.keep_volume
+    nx, ny, nz = V.shape
+    ext = {'x': (o[0], o[0] + nx * v), 'y': (o[1], o[1] + ny * v), 'z': (o[2], o[2] + nz * v)}
+    panels = [('front (x-z)', 1, ('x', 'z')), ('side (y-z, from +x)', 0, ('y', 'z')), ('top (x-y)', 2, ('x', 'y'))]
+    wx, wy, wz = nx * v, ny * v, nz * v
+    fig, axs = plt.subplots(1, 3, figsize=(15, 4.6), gridspec_kw=dict(width_ratios=[wx, wy, wx]))
+    for ax, (ttl, axis, (ha, va)) in zip(axs, panels):
+        d = V.sum(axis).astype(float)                  # depth of material along the view direction
+        img = d.T if axis != 2 else d.T                # rows = vertical axis
+        rgb = np.ones(img.shape + (3,))
+        if img.max() > 0:
+            g = 0.75 - 0.55 * np.clip(img / max(np.percentile(img[img > 0], 95), 1), 0, 1)
+            rgb[img > 0] = np.stack([g, g, g + 0.03], -1)[img > 0]
+        if K is not None:
+            kp = K.any(axis).T & (img == 0)
+            rgb[kp] = (1.0, 0.85, 0.85)
+        ax.imshow(rgb, origin='lower', extent=ext[ha] + ext[va], interpolation='nearest')
+        if va == 'z':
+            ax.axhline(0, color='k', lw=1.5)
+        ax.set_aspect('equal')
+        ax.set_xlabel(f'{ha} (m)')
+        ax.set_ylabel(f'{va} (m)')
+        ax.set_title(ttl, fontsize=9)
+    b = t.bbox3()
+    fig.suptitle(title or f'{t.name}: {b[1] - b[0]:.2f} x {b[3] - b[2]:.2f} x {b[5]:.2f} m, {t.volume_m3 * 1000:.1f} '
+                 f'litres, voxel {v * 100:.1f} cm', fontsize=10)
+    fig.tight_layout()
+    Path(path).parent.mkdir(parents=True, exist_ok=True)
+    fig.savefig(path, dpi=80)
     plt.close(fig)
 
 

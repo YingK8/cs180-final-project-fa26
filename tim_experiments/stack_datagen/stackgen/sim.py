@@ -6,11 +6,22 @@ A pose (7,) = (pos, quat) maps an asset's canonical frame to the world. Body fra
 
 Contact positions `pos_a` / `pos_b` are in CANONICAL ASSET COORDINATES (body frame divided by
 scale_mult), so they index the asset's own geometry (hull_verts, points, bbox) directly.
+
+Rendering (see SCANS.md): an asset with a visual mesh (`<asset root>/visual/<asset_id>.npz`, written by
+scans.py) is drawn with that textured mesh instead of its convex collision pieces. The visual meshes live in a
+separate render-only MuJoCo model, built lazily on the first render and posed from the physics state before
+every frame; the physics model (`Scene.model`) never contains them, so simulation results are unaffected.
+Render modes (`render(geoms=...)`, `record(geoms=...)`, `Scene(render_geoms=...)`, default from the
+environment variable STACKGEN_RENDER_GEOMS, else 'visual'):
+  'visual'     visual meshes where they exist, collision pieces for every other object (PartNet assets)
+  'collision'  collision pieces only, exactly as before (renders the physics model itself)
+  'overlay'    visual meshes plus semi-transparent collision pieces of the same objects (alignment check)
 """
 import os
 
 os.environ.setdefault('MUJOCO_GL', 'egl')
 
+import io
 import time
 from collections import OrderedDict, deque
 from dataclasses import dataclass, field
@@ -20,6 +31,7 @@ import mujoco
 import numpy as np
 
 from .assets import load_asset
+from .paths import asset_root
 
 # MuJoCo's default warning handler appends to ./MUJOCO_LOG.TXT (a shared path when many workers run in one
 # directory). Keep warnings in memory instead; blow-ups are detected explicitly by Scene._check_blowup.
@@ -41,6 +53,17 @@ R_BLOWUP = 50.0               # m: any body further than this from the origin is
 Z_TUNNEL = -0.01              # m: a COM below this went through the floor (a resting COM is always above it)
 
 TEX = 64                      # texture size: big procedural textures dominated compile time (512 px: 15 ms)
+
+RENDER_MODES = ('visual', 'collision', 'overlay')
+RENDER_GEOMS = os.environ.get('STACKGEN_RENDER_GEOMS', 'visual')
+VIS_GROUP = 2                 # geom group of visual meshes in the render model (shown by default)
+HIDDEN_GROUP = 3              # collision pieces of objects drawn with a visual mesh (hidden by default)
+OVERLAY_ALPHA = 0.35          # alpha of those collision pieces in 'overlay' mode
+VIS_SPECULAR = 0.2            # scans carry baked lighting in their texture: less gloss than the flat pieces
+VIS_SHININESS = 0.3
+NEUTRAL_RGBA = (0.72, 0.72, 0.72, 1.0)
+SHARED_VIS_MESHES = True      # one visual mesh per asset for every scale_mult (scaled per instance in the drawn
+                              # scene); False: one mesh asset per (asset, scale) via the mesh's own scale
 
 PALETTE = np.array([
     (0.90, 0.38, 0.28), (0.27, 0.53, 0.82), (0.36, 0.72, 0.38), (0.95, 0.70, 0.22),
@@ -188,6 +211,94 @@ def register_asset(asset, root=None):
 
 def clear_cache():
     _CACHE.clear()
+    _VCACHE.clear()
+
+
+# ----------------------------------------------------------------------------------------------
+# visual meshes (render only; see SCANS.md for the file format)
+
+@dataclass
+class VisualMesh:
+    verts: np.ndarray                # (V,3) float64, canonical asset frame (same frame as the collision pieces)
+    faces: np.ndarray                # (F,3) int32
+    uv: np.ndarray = None            # (T,2) float32 texture coordinates, OBJ convention (v = 0 at the image bottom)
+    face_uv: np.ndarray = None       # (F,3) int32 indices into uv per face corner
+    texture: np.ndarray = None       # (H,W,3) uint8, row 0 = top of the image
+    rgba: np.ndarray = None          # (4,) material colour (multiplies the texture)
+    kind: str = ''
+    path: str = ''
+
+
+_VCACHE = OrderedDict()              # path -> (mtime_ns, VisualMesh or None)
+_VCACHE_MAX = 256
+
+
+def visual_path(asset_id, root=None):
+    """Where the visual mesh of an asset would be: <asset root>/visual/<asset_id>.npz."""
+    return Path(root if root is not None else asset_root(asset_id)) / 'visual' / f'{asset_id}.npz'
+
+
+def load_visual(asset_id, root=None):
+    """VisualMesh of an asset or None (no file, or unreadable: then a warning goes to sim.WARNINGS).
+    Cached per process and re-read when the file's mtime changes."""
+    p = visual_path(str(asset_id), root)
+    try:
+        mt = p.stat().st_mtime_ns
+    except OSError:
+        return None
+    hit = _VCACHE.get(p)
+    if hit is not None and hit[0] == mt:
+        _VCACHE.move_to_end(p)
+        return hit[1]
+    try:
+        vm = read_visual(p)
+    except Exception as e:                       # a broken visual must never break a render: fall back
+        WARNINGS.append(f'visual mesh {p} unreadable ({type(e).__name__}: {e}); drawing collision pieces')
+        vm = None
+    _VCACHE[p] = (mt, vm)
+    if len(_VCACHE) > _VCACHE_MAX:
+        _VCACHE.popitem(last=False)
+    return vm
+
+
+def read_visual(path):
+    """Read a visual npz (format version 2, or the version-1 files of the first scans.py: verts, faces and
+    optional per-vertex colours, which are baked to one texel per face here)."""
+    from PIL import Image
+    with np.load(path, allow_pickle=False) as z:
+        V = np.asarray(z['verts'], np.float64)
+        F = np.asarray(z['faces'], np.int32)
+        rgba = np.asarray(z['rgba'], np.float64) if 'rgba' in z else np.array(NEUTRAL_RGBA)
+        kind = str(z['kind']) if 'kind' in z else 'legacy'
+        uv = fu = tex = None
+        if 'texture_png' in z and 'uv' in z:
+            tex = np.asarray(Image.open(io.BytesIO(z['texture_png'].tobytes())).convert('RGB'))
+            uv = np.asarray(z['uv'], np.float32)
+            fu = np.asarray(z['face_uv'], np.int32) if 'face_uv' in z else F.copy()
+        elif 'colors' in z and len(z['colors']) == len(V):
+            uv, fu, tex = face_color_texture(np.asarray(z['colors'], np.float64)[F].mean(1))
+            rgba = np.ones(4)
+            kind = 'legacy_vertex_colors'
+    if len(F) == 0 or F.min() < 0 or F.max() >= len(V):
+        raise ValueError('bad faces')
+    if uv is not None and (fu.shape != F.shape or fu.min() < 0 or fu.max() >= len(uv)):
+        raise ValueError('bad texture coordinates')
+    return VisualMesh(V, F, uv, fu, tex, rgba, kind, str(path))
+
+
+def face_color_texture(face_rgb, width=None):
+    """One texel per face: (uv (F,2), face_uv (F,3), texture (H,W,3) uint8). All three corners of face f use
+    the centre of texel f, so the face is drawn flat in its colour (constant UV across a face also means the
+    lowest mip level is always used: no bleeding between neighbouring texels)."""
+    c = np.clip(np.rint(np.asarray(face_rgb, np.float64)), 0, 255).astype(np.uint8).reshape(-1, 3)
+    n = len(c)
+    W = int(width or max(1, int(np.ceil(np.sqrt(n)))))
+    H = max(1, int(np.ceil(n / W)))
+    tex = np.zeros((H * W, 3), np.uint8)
+    tex[:n] = c
+    k = np.arange(n)
+    uv = np.stack([(k % W + 0.5) / W, 1.0 - (k // W + 0.5) / H], 1).astype(np.float32)
+    return uv, np.repeat(k[:, None], 3, 1).astype(np.int32), tex.reshape(H, W, 3)
 
 
 # ----------------------------------------------------------------------------------------------
@@ -237,17 +348,21 @@ class Scene:
 
     def __init__(self, placements, friction=0.6, timestep=TIMESTEP, assets_root=None, *,
                  impratio=IMPRATIO, noslip_iterations=NOSLIP_ITERS, solref=None, solimp=SOLIMP,
-                 condim=CONDIM):
+                 condim=CONDIM, render_geoms=None):
         t0 = time.perf_counter()
         self.placements = [_as_placement(p) for p in placements]
         self.n = len(self.placements)
         self.friction = float(friction)
         self.timestep = float(timestep)
         self.assets_root = assets_root
+        # default render mode (drawing only; validated when rendering so a bad env var cannot break physics)
+        self.render_geoms = RENDER_GEOMS if render_geoms is None else render_geoms
         if solref is None:
             solref = (max(0.01, 5 * self.timestep), 1.0)
         self._kw = dict(friction=friction, timestep=timestep, assets_root=assets_root, impratio=impratio,
-                        noslip_iterations=noslip_iterations, solref=solref, solimp=solimp, condim=condim)
+                        noslip_iterations=noslip_iterations, solref=solref, solimp=solimp, condim=condim,
+                        render_geoms=render_geoms)
+        self._spec_args = (impratio, noslip_iterations, solref, solimp, condim)
         self._geoms = [_asset_geom(p.asset_id, assets_root) for p in self.placements]
         self.scales = np.array([float(p.scale_mult) for p in self.placements])
         self.fixed = np.array([bool(p.fixed) for p in self.placements], bool)
@@ -276,6 +391,9 @@ class Scene:
         mujoco.mj_forward(m, self.data)
         self._renderer = None
         self._render_size = None
+        self._rmodel = None              # render-only model with visual meshes: None = not built, False = not needed
+        self._rdata = None
+        self._r_scaled = {}
         self.build_time = time.perf_counter() - t0       # seconds, incl. asset loading on cache miss
         self.compile_time = t2 - t1
         self.n_geoms = int(m.ngeom)
@@ -737,23 +855,156 @@ class Scene:
                           wall_time=time.perf_counter() - t0, n_trials=stats['n'])
 
     # -- rendering ------------------------------------------------------------------------------
-    def _get_renderer(self, width, height):
-        if self._renderer is None or self._render_size != (width, height):
+    def _get_renderer(self, width, height, model=None):
+        model = self.model if model is None else model
+        key = (width, height, id(model))
+        if self._renderer is None or self._render_size != key:
             if self._renderer is not None:
                 self._renderer.close()
             # the directional light's shadow map covers model.stat.extent around stat.center: fit it to the
             # objects, not the (large) floor, or shadows come out blocky and speckled
             cs = np.concatenate(self._world_corners()) if self.n else np.zeros((1, 3))
             lo, hi = cs.min(0), cs.max(0)
-            self.model.stat.center[:] = (lo + hi) / 2
-            self.model.stat.extent = max(float(np.linalg.norm(hi - lo)), 0.1)
+            model.stat.center[:] = (lo + hi) / 2
+            model.stat.extent = max(float(np.linalg.norm(hi - lo)), 0.1)
             # put the sun just outside the objects along its direction: a light 10 m away from a 20 cm scene
             # wastes the shadow map's depth precision (shadow acne)
-            ld = self.model.light_dir[0] / np.linalg.norm(self.model.light_dir[0])
-            self.model.light_pos[0] = self.model.stat.center - ld * 1.5 * self.model.stat.extent
-            self._renderer = mujoco.Renderer(self.model, height=height, width=width)
-            self._render_size = (width, height)
+            ld = model.light_dir[0] / np.linalg.norm(model.light_dir[0])
+            model.light_pos[0] = model.stat.center - ld * 1.5 * model.stat.extent
+            self._renderer = mujoco.Renderer(model, height=height, width=width)
+            self._render_size = key
         return self._renderer
+
+    def visuals(self):
+        """list (n,) of VisualMesh or None per placement (what 'visual' rendering draws for each object)."""
+        return [load_visual(p.asset_id, self.assets_root) for p in self.placements]
+
+    def _render_model(self):
+        """The render-only model (built once per Scene), or None when no object has a visual mesh.
+
+        It is the physics spec (same floor, lights, bodies, joints and collision geoms, in the same order) plus,
+        for every object with a visual mesh, one extra geom on its body: the visual mesh (contype = conaffinity
+        = 0, group VIS_GROUP), while that body's collision geoms move to group HIDDEN_GROUP. Meshes are shared
+        per (asset, scale_mult) and textures / materials per asset, so N copies of an object cost one texture.
+        It is never stepped: before each frame its qpos (same layout) and static body poses are copied from the
+        physics state and only kinematics run.
+        """
+        if self._rmodel is None:
+            vis = self.visuals()
+            self._rmodel = False
+            if any(v is not None for v in vis):
+                self._build_render_model(vis)
+        return self._rmodel or None
+
+    def _build_render_model(self, vis):
+        spec = self._make_spec(*self._spec_args)
+        rgb = int(mujoco.mjtTextureRole.mjTEXROLE_RGB)
+        mats, meshes, ids = {}, {}, []
+        for i, (p, v, s) in enumerate(zip(self.placements, vis, self.scales)):
+            if v is None:
+                continue
+            mat = mats.get(p.asset_id)
+            if mat is None:
+                mat = f'vis_mat{len(mats)}'
+                ms = spec.add_material(name=mat, rgba=[float(x) for x in v.rgba], specular=VIS_SPECULAR,
+                                       shininess=VIS_SHININESS, texuniform=False, texrepeat=[1.0, 1.0])
+                if v.texture is not None:
+                    h, w = v.texture.shape[:2]
+                    tex = spec.add_texture(name=f'vis_tex{len(mats)}', type=mujoco.mjtTexture.mjTEXTURE_2D,
+                                           width=int(w), height=int(h), nchannel=3)
+                    tex.data = np.ascontiguousarray(v.texture, np.uint8).tobytes()
+                    names = [''] * int(mujoco.mjtTextureRole.mjNTEXROLE)
+                    names[rgb] = f'vis_tex{len(mats)}'
+                    ms.textures = names
+                mats[p.asset_id] = mat
+            key = p.asset_id if SHARED_VIS_MESHES else (p.asset_id, float(s))
+            mesh = meshes.get(key)
+            if mesh is None:
+                mesh = f'vis_mesh{len(meshes)}'
+                kw = dict(name=mesh, uservert=v.verts.ravel().tolist(), userface=v.faces.ravel().tolist(),
+                          scale=[1.0 if SHARED_VIS_MESHES else float(s)] * 3)
+                if v.uv is not None:
+                    uv = np.asarray(v.uv, np.float64).copy()
+                    uv[:, 1] = 1.0 - uv[:, 1]          # OBJ convention -> MuJoCo (texture row 0 at v = 0)
+                    kw.update(usertexcoord=uv.ravel().tolist(), userfacetexcoord=v.face_uv.ravel().tolist())
+                me = spec.add_mesh(**kw)
+                me.inertia = mujoco.mjtMeshInertia.mjMESH_INERTIA_SHELL   # open scans have no volume
+                meshes[key] = mesh
+            body = spec.body(f'obj{i}')
+            for g in body.geoms:
+                g.group = HIDDEN_GROUP
+            body.add_geom(name=f'vis{i}', type=mujoco.mjtGeom.mjGEOM_MESH, meshname=mesh, material=mat,
+                          contype=0, conaffinity=0, group=VIS_GROUP)
+            ids.append(i)
+        rm = spec.compile()
+        m = self.model
+        assert rm.nq == m.nq and rm.nbody == m.nbody, 'render model does not mirror the physics model'
+        src = -np.ones(rm.ngeom, int)                  # render geom -> physics geom (same body, same order)
+        src[:m.body_geomnum[0]] = np.arange(m.body_geomnum[0])
+        for b in range(1, m.nbody):
+            k = int(m.body_geomnum[b])
+            src[rm.body_geomadr[b]:rm.body_geomadr[b] + k] = np.arange(m.body_geomadr[b], m.body_geomadr[b] + k)
+        self._rmodel, self._rdata, self._r_src = rm, mujoco.MjData(rm), src
+        self._r_hidden = np.flatnonzero(rm.geom_group == HIDDEN_GROUP)
+        self._r_vis_objs = np.array(ids, int)
+        self._r_scaled = {}
+        if SHARED_VIS_MESHES and ids:
+            # the shared mesh is at scale 1: put each instance's mesh frame (MuJoCo recentres meshes at their
+            # centroid) at s x its offset; _update_scene then scales its drawn rotation matrix by s
+            gid = np.array([rm.geom(f'vis{i}').id for i in ids], int)
+            gs = self.scales[ids]
+            rm.geom_pos[gid] *= gs[:, None]
+            rm.geom_rbound[gid] *= gs
+            rm.geom_aabb[gid] *= gs[:, None]
+            self._r_scaled = {int(g): float(x) for g, x in zip(gid, gs) if x != 1.0}
+        self.render_compile_info = dict(n_visual_objects=len(ids), n_meshes=len(meshes), n_textures=len(mats),
+                                        nmeshvert=int(rm.nmeshvert), ntexdata=int(rm.ntexdata))
+
+    def _sync_render(self, mode):
+        """Pose the render model like the physics state (and copy geom colours, e.g. recoloured objects)."""
+        rm, rd, m, d = self._rmodel, self._rdata, self.model, self.data
+        rd.qpos[:] = d.qpos
+        rd.time = d.time
+        rm.body_pos[:] = m.body_pos
+        rm.body_quat[:] = m.body_quat
+        ok = self._r_src >= 0
+        rm.geom_rgba[ok] = m.geom_rgba[self._r_src[ok]]
+        if mode == 'overlay':
+            rm.geom_rgba[self._r_hidden, 3] = OVERLAY_ALPHA
+        mujoco.mj_kinematics(rm, rd)
+        mujoco.mj_camlight(rm, rd)
+
+    def _update_scene(self, r, data, camera, opt):
+        """Renderer.update_scene, then per-instance scale_mult of shared visual meshes (render model only)."""
+        r.update_scene(data, camera=camera, scene_option=opt)
+        if data is self._rdata:
+            # scans are often open or not consistently wound: draw them double-sided (as glTF doubleSided);
+            # closed convex pieces look the same either way
+            r.scene.flags[int(mujoco.mjtRndFlag.mjRND_CULL_FACE)] = 0
+        if self._r_scaled and data is self._rdata:
+            gtype = int(mujoco.mjtObj.mjOBJ_GEOM)
+            scn = r.scene
+            for k in range(scn.ngeom):
+                g = scn.geoms[k]
+                if g.objtype == gtype:
+                    s = self._r_scaled.get(int(g.objid))
+                    if s is not None:
+                        g.mat = np.asarray(g.mat) * s
+
+    def _render_source(self, geoms, width, height):
+        """(renderer, model, data, scene_option, mode) for render mode `geoms` (None: the scene's default).
+        Order matters: the renderer setup places the light, then forward / sync propagate it to light_xpos."""
+        mode = _render_mode(geoms if geoms is not None else self.render_geoms)
+        rm = self._render_model() if mode != 'collision' else None
+        r = self._get_renderer(width, height, rm)
+        mujoco.mj_forward(self.model, self.data)       # as before, in every mode (no effect on the trajectory)
+        if rm is not None:
+            self._sync_render(mode)
+            opt = mujoco.MjvOption()
+            if mode == 'overlay':
+                opt.geomgroup[HIDDEN_GROUP] = 1
+            return r, rm, self._rdata, opt, mode
+        return r, self.model, self.data, None, mode
 
     def auto_camera(self, azimuth=135.0, elevation=-25.0, margin=1.15, poses=None):
         """mjvCamera framing every object (bbox corners) with the default 45 deg fovy."""
@@ -783,37 +1034,42 @@ class Scene:
             return cam
         return camera                  # MjvCamera, or a model camera name / id
 
-    def render(self, path=None, width=640, height=480, camera=None):
+    def render(self, path=None, width=640, height=480, camera=None, geoms=None):
         """(H,W,3) uint8 image. camera: None (auto-framed), dict(azimuth=, elevation=, distance=, lookat=,
-        margin=), an mujoco.MjvCamera, or a model camera name/id. Saves a PNG if `path` is given."""
-        r = self._get_renderer(width, height)
-        mujoco.mj_forward(self.model, self.data)
-        r.update_scene(self.data, camera=self._camera(camera))
+        margin=), an mujoco.MjvCamera, or a model camera name/id. Saves a PNG if `path` is given.
+        geoms: 'visual' | 'collision' | 'overlay' (None: self.render_geoms; see the module docstring)."""
+        r, model, data, opt, _ = self._render_source(geoms, width, height)
+        self._update_scene(r, data, self._camera(camera), opt)
         img = r.render().copy()
         if path is not None:
             _save_png(img, path)
         return img
 
-    def record(self, seconds, fps=30, path='x.gif', width=480, height=360, camera=None, stop_when_rested=False):
+    def record(self, seconds, fps=30, path='x.gif', width=480, height=360, camera=None, stop_when_rested=False,
+               geoms=None):
         """Simulate `seconds` (advancing the scene's state) and write a GIF to `path` (None: no file).
         Camera is framed once, at the start, with extra margin. stop_when_rested ends early once every free
-        body is below its rest speed. Returns the frames (k,H,W,3) uint8."""
+        body is below its rest speed. Returns the frames (k,H,W,3) uint8. geoms: as in render()."""
         cam = self._camera(camera if camera is not None else dict(margin=1.4))
-        r = self._get_renderer(width, height)
+        r, model, data, opt, mode = self._render_source(geoms, width, height)
         m, d = self.model, self.data
         per = max(1, int(round(1.0 / (fps * m.opt.timestep))))
         frames = []
         nframes = int(round(seconds * fps))
-        mujoco.mj_forward(m, d)
-        for _ in range(nframes + 1):
-            r.update_scene(d, camera=cam)
+
+        def grab():
+            if model is not m:
+                self._sync_render(mode)
+            self._update_scene(r, data, cam, opt)
             frames.append(r.render().copy())
+
+        for _ in range(nframes + 1):
+            grab()
             mujoco.mj_step(m, d, nstep=per)
             if self._check_blowup():
                 break
             if stop_when_rested and np.all(self._point_speeds() <= self.rest_speed()):
-                r.update_scene(d, camera=cam)
-                frames.append(r.render().copy())
+                grab()
                 break
         frames = np.stack(frames)
         if path is not None:
@@ -821,15 +1077,26 @@ class Scene:
         return frames
 
     def close(self):
+        """Free the renderer (GL context) and the render-only model; the physics state is kept."""
         if self._renderer is not None:
             self._renderer.close()
             self._renderer = None
+            self._render_size = None
+        self._rmodel = None
+        self._rdata = None
 
     def __del__(self):
         try:
             self.close()
         except Exception:
             pass
+
+
+def _render_mode(geoms):
+    mode = RENDER_GEOMS if geoms is None else str(geoms)
+    if mode not in RENDER_MODES:
+        raise ValueError(f'render geoms must be one of {RENDER_MODES}, got {mode!r}')
+    return mode
 
 
 def _as_placement(p):

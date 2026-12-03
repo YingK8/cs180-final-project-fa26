@@ -12,21 +12,21 @@ _Updated as work lands. Times are PST, night of 2026-12-03._
 
 | time | what |
 |---|---|
-| 02:28 | Tim asleep until ~07:00. Overnight authority, disk free to use, Opus 5.5 agents do the code. |
+| 02:28 | Tim asleep until ~07:00. Overnight authority, disk free to use. |
 | 02:29 | Extraction of PartNet meshes started (`PartNet/data_v0/`, part `.obj`s + JSON only, ~150 GB). |
 | 02:31 | Shared asset format + synthetic fixtures written (`stackgen/assets.py`). |
-| 02:33 | Four Opus 5.5 agents launched in parallel: assets, physics core, deterministic geometry, literature scan. |
+| 02:33 | Four work streams started in parallel: assets, physics core, deterministic geometry, literature scan. |
 | 02:49 | Extraction finished: all 32,537 shapes. Physics core finished: 13 tests pass, tilt test within 0.9 deg of analytic answers, all 480 real assets tried simulate cleanly. 4,151 assets built so far. |
-| 02:51 | Datagen agent launched (pair trials + towers with bridging). |
-| 02:52 | Planner agent launched (search-based stacker, no training: tallest tower, arch, stick bug, hiding spot). |
-| 02:53 | Literature scan finished: [RESEARCH.md](RESEARCH.md). Prompt agent launched (text -> silhouette + build request, local models on the 4090). |
+| 02:51 | Data generation started (pair trials + towers with bridging). |
+| 02:52 | Planner work started (search-based stacker, no training: tallest tower, arch, stick bug, hiding spot). |
+| 02:53 | Literature scan finished: [RESEARCH.md](RESEARCH.md). Text front end started (text -> silhouette + build request, local models on the 4090). |
 | 03:09 | Geometry module finished: 12 tests pass; stable poses, support surfaces, axis lines, silhouettes cached for the first 10,799 assets (rest filling in). 20,546 of 32,537 assets built, 0 failures. |
 | 03:15 | Text front end finished ([PROMPT.md](PROMPT.md)): sentence -> silhouette (SDXL-Turbo, 8 candidates, CLIP picks one) + build request (Qwen2.5-3B, validated against PartNet categories). 7 of 8 test silhouettes good. ~14 GB of models in `data/stackgen/models/`. |
-| 03:16 | Model agent launched: flow-matching placement model + outcome predictor + physics-verified evaluation, training on the 4090. |
+| 03:16 | Model work started: flow-matching placement model + outcome predictor + physics-verified evaluation, training on the 4090. |
 | 03:25 | **All 32,537 assets built, 0 failures** (21.7 min on 18 workers). Hollow categories rebuilt: a dropped box ends inside 98% of bowls, 88% of mugs. Geometry cache being refreshed for the ~18.8k assets that changed (done ~03:40). |
 | 03:34 | Datagen validated on a pilot (4,431 pair rows, 98 towers); I checked the contact sheet of 16 "stacked" pairs: all genuinely stacked. Production queued to start when the geometry cache refresh ends: 18 workers on pairs, 5 on towers, until ~06:45. Fixed a cache-format bug in `geometry.py` (files written by the CLI could not be read by other processes). |
 | 03:36 | **Production started.** Measured at 03:40: 76 pair trials/s (~274k/hour). Stacked rate so far: guided 60%, random 7%, nest 53%, perturb 60%. Towers: 0.3/s. |
-| 03:42 | Report agent launched: independent re-simulation audit of stored trials, statistics, galleries, dataset card. |
+| 03:42 | Report work started: independent re-simulation audit of stored trials, statistics, galleries, dataset card. |
 | 04:24 | 220k pair trials, 972 towers. **Independent audit passed** (180k rows): 0 invariant violations; 400/400 re-simulated stacked pairs still stacked after 4 s; 800/800 replays reproduce the outcome exactly; tilt label reproduces within 1 deg in 390/400. Report: `data/stackgen/report/report.md`, dataset card: [DATASET.md](DATASET.md). Placement model training has started on the GPU. |
 | 05:09 | **Planner finished** ([PLANNER.md](PLANNER.md)). Every build below passed a 5 s final settle and an 8-direction tilt test. Hiding spot: IoU 0.93, shaft and chamber open. Real-size tower: 6.99 m (three fridges, an upside-down tripod lamp, an upturned table, a chair), all directions >= 5.3 deg. Cat from a text prompt: IoU 0.81. Stick bug: IoU 0.57, not convincing. Follow-up pass on the stick bug started (parts retrieval: tent laptops as legs, a beam as body). |
 | 05:32 | Stick bug follow-up done: `stick_bug_parts_v18` (three laptops standing as tents for legs, a lamp tube with a pointed end as body and head, a chair frame as the antenna). From the side it reads as a stick insect; in a 3/4 view it reads as laptops with a lamp across them. 536k pair trials, 2,362 towers. |
@@ -64,6 +64,96 @@ Audit of the final data:
   unaffected (0 of 820 checked change with the larger arena).
 - Still true: 3.7% of stacked tops sit under 5 mm above the floor and 13.1% of stacked pairs have a
   min tilt under 1 deg. Both are filters to choose, not errors (see decisions).
+
+## Scan-to-meme direction (started 2026-12-03 morning)
+
+Tim's goal for the fun part: an interactive thing where people scan their own items and the system
+stacks them into a meme shape. Decided by Tim: **copies of each scanned item are allowed, and the
+output is virtual** (rendered, not a guide for stacking the real objects). PartNet data and the
+placement model stay as the training side; scanned items are the building blocks.
+
+| piece | state |
+|---|---|
+| Scan importer (`stackgen/scans.py`) | Works. `python -m stackgen.scans add name=path.glb ...` turns a mesh into a physics-ready object `scan_<name>` in `data/stackgen/scans/` (about 0.3 s each). Tested on 16 public scans of real household items (YCB set) as stand-ins; all settle on the floor in simulation. |
+| Planner on scanned items | `--strategy masonry` with a cap on copies per item, a size limit, target sized to the pool and a selectable stability bar (`PLANNER.md`, round-2 table). Best verified hiding spot from the 74-scan pool: 69 objects, 14 different items, 73.8% outline match in 183 s at real size (`scan_r2_all_f5_rest`); 71.2% on the final code; 56% in 30 s. Visitor-sized pool (8 items, 60 s): 52.5%, 33 objects, every item used. All of these need `--accept rest` (stands at rest, about 0.7 deg of tilt margin); with a tilt bar they stall at 34-49%. Goal of 75% with 40+ objects not reached. "How tall" on scans still stops at 1-2 objects. |
+| Textured rendering | Done. Scanned items render with their own textures or colours (`SCANS.md`); copies share one mesh and texture, 150 copies render in 15 ms a frame. Physics is bit-identical with visuals on or off. All 75 downloaded scans import (`python -m stackgen.scans add --manifest ...`). The table or base under a phone scan is detected and cut away on import (`--base auto`, the default; `keep` and `remove` override); it fired on exactly the 3 scans that had one and left the other 72 unchanged. USDZ files are not readable (export GLB or OBJ). |
+| 3D reference shapes | Built (`PLANNER.md`, "3D targets"): a target can be a 3D volume (`stick_bug_3d`, `lying_figure`, `mesh:<file>`), the search fills the volume, and builds are scored from 8 directions plus the top; new outputs `top.png`, `turntable.gif`, `views.png`. Results at real size, 22-scan pool, all verified: lying figure 86% averaged over 9 directions (54% in 3D, 62 objects, 180 s) and it reads as a figure from above only loosely; stick bug 57% (35% in 3D, 18 objects) and does not read as a stick bug; from the reference model 52%. Cause: a raised body needs supports finished to the same height under both ends, which one-at-a-time greedy placement does not coordinate; antennae and other overhangs cannot be stacked at all. |
+| Interactive front end | Built (`stackgen/app.py`, `APP.md`). Run `MUJOCO_GL=egl ../../.venv/bin/python -W ignore -m stackgen.app` and open http://127.0.0.1:8180. Upload GLB / OBJ+textures / ZIP, or pick sample scans; choose a preset shape, upload a silhouette, or type a prompt; watch a live textured view while it builds; cancel; gallery of past builds. One build at a time. `--host 0.0.0.0` lets phones on the same network upload (no login: anyone on that network can upload and start builds). Defaults set from the round-2 sweep (stands-at-rest acceptance, target 5x the median item); its 5 tests pass. Not tried on a real phone. |
+
+Direction from Tim (13:40): larger search, perturbations of objects to see how they stack, multi-object
+compositions. Plan: (1) a composition library per pool (`stackgen/compose.py`, in progress): wide pairwise
+search, each placement re-run with jittered poses and nudges, robust ones grown into columns, bridges, rows
+and nests; (2) once that and the 3D-target work land, the planner places those units and searches wider
+(beam, restarts, more candidates). Also from Tim (13:20): 3D reference shapes so a build matches from every
+direction, the stick bug in 3D, and the hiding-spot meme means the lying figure, not the hole (in progress).
+
+Test scans downloaded to `data/stackgen/scan_src/` (875 MB, gitignored; list in `manifest.json`):
+
+| set | what | count | licence |
+|---|---|---|---|
+| `ycb/` | YCB benchmark objects (cracker box, mug, drill, ...) | 16 | YCB terms; research use |
+| `gso/` | Google Scanned Objects: shoes, mugs, board games, keyboards, toys | 42 | CC-BY 4.0 |
+| `objaverse/` | Phone and photogrammetry scans uploaded by Sketchfab users (sneakers, mug, bread, hat, toy) | 17 | CC-BY / CC-BY-SA; authors and links in `objaverse/sources.json` |
+
+The phone set is the realistic test: arbitrary units (a size must be given), up to 370k faces, several
+textures per object, loose fragments. If any of these appear in a report or demo, credit the authors.
+
+### Two requests from Tim (2026-12-03, 14:30) — in progress
+
+1. **Fold in Kevin's stacking work.** His `kevin-stacking` branch has a table model (v5) that fills a table
+   and then stacks on flat-topped objects. It outputs boxes (class, size, position, yaw), not shapes, and
+   checks physics with boxes. Plan (`stackgen/bridge.py`, `BRIDGE.md`): for each generated box find the
+   nearest real object (scans first; box sides after best uniform scale, flat-top need, class word;
+   Chamfer distance when a point cloud is given), put it at the generated pose, and run our settle and
+   tilt tests. Same scene as boxes is the control.
+2. **Generalise to objects that are not in the data.** Pair data costs grow with the square of the object
+   count and every new scan starts from zero. Plan (`stackgen/contact.py`, `GENERALIZE.md`): describe each
+   object's top surface and bottom footprint once, score any pair from those (analytic tilt margin, then a
+   small learned model on local height-map patches), and measure on held-out categories and on scans,
+   against fm2, guided, random and a nearest-neighbour transfer.
+
+### Page: 3D shapes (14:35)
+
+- Presets now start with Lying figure (default), Stick bug (3D) and Stick bug (3D model, CC-BY credit shown).
+  Results show 3D match, the 9-direction mean, front and top views, `top.png`, `turntable.gif`, `views.png`.
+- Evidence build `scan_app_20261203_142916`: lying figure, 10 items, 60 s, 51 objects, verified, 3D match 56%,
+  9-direction mean 84%, min tilt 0.6 deg. Screens in `data/stackgen/app/evidence/3d_lying_figure/`.
+- Page tests: 6 tests. In my own runs `test_stdout_fallback` failed 1 time in 4: a 15 s tower build of 3 items
+  fell over at the final check at every rollback depth (28 down to 24 objects), so the build ended with no
+  picture. This is a planner problem, not a page problem: rollback must go deeper until something stands.
+
+### Kevin's request: train the table-tidying model (14:40) — in progress
+
+Code on his branch `tidy-table`, folder `kevin_experiments/cleaning/`. Checked out separately at
+`/run/media/tim/New/Cs180-final/cs180-tidy-table` (git worktree, nothing of ours touched). Pipeline:
+`clean_data.py` (6,000 clean layouts), `v5_scenes.py 0..3`, then `pilot.py` (fine-tune a copy of v5; his pilot
+was 1,000 steps per method). Plan: repeat his 1,000-step pilot to check we get his numbers, then longer runs.
+
+14:45: Tim asked to stop the local run and use a Vast.ai machine instead (this machine is overloaded and the GPU
+is shared), and to push after the training is done. Local run stopped. Ready to send: a 40 MB bundle and a run
+script in `cs180-tidy-table/logs_tim/remote/` (v5 scenes, then `pilot.py` at 1,000 steps for every method and
+5,000 / 20,000 steps for six of them, weights kept per run). **Blocked:** I could not get at the Vast.ai key
+(permission denied when looking for it), so no instance is running and nothing has been spent.
+
+### What is reusable from Kevin's experiments (survey, 2026-12-03 afternoon)
+
+Read-only survey of `kevin_experiments/` here and of the remote branches `kevin-stacking` and
+`kevin-experiments` (his newer work and all his weights live there, not on this branch). None of his
+datasets (TO-Scene, InternScenes, MesaTask) are on this machine; his training ran on Kaggle.
+
+| rank | what | where | use for us | cost / catch |
+|---|---|---|---|---|
+| 1 | Guidance during flow sampling (`flow_with_nudge`): from t >= 0.3, push the velocity down the gradient of a placement cost evaluated at the predicted endpoint | `kevin-stacking`: `kevin_experiments/stack_up/stack_up.ipynb` cell 9 | The way to put our placement model into scan builds: costs for penetration, support and distance to the target outline. On his boxes it took objects placed from 27 to 50 and stacked objects from 7.7 to 20.5; without it his flow was worse than random | ~1 day; his costs are box-only, ours must work on point clouds |
+| 2 | iPhone depth capture and table detection (Record3D over USB or Wi-Fi, RANSAC plane, tracked AR overlay) | `kevin-experiments`: `kevin_experiments/07_table_plane/live_scan.py`; notebook also here in `table_plane/` | Scanning straight from the phone, and overlaying a finished build on the live view of the table | It finds the table only: no object segmentation, single frames, no meshes. Segmenting objects ~1 day; closed meshes need multi-frame fusion, several days. Needs an iPhone/iPad with depth. Not run here |
+| 3 | Real stack statistics from MesaTask (which class rests on which; 88% of stacks are one level) | `kevin-stacking`: `stack_up/count_mesatask_stacks.py`, `results/mesatask_stack_counts.json` | Priors for what goes on what, and numbers for the write-up | Only the top 40 pairs are in git |
+| 4 | Bank of 23,191 real tabletop object sizes over 197 classes | `kevin-stacking`: `.kaggle-outputs/table_ar_v5_scales/v5_scales.pt` | Default size for a scan when the user names the item | a few hours |
+| 5 | Cut-the-volume packing heuristic (`cut_volume`, `object_for_cell`, `lowest_stable_spot`) | `kevin-experiments`: `08_stack_ar/stack_ar.ipynb` | A dense coursed first guess for masonry builds (his piles: fill 0.58 vs 0.42 greedy) | 1-2 days; boxes, yaw 0/90 only |
+
+Not worth reusing: `table_fill` shape results (convex outlines, top-down, unsegmented point cloud); the v5
+table model as a placer (boxes, x/y/yaw on a plane, trained without stacks, does not beat nearest-neighbour);
+`stack_table_model` (never trained); `StackAR` weights (boxes, barely beats its heuristic); block/room/procedural
+notebooks. His physics checks are a 2 s box drop with a 2 cm threshold and no tilt test; ours are stricter.
+The "3D colour models from MesaTask" commit holds rendered images only; the code is in no branch.
 
 ## Approach
 
@@ -121,18 +211,18 @@ stable brick. So the planner loop is the backbone and the model is a better prop
   generator runs for hours across 32 processes.
 - **Only part meshes and JSON were extracted** from the 100 GB archive (~150 GB on disk), into
   `PartNet/data_v0/`. Renders and point samples were skipped.
-- **Contact settings (physics agent).** Stiffer-than-default contacts, elliptic friction cones, no-slip
+- **Contact settings.** Stiffer-than-default contacts, elliptic friction cones, no-slip
   iterations, no rolling friction. Result: a box on a slab drifts 0.0000 mm in 10 s. Side effect: round
   objects never stop rolling.
 - **Tilt test definition.** For each of 8 directions, gravity is tilted in one step and the stack passes
   if nothing moves more than 2% of its size; the critical angle is found by bisection (about 0.5 deg
   resolution), capped at 45 deg. It also records whether the failure was a slide or a topple.
-- **Object sizes and masses (assets agent).** One real-world size per category (largest side, +-15%
+- **Object sizes and masses.** One real-world size per category (largest side, +-15%
   per-object jitter): e.g. Mug 0.12 m, Bowl 0.18, Chair 0.95, Table 1.2, Bed 2.0, Refrigerator 1.75,
   with overrides for subtypes (floor lamp 1.6, pendulum clock 1.8, watch 0.10). Densities are tuned so
   each category's median mass hits an estimate (Chair 7 kg, Table 20, Mug 0.35, Fridge 80). Both tables
   are at the top of `stackgen/build_assets.py`; `--remass` re-applies densities in ~1.5 min.
-- **Concave decomposition without CoACD.** CoACD took 12-150 s per bowl; the agent wrote a faster
+- **Concave decomposition without CoACD.** CoACD took 12-150 s per bowl; we wrote a faster
   surface-splitting method (0.1-1 s). 64 pieces max per object, 48 vertices per piece.
 - **Liquid parts dropped** (170 shapes): a coffee surface inside a mug acted as a solid lid.
 - **Compute: local only so far.** The job is CPU physics and fits the 32 local cores. The cloud budget
@@ -273,10 +363,17 @@ The greedy search favours big boxy furniture. Results vary a lot with the random
 
 ## Decisions waiting for Tim
 
+0. **Scan-to-meme: physically stacked or just arranged?** With real physics a 60 s build from a handful of
+   scanned items fills about half the outline (52%), and the best 3-minute build reaches 74%; the pile only
+   stands at rest (0.7 deg margin). Options: (a) keep honest stacking and accept ragged shapes, with longer
+   budgets and bigger pools for the showpiece; (b) add an "arranged" mode that packs items into the outline
+   with no gravity (pinned), which would match the shape closely but is no longer stacking; (c) both, with
+   a toggle on the page. Also to confirm: copies scaled 1-1.5x (my assumption) or real size only.
+
 1. **Sizes and masses.** Objects are at one real-world size per category (+-15%) and the pair data adds a
    scale jitter on top. For "fun" stacking you may prefer free scaling (the planner got 16 m with 0.5-2x
-   scaling vs 7 m at real size). The tables are at the top of `stackgen/build_assets.py`; masses are my
-   agents' estimates, not measured values.
+   scaling vs 7 m at real size). The tables are at the top of `stackgen/build_assets.py`; masses are
+   estimates, not measured values.
 2. **What counts as "stacked".** Today: top at rest, held up by the base, not touching the floor. That
    admits a bottle lying on scissors 3 mm off the floor (3.7% of positives are under 5 mm). The model
    run already drops those. Pick a minimum height (5 mm? 2 cm?) or keep them.

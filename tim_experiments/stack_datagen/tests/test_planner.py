@@ -145,6 +145,123 @@ def test_height_synth():
     print(f'  height: {f["height_m"]:.2f} m n={f["n_objects"]} tilt={f["min_tilt_deg"]:.1f}')
 
 
+def test_masonry_synth():
+    """Masonry strategy: a 0.6 x 0.3 m wall from 0.1 m cubes, built in courses of batches; verified like greedy."""
+    _fixtures()
+    t = T.tower(height=0.3, width=0.6)
+    assert P.choose_strategy(P.Config(), t, ['synth_box']) == 'greedy'           # default is unchanged
+    assert P.choose_strategy(P.Config(strategy='auto'), t, ['scan_mug', 'scan_bowl']) == 'masonry'
+    assert P.choose_strategy(P.Config(strategy='auto', objective='height'), None, ['scan_mug']) == 'greedy'
+    t0 = time.time()
+    cfg = P.Config(strategy='masonry', workers=4, scale_min=0.5, scale_max=0.5, n_scales=1, time_budget=60,
+                   patience=3, masonry_restarts=8, gif=False, render_size=(320, 240))
+    res = P.run('_test_masonry', cfg, t, ['synth_box'], log=lambda s: None)
+    f = res['final']
+    assert res['strategy'] == 'masonry' and res['verified'], res.get('verify')
+    assert f['iou'] > 0.7, f
+    assert f['n_objects'] >= 8, f
+    assert f['min_tilt_deg'] >= 2.0, f
+    # several objects were settled together in one batch
+    batches = [p.get('batch') for p in res['placements']]
+    assert max(batches.count(b) for b in set(batches)) >= 2, batches
+    # live progress file: final state, same objects as build.json
+    import json
+    pr = json.loads((P.BUILDS / '_test_masonry' / 'progress.json').read_text())
+    assert pr['status'] == 'done' and pr['verified'] is True and pr['n_objects'] == f['n_objects']
+    assert [o['asset_id'] for o in pr['objects']] == [p['asset_id'] for p in res['placements']]
+    assert np.allclose(pr['objects'][0]['pose'], res['placements'][0]['pose'])
+    for k in ('name', 'elapsed_s', 'time_budget', 'iou', 'coverage', 'keep_out_violation', 'min_tilt_deg', 'message'):
+        assert k in pr, k
+    print(f'  masonry: iou={f["iou"]:.3f} n={f["n_objects"]} tilt={f["min_tilt_deg"]:.1f} {time.time() - t0:.0f}s')
+
+
+def test_masonry_options():
+    """Variety cap, acceptance presets, target scaling."""
+    t = T.hiding_spot(width=1.0, depth=0.55, shaft_x=(-0.28, -0.14), chamber_x1=-0.03, chamber_h=0.16, lid_t=0.05,
+                      lid_over=0.04)
+    mp = P.MasonryPlanner(P.Config(), t, [f'a{i}' for i in range(20)], log=lambda s: None)
+    assert mp.cap(0) == 2 and mp.cap(40) == 6 and mp.cap(100) == 15           # 15 % of the objects placed
+    mp6 = P.MasonryPlanner(P.Config(), t, [f'a{i}' for i in range(6)], log=lambda s: None)
+    assert mp6.cap(40) == 10                                                   # small pool: 1.5 / 6 = 25 %
+    assert P.MasonryPlanner(P.Config(masonry_max_share=0), t, ['a'], log=lambda s: None).cap(5) > 1000
+    # the cap counts only usable assets and is relaxed (filler phase first) when it would stop a stalled run
+    from types import SimpleNamespace as NS
+    mp5 = P.MasonryPlanner(P.Config(workers=1), t, [f'a{i}' for i in range(8)], log=lambda s: None)
+    mp5.usable = [f'a{i}' for i in range(5)]
+    assert mp5.cap(10) == 3                                                    # 1.5 / 5 usable = 30 %
+    st = NS(objs=[(f'a{i}', None, 1.0) for i in range(4) for _ in range(3)])   # 4 of 5 usable at the cap of 3
+    assert mp5.relax(st) and mp5.filler and mp5.cap_add == 0
+    assert mp5.relax(st) and mp5.cap_add == 1 and mp5.cap(12) == 4
+    # size limit: a fraction of the larger target dimension, raised so that the 3 smallest assets fit
+    old_mv = P._MV
+    try:
+        P._MV = [NS(hi=np.array([e, 0.0, 0.0]), lo=np.zeros(3), tall=0.05) for e in (0.10, 0.12, 0.20, 0.30)]
+        mpt = P.MasonryPlanner(P.Config(workers=1, scale_min=1.0, scale_max=1.0), T.tower(height=0.8, width=0.3),
+                               ['s0', 's1', 's2', 's3'], log=lambda s: None)
+        mpt.views = {f's{i}': [i] for i in range(4)}
+        mpt.size_limit()                                                       # 0.2 x 0.8 m = 0.16 m -> 0.20 m
+        assert mpt.usable == ['s0', 's1', 's2'] and 0.2 <= mpt.max_size < 0.21
+    finally:
+        P._MV = old_mv
+    c = P.apply_accept(P.Config(accept='low'))
+    assert c.masonry_bar == 1.0 and c.min_tilt == 1.0
+    c = P.apply_accept(P.Config(accept='rest'))
+    assert c.masonry_bar == 0.0 and c.min_tilt == 0.0
+    assert P.apply_accept(P.Config()).masonry_bar == 3.0
+    t2 = t.scaled(1.5)
+    assert abs(t2.width - 1.5 * t.width) < 1e-6 and abs(t2.height - 1.5 * t.height) < 1e-6
+    assert (t2.mask == t.mask).all() and (t2.keep_out == t.keep_out).all() and abs(t2.bbox()[2]) < 1e-9
+
+
+def test_volume_targets():
+    """Volumetric targets: the front mask is the projection of the volume, scaling / fit / save-load keep it, the
+    voxel metrics are exact on the target itself, and a masonry build of a synthetic 3D target (an L-shaped block
+    from 0.1 m cubes) is verified with iou_3d, 8 azimuth views, the top view and the 3D outputs; 2D targets keep
+    the 2D path."""
+    _fixtures()
+    import json
+    t = T.boxes_3d()
+    assert t.is_volume and t.volume.ndim == 3
+    assert (t.mask == t.volume.any(1).T).all()                                  # front mask = projection
+    b = t.bbox3()
+    assert abs(b[4]) < 1e-9 and abs(t.longest_horizontal - max(b[1] - b[0], b[3] - b[2])) < 1e-9
+    t2 = t.scaled(2.0)
+    assert (t2.volume == t.volume).all() and abs(t2.voxel - 2 * t.voxel) < 1e-12
+    assert abs(t2.volume_m3 - 8 * t.volume_m3) < 1e-9 and abs(t2.longest_horizontal - 2 * t.longest_horizontal) < 1e-9
+    with tempfile.TemporaryDirectory() as d:
+        t.save(Path(d) / 'v')
+        t3 = T.Target.load(Path(d) / 'v')
+        assert t3.is_volume and (t3.volume == t.volume).all() and np.allclose(t3.vorigin, t.vorigin)
+    for spec in ('stick_bug_3d', 'lying_figure'):
+        tv = T.make_target(spec)
+        assert tv.is_volume and tv.volume.any() and tv.bbox3()[4] == 0.0, spec
+    assert not T.tower(height=0.3, width=0.6).is_volume
+    assert P.MasonryPlanner(P.Config(workers=1), T.tower(height=0.3, width=0.6), ['synth_box'],
+                            log=lambda s: None).vg is None                      # 2D targets: no voxel grid
+    vg = P.VoxelGrid(t)
+    m, _ = vg.metrics(vg.V)
+    assert m['iou_3d'] == 1.0 and m['iou_top'] == 1.0 and m['iou_mean_views'] == 1.0
+    assert [v['azimuth_deg'] for v in m['iou_views']] == [0, 45, 90, 135, 180, 225, 270, 315]
+
+    import shutil
+    shutil.rmtree(P.BUILDS / '_test_volume', ignore_errors=True)                # outputs below must be fresh
+    t0 = time.time()
+    cfg = P.Config(strategy='masonry', workers=4, scale_min=0.5, scale_max=0.5, n_scales=1, time_budget=40,
+                   patience=3, masonry_restarts=4, gif=False, render_size=(320, 240), accept='rest')
+    res = P.run('_test_volume', cfg, t, ['synth_box'], log=lambda s: None)
+    f = res['final']
+    assert res['strategy'] == 'masonry' and res['verified'], res.get('verify')
+    assert f['iou_3d'] > 0.45, f
+    assert len(f['iou_views']) == 8 and 'iou_top' in f and f['iou_mean_views'] > 0.6, f
+    assert 'iou' in f and 'coverage' in f                                       # front fields kept (azimuth 0)
+    pr = json.loads((P.BUILDS / '_test_volume' / 'progress.json').read_text())
+    assert pr['status'] == 'done' and abs(pr['iou_3d'] - f['iou_3d']) < 1e-9 and 'iou_mean_views' in pr
+    for fn in ('top.png', 'views.png', 'turntable.gif', 'target.png', 'front.png'):
+        assert (P.BUILDS / '_test_volume' / fn).exists(), fn
+    print(f'  volume: iou_3d={f["iou_3d"]:.3f} views={f["iou_mean_views"]:.3f} n={f["n_objects"]} '
+          f'{time.time() - t0:.0f}s')
+
+
 def test_parts_split():
     """parts.parts_of splits the stick bug into 3 leg pairs, a body and the antennae; the masks cover the target."""
     from stackgen import parts as PT

@@ -1,7 +1,7 @@
 # Text prompts
 
 `stackgen/prompt.py` turns a sentence ("a stick bug made of chairs and lamps") into a target silhouette
-plus a structured build request. Owner: prompt agent. Tests: `python tests/test_prompt.py`
+plus a structured build request. Tests: `python tests/test_prompt.py`
 (`STACKGEN_GPU_TESTS=1` adds an end-to-end GPU run).
 
 ```

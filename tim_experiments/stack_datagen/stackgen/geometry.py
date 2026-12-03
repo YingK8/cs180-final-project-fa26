@@ -44,7 +44,7 @@ import numpy as np
 from scipy.spatial import ConvexHull
 
 from .assets import load_asset
-from .paths import ASSETS, GEOM, QA
+from .paths import ASSETS, GEOM, QA, geom_root
 
 GEOM_VERSION = 1
 Z = np.array([0.0, 0.0, 1.0])
@@ -1243,7 +1243,7 @@ def geom_cache(anno_id, recompute=False, root=None, asset=None):
     pose], upright_patches [Patch] (identity quat), axis AxisInfo, silhouettes [3 Silhouette], summary dict).
     Stored as GEOM/<anno_id>.pkl.gz; synthetic ids go to GEOM/synth/."""
     anno_id = str(anno_id)
-    root = Path(root) if root is not None else (GEOM / 'synth' if anno_id.startswith('synth_') else GEOM)
+    root = Path(root) if root is not None else geom_root(anno_id)
     path = root / f'{anno_id}.pkl.gz'
     if path.exists() and not recompute:
         try:

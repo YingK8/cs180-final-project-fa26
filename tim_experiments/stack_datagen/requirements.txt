@@ -12,7 +12,9 @@ pillow==13.0.0
 pyarrow==26.0.1
 safetensors==0.8.0
 scipy==1.18.1
+starlette==1.10.0
 torch==2.15.0
 tqdm==4.70.1
 transformers==5.25.1
 trimesh==5.2.2
+uvicorn==0.55.0
