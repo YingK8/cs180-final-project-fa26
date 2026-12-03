@@ -5,7 +5,7 @@ Each row links a weight file to the Kaggle run that made it and to a commit with
 - **Weights:** every file has the same SHA-256 fingerprint as the file saved by that Kaggle run.
 - **Code:** the code cells in the commit are the same as in the Kaggle run.
 - These commits were made after training. They show which code was used, not when it ran.
-- The newer table models (v1 to v8) are in [`object_ar/runs/RUNS.md`](object_ar/runs/RUNS.md).
+- The newer table models (v1 to v8) are in [`04_object_ar/runs/RUNS.md`](04_object_ar/runs/RUNS.md).
 
 | Weights | Fingerprint (first 12) | Kaggle run | Commit | Branch | Notebook in that commit |
 |---|---|---|---|---|---|

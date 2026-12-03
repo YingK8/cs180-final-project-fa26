@@ -13,5 +13,5 @@ gdown
 # ShapeNet loading in the point-cloud experiments (also pip-installed by the first notebook cell)
 torch_geometric
 
-# iPhone LiDAR RGB-D streaming (Record3D app, USB mode) for kevin_experiments/table_plane
+# iPhone LiDAR RGB-D streaming (Record3D app, USB mode) for kevin_experiments/07_table_plane
 record3d

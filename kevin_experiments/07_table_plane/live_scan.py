@@ -1,8 +1,8 @@
 """Live iPhone table scan: draws the table outline and size on the camera picture, and can fill the largest flat surfaces with objects.
 
-    python kevin_experiments/table_plane/live_scan.py 192.168.1.20   # Wi-Fi: the address Record3D shows
-    python kevin_experiments/table_plane/live_scan.py usb            # USB cable
-    python kevin_experiments/table_plane/live_scan.py test           # no phone: a made-up 1.0 x 0.6 m table
+    python kevin_experiments/07_table_plane/live_scan.py 192.168.1.20   # Wi-Fi: the address Record3D shows
+    python kevin_experiments/07_table_plane/live_scan.py usb            # USB cable
+    python kevin_experiments/07_table_plane/live_scan.py test           # no phone: a made-up 1.0 x 0.6 m table
 
 Then open http://localhost:8765 on this Mac. The table finder is the one in detect_table.ipynb.
 Wi-Fi protocol and depth colours follow github.com/marek-simonik/record3d-simple-wifi-streaming-demo.

@@ -1,6 +1,6 @@
 """Fill scanned flat surfaces with objects from the v5 table model and draw them into the camera picture.
 
-    python kevin_experiments/table_plane/surface_fill.py v5_scales.pt   # once: build live_assets.pt
+    python kevin_experiments/07_table_plane/surface_fill.py v5_scales.pt   # once: build live_assets.pt
 
 v5_scales.pt is the small output of the private Kaggle kernel table-ar-v5-scales: class names, scales and a sample of real object sizes.
 """
