@@ -48,18 +48,18 @@ All runs are versions of the Kaggle notebook `kevinseriousying/table-ar`, from N
 
 Each folder `v1` … `v8` holds the notebook Kaggle ran, the log, the checkpoint, the scores, and `run.json` (commit, SHA-256 of each file, saved step).
 
-| Run | Checkpoint | Saved at step | Commit with the exact code | File in that commit |
-|---|---|---|---|---|
-| v1 | `v1/table_model.pt` | 3,000 | `a97f830` | `runs/v1/notebook.ipynb` |
-| v2 | none | – | `a97f830` | `runs/v2/notebook.ipynb` |
-| v3 | `v3/table_model.pt` | 6,000 | `a97f830` | `runs/v3/notebook.ipynb` |
-| v4 | `v4/table_model.pt` | 9,000 | `a97f830` | `runs/v4/notebook.ipynb` |
-| v5 | `v5/table_model.pt` | 9,000 | `355f1d2` | `object_ar.ipynb` |
-| v7 | `v7/table_model.pt` | 8,000 | `a97f830` | `runs/v7/notebook.ipynb` |
-| v8 | `v8/table_model_ordered.pt` | 7,000 | `ba825fe` | `object_ar.ipynb` |
+| Run | Checkpoint | Saved at step | Commit with the exact code | Branch with that commit | File in that commit |
+|---|---|---|---|---|---|
+| v1 | `v1/table_model.pt` | 3,000 | `a97f830` | `procedural-demo` | `runs/v1/notebook.ipynb` |
+| v2 | none | – | `a97f830` | `procedural-demo` | `runs/v2/notebook.ipynb` |
+| v3 | `v3/table_model.pt` | 6,000 | `a97f830` | `procedural-demo` | `runs/v3/notebook.ipynb` |
+| v4 | `v4/table_model.pt` | 9,000 | `a97f830` | `procedural-demo` | `runs/v4/notebook.ipynb` |
+| v5 | `v5/table_model.pt` | 9,000 | `355f1d2` | `procedural-demo`, `mt_dev` | `object_ar.ipynb` |
+| v7 | `v7/table_model.pt` | 8,000 | `a97f830` | `procedural-demo` | `runs/v7/notebook.ipynb` |
+| v8 | `v8/table_model_ordered.pt` | 7,000 | `ba825fe` | `procedural-demo` | `object_ar.ipynb` |
 
 - "Exact" means the code cells match. All of these commits were made after the runs.
 - v1–v4 and v7 had no matching commit when they ran. `a97f830` (Dec 2) stores the notebooks that were downloaded back from Kaggle.
 - Saved steps are the lowest-loss step in each log. They come from the saving rule in the notebook.
-- Checkpoints and logs are not in git (`*.pt` and `*.log` are ignored).
+- The checkpoints are in git on the `kevin-stacking` branch. Logs are not in git (`*.log` is ignored).
 - Loading a model also needs `tables_cache.pt` (class names and size scales). It is on Kaggle, not here: `kaggle kernels output kevinseriousying/table-ar/5 --file-pattern tables_cache.pt`. Change the 5 to the run number.

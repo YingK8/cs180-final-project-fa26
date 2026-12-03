@@ -36,4 +36,5 @@ pip install -r requirements.txt
 - Run notebooks from the top folder of this repo so their file paths work.
 - Train on Kaggle: the datasets are large. Most experiment folders have a `kernel-metadata.json` for Kaggle.
 - Some notebooks install extra packages themselves.
-- Model weights (`*.pt`), datasets (`data/`) and Kaggle downloads (`.kaggle-outputs/`) are not in git.
+- The table model weights are in git, with the commit and branch that made each one: see [`runs/RUNS.md`](kevin_experiments/object_ar/runs/RUNS.md).
+- Other weights (`*.pt`), datasets (`data/`) and almost all Kaggle downloads (`.kaggle-outputs/`) are not in git.
