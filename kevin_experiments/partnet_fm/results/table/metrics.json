@@ -1,0 +1,15 @@
+{
+  "category": "Table",
+  "epochs": 600,
+  "rotate": false,
+  "n_samples": 843,
+  "n_test": 1668,
+  "model": {
+    "MMD-CD": 0.009302124381065369,
+    "COV-CD": 0.2637889688249401
+  },
+  "real_val": {
+    "MMD-CD": 0.007349129766225815,
+    "COV-CD": 0.35851318944844124
+  }
+}
