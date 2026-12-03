@@ -184,6 +184,14 @@ analytically. Share of single proposals that stand in simulation (K = 8, 150 pai
 - Cost: score 1,000 placements in 1.6 s, against 35 s to simulate them.
 - Not done: wiring `contact.propose` into the planner and the composition library; towers and bridges untested.
 
+15:50: Kevin's training finished (54 min on the machine, about $0.17). Results and weights copied back and
+checked by checksum (29/29 files) to `cs180-tidy-table/logs_tim/vast_run_2026-12-03/`; instance destroyed, none
+left on the account. Result files and a summary are on branch `tidy-table-training` (one commit on top of his
+`tidy-table`): `kevin_experiments/cleaning/results/TRAINING_RUN.md`. Short version: the 1,000-step run matches
+his pilot; more steps keep improving angle, off-surface and compactness (all weights at 20,000 steps: angle
+0.15 deg, compact 0.58 vs goal 0.587) but collisions rise (0.19 -> 0.23; v5 unchanged 0.13) and forgetting grows
+unless the "remember v5" loss is used (class change 0.05 vs 1.65).
+
 ### Robot arm direction (Tim, 14:55) — in progress
 
 Tim wants this to happen with a robot arm later: "it generates, then generates a way to place it", on an AR4
