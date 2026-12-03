@@ -162,6 +162,28 @@ done").
   silently on a 60-object PartNet scene); some rest poses fail at about 1 deg alone on the table although the
   analytic margin says 14-50 deg; `tilt_test` may not restore solver state between trials. Not fixed yet.
 
+### Generalising to unseen objects: results (15:25)
+
+`stackgen/contact.py` (+ `contact_eval.py`, `contact_train.py`), [GENERALIZE.md](GENERALIZE.md), tests 5/5.
+Each object is described once from its own surfaces (0.2 s, no pair data, no training); any pair is then scored
+analytically. Share of single proposals that stand in simulation (K = 8, 150 pairs per group, 1,200 proposals):
+
+| group | contact (new) | fm2, asked for stability | fm2 | nearest-neighbour transfer | guided | random |
+|---|---|---|---|---|---|---|
+| PartNet held-out | 69.1% | 56.3% | 50.6% | 42.9% | 41.2% | 11.0% |
+| scan on scan | 64.2% | 53.2% | 45.8% | 39.1% | 29.4% | 7.4% |
+| scan on PartNet | 73.8% | 66.8% | 57.8% | 52.2% | 54.8% | 15.8% |
+| PartNet on scan | 54.0% | 43.6% | 42.0% | 32.8% | 30.7% | 5.8% |
+
+- contact beats fm2 by 7 to 13 points in every group (paired 95% intervals exclude zero) with no training on
+  the objects. As a yes/no predictor of "stands" it has AUROC 0.90 on held-out PartNet and 0.89-0.91 on scans.
+- A small learned model on local height-map patches lifts AUROC to 0.93-0.95 on unseen categories and scans,
+  but adds only 0-4 points as a proposer. Nearest-neighbour transfer loses to everything except random.
+- Weak spots: tilt angle before the drop is poorly predicted (r 0.3-0.5); curved bottoms cause about half the
+  false "stands"; nests 0.78 AUROC. The gain is precision per proposal, not coverage (any-of-8 equals fm2).
+- Cost: score 1,000 placements in 1.6 s, against 35 s to simulate them.
+- Not done: wiring `contact.propose` into the planner and the composition library; towers and bridges untested.
+
 ### Robot arm direction (Tim, 14:55) — in progress
 
 Tim wants this to happen with a robot arm later: "it generates, then generates a way to place it", on an AR4
