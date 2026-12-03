@@ -17,12 +17,15 @@ All other experiments are on the `kevin-experiments` branch, in folders numbered
 
 ## Tidying (branch `tidy-table`, runs on your own computer)
 
-| Notebook | What it does | Needs |
-|---|---|---|
-| [`stack_up/tidy_table.ipynb`](kevin_experiments/stack_up/tidy_table.ipynb) | Moves objects on a messy table, one at a time, until related ones sit together | Nothing to train. Slow on a CPU: expect an hour or more for all 12 tables. A stopped run continues where it left off. |
-| [`block_stack/cube_rebuild.ipynb`](kevin_experiments/block_stack/cube_rebuild.ipynb) | Trains a model to rebuild a cube from scattered boxes, then scores it | Trains for 60 minutes (`TRAIN_MINUTES`). **No trained weights are included.** |
+| Notebook | What it does |
+|---|---|
+| [`stack_up/tidy_table.ipynb`](kevin_experiments/stack_up/tidy_table.ipynb) | Scatters the objects of real tables, then trains a model to move them all back |
+| [`block_stack/cube_rebuild.ipynb`](kevin_experiments/block_stack/cube_rebuild.ipynb) | Cuts cubes into boxes, scatters them, then trains a model to rebuild the cube |
 
-Set `QUICK=1` before starting Jupyter for a small test run of either notebook.
+- Collision is the only hand-written cost. The rest is learned.
+- Each notebook trains for up to 60 minutes (`TRAIN_MINUTES`), then scores itself and makes GIFs. A GPU helps. **No trained weights are included.**
+- `cube_rebuild.ipynb` makes its own data. `tidy_table.ipynb` needs `tables_cache_official.pt` and `mesatask_layouts.json.gz` in `data/`. They are outputs of the private Kaggle notebook `kevinseriousying/table-data-prep`, so ask Kevin for them.
+- Set `QUICK=1` before starting Jupyter for a small test run. Quick results only show that the code runs.
 
 ## Setup
 
