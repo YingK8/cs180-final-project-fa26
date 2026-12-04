@@ -248,13 +248,33 @@ a 4 deg gravity tilt, robust = at least 75% survive. Libraries are under `data/s
 - Not done: the planner does not use these units yet. That, with `contact.propose` as a proposal source, is
   the next planner round.
 
-### Gravity as an option (Tim's decision, 16:15) — in progress
+### Gravity as an option (Tim's decision, 16:15; results 17:35)
 
 Asked whether builds must physically stand or may be arranged without gravity, Tim answered: "can you make
-gravity an option". Gravity on stays the default and unchanged. Gravity off = objects arranged in space to
-match the shape: no drop, no support, no tilt test; only no passing through each other. Being added to the
-planner (`--gravity on|off`) and to the page (a choice in the build step), together with a fix for builds that
-end with nothing when the final check fails at every rollback depth.
+gravity an option". Planner: `--gravity on|off` (default on, unchanged). Off uses its own strategy `arrange`:
+objects are placed in space at any orientation to match the shape; the only hard rule is no passing through
+each other (checked in MuJoCo at zero gravity). Page: a Gravity choice in the build step; results carry a
+"stacked" or "arranged" badge. Details and the table in [PLANNER.md](PLANNER.md), "Gravity off: arranged builds".
+
+Same pool and time budget, one seed each (3D match / mean of 9 views, or front outline match for 2D):
+
+| target, pool, time | gravity on | gravity off |
+|---|---|---|
+| lying figure, 8 items, 60 s | 0.500 / 0.819 | 0.596 / 0.880 |
+| lying figure, 22 items, 180 s | 0.540 / 0.874 | 0.641 / 0.889 |
+| stick bug (3D), 22 items, 180 s | 0.346 / 0.564 | 0.626 / 0.848 |
+| stick bug model, 22 items, 180 s | 0.220 / 0.544 | 0.651 / 0.903 |
+| hiding spot (2D), 8 items, 60 s | 0.525 | 0.965 |
+| 2D stick bug, 200 PartNet tables, 180 s | 0.623 | 0.692 |
+
+- The stick bug now reads as one with gravity off (`scan_grav_stickbug_sb22_off180`): a long raised body on
+  three posts with two baguettes as antennae. Legs are short stubs; the pool has few long thin items.
+- 2D arranged builds match the front outline almost exactly but items float at different depths, so the 3/4
+  view looks loose. More time hardly helps; the improvement pass adds at most 0.007.
+- Also fixed: a gravity-on build no longer ends with nothing when the final check fails at the first five
+  rollback depths; it bisects to the longest prefix that stands (`verify.rollback` in `build.json`).
+- Robot placing sequences refuse gravity-off builds.
+- Tests, my runs: planner 13/13, page 7/7.
 
 ### What is reusable from Kevin's experiments (survey, 2026-12-03 afternoon)
 

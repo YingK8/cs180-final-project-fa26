@@ -82,6 +82,13 @@ thumbnail and the size look right. Use "set size" to fix the size.
     the front and the side on top, and from above underneath. Darker means more material along the view.
 
 **3. Build**
+- *Gravity*: two choices, default *on*.
+  - *on: really stacked, checked in physics.* The planner builds from the floor up and checks every step with
+    gravity. This is the build as it always was.
+  - *off: arranged in the air, nothing has to stand.* The items keep the exact poses the planner gives them. They
+    may float, overhang and bridge, so legs, antennae and overhangs can be made. They may not overlap and may not
+    go below the floor. The planner gets `--gravity off --strategy arrange`.
+  - The page remembers the choice. A line under it says what "checked" means for it.
 - *Time budget*: 15 to 180 s (default 60). This is the planner's search budget. Verification and
   rendering add roughly 10 to 30 s.
 - *Start build* runs the planner as a subprocess. Only one build runs at a time: a second start gets a
@@ -93,8 +100,15 @@ thumbnail and the size look right. Use "set size" to fix the size.
   - 3D builds add a third render, straight down, with the target's outline from above. It comes first,
     because a low shape such as the lying figure reads best from above. The line shows "3D match",
     "match averaged over 9 directions" and "front view".
-- *Result*: the object count, min tilt margin, height, mass and the verified badge. It shows which items
-  were used, and every output file can be downloaded. A result has a link of its own: `/#build=<name>`.
+  - The line also says "gravity on: stacked" or "gravity off: arranged". With gravity off there is no tilt
+    number, and the last phase reads "Checking" instead of "Verifying".
+- *Result*: the object count, min tilt margin, height, mass, the verified badge and a *stacked* or *arranged*
+  badge. One line says what "checked" means for that build:
+  - stacked: rebuilt from the saved poses in MuJoCo and settled for 5 s with gravity; nothing may move.
+  - arranged: no two items overlap by more than 2 mm, nothing goes below the floor, and nothing moves in 1 s of
+    simulation without gravity. The badge reads *checked*, and there is no tilt margin.
+
+  The result also shows which items were used, and every output file can be downloaded. A result has a link of its own: `/#build=<name>`.
   - 2D: outline match (IoU) and coverage. Images: the final 3/4 render, the front view, the build GIF
     and the silhouette check.
   - 3D: *3D match* (voxel IoU: shared volume ÷ combined volume), *match averaged over 9 directions*
@@ -103,7 +117,7 @@ thumbnail and the size look right. Use "set size" to fix the size.
     (outlines from 4 directions and from above against the target) and `build.gif`.
 
 **Gallery**: every `scan_*` build in `data/stackgen/builds`, from the app and from the command line,
-newest first. Tap one to open its result.
+newest first, with a *stacked* or *arranged* badge. Tap one to open its result.
 
 ## How it works
 
@@ -121,6 +135,9 @@ newest first. Tap one to open its result.
     planner's 3D results.
   - `VOLUME_FIT` (7) sets the automatic 3D size, and `MESH_THICKEN_MEDIANS` (0.5) sets the thickening of
     3D models.
+  - `GRAVITY_OFF_SETTINGS` (`gravity off`, `strategy arrange`) replaces the matching keys when the page asks for
+    gravity off. With gravity on nothing changes. If the installed planner has no `--gravity` option, a
+    gravity-off build is refused instead of quietly running with gravity.
   - A flag that the installed planner does not list in `--help` is dropped, with a note in the log.
 - **3D targets**: the app builds and scales the target itself (`targets.make_target`, `Target.scaled`)
   for the preview. It saves the result as `builds/<name>/app_target.{json,npz}`. That file draws the
@@ -182,6 +199,11 @@ The tests start the server on a free port and do the following:
 - Run a 15 s build of a small lying figure (0.8 m, 4 items). They check the 3D metrics in the status,
   the result and `progress.json`, the live top-down frame, and that `top.png`, `turntable.gif` and
   `views.png` are served.
+- Check the gravity choice: the page has both labelled options with *on* checked; gravity on leaves the command
+  line as it was; gravity off adds `--gravity off --strategy arrange` and changes nothing else; a bad value is
+  refused. Then a 15 s gravity-off build of a small 3D stick bug (0.8 m, 4 items): status, result, gallery,
+  `progress.json` and `app_build.json` say gravity off, there is no tilt number and no `tilt.png`, and the
+  build is checked with no overlap above 2 mm.
 - Cancel a build.
 - Check the stdout-only fallback.
 - Send bad uploads: a bad extension, USDZ, a ZIP with `../`, an absolute path, an oversize file and a

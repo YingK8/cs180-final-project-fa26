@@ -313,6 +313,19 @@ function renderCandidates() {
 
 // ---------------------------------------------------------------------------------------------- build
 const budget = $('#budget');
+// gravity: 'on' (stacked, checked in physics) or 'off' (arranged in the air); default on, remembered
+const CHECKED = {
+  on: 'Checked: rebuilt from the saved poses in MuJoCo and settled for 5 s with gravity; nothing may move.',
+  off: 'Checked: no two items overlap by more than 2 mm, nothing goes below the floor, and nothing moves in 1 s of simulation without gravity.',
+};
+function gravityValue() { const r = document.querySelector('input[name=gravity]:checked'); return r ? r.value : 'on'; }
+function gravityBadge(g) { return g === 'off' ? h('span', { class: 'badge arranged', title: 'gravity off' }, 'arranged') : h('span', { class: 'badge stacked', title: 'gravity on' }, 'stacked'); }
+function syncGravityHint() { $('#gravity-hint').textContent = CHECKED[gravityValue()]; }
+for (const r of document.querySelectorAll('input[name=gravity]')) {
+  r.checked = r.value === (localStorage.getItem('gravity') === 'off' ? 'off' : 'on');
+  r.addEventListener('change', () => { localStorage.setItem('gravity', gravityValue()); syncGravityHint(); });
+}
+syncGravityHint();
 budget.addEventListener('input', () => { $('#budget-v').textContent = `${budget.value} s`; localStorage.setItem('budget', budget.value); });
 function updateBuildButton(running) {
   if (running !== undefined) S.running = running;
@@ -324,7 +337,7 @@ $('#build-go').addEventListener('click', async () => {
   if (!S.pool.size) { setStatus(msg, 'Pick at least one item first.', 'err'); return; }
   try {
     setStatus(msg, 'Starting…', '', true);
-    const st = await post('/api/build', { ids: [...S.pool], shape: S.shape, size: sizeReq(), time_budget: parseInt(budget.value, 10) });
+    const st = await post('/api/build', { ids: [...S.pool], shape: S.shape, size: sizeReq(), time_budget: parseInt(budget.value, 10), gravity: gravityValue() });
     $('#result').replaceChildren();
     S.liveVersion = 0;
     for (const id of ['#live-front', '#live-persp', '#live-top']) $(id).removeAttribute('src');
@@ -341,13 +354,16 @@ function swapImg(img, url) {
   pre.src = url;
 }
 const PHASE = { starting: 'Starting', preparing: 'Preparing views', searching: 'Searching', verifying: 'Verifying (settling the structure for 5 s)', rendering: 'Rendering images', done: 'Done', failed: 'Failed', cancelling: 'Cancelling', cancelled: 'Cancelled' };
+const PHASE_OFF = { verifying: 'Checking (no overlaps, nothing moves without gravity)' };
 function showStatus(st) {
   if (!st || st.state === 'idle') { updateBuildButton(false); return; }
   updateBuildButton(st.running);
   $('#progress-box').hidden = false;
   const prog = $('#build-prog');
   prog.max = st.time_budget; prog.value = Math.min(st.search_elapsed_s ?? st.elapsed_s, st.time_budget);
-  const parts = [`${PHASE[st.phase] || st.phase}`, `${num(st.elapsed_s, 0)} s (search budget ${st.time_budget} s)`];
+  const off = st.gravity === 'off';
+  const parts = [`${(off && PHASE_OFF[st.phase]) || PHASE[st.phase] || st.phase}`, `${num(st.elapsed_s, 0)} s (search budget ${st.time_budget} s)`,
+    off ? 'gravity off: arranged' : 'gravity on: stacked'];
   const has = (x) => x !== null && x !== undefined;
   if (has(st.n_objects)) parts.push(`${st.n_objects} objects placed`);
   if (st.volume) {
@@ -358,7 +374,7 @@ function showStatus(st) {
     if (has(st.iou)) parts.push(`outline match ${pct(st.iou)}`);
     if (has(st.coverage)) parts.push(`coverage ${pct(st.coverage)}`);
   }
-  if (has(st.min_tilt_deg)) parts.push(`min tilt ${num(st.min_tilt_deg)}°`);
+  if (has(st.min_tilt_deg) && !off) parts.push(`min tilt ${num(st.min_tilt_deg)}°`);
   $('#build-line').replaceChildren(...(st.running ? [h('span', { class: 'spin' })] : []), parts.join(' · '));
   const msg = $('#build-msg');
   const what = `${st.name}: ${st.shape}, ${st.target_size_m.map((v) => num(v, 2)).join(' × ')} m, ${st.pool.length} item${st.pool.length > 1 ? 's' : ''}`;
@@ -397,24 +413,28 @@ function showResult(r) {
   const f = r.files || {};
   const names = (r.counts ? Object.entries(r.counts) : []).sort((a, b) => b[1] - a[1])
     .map(([id, n]) => `${n}× ${(itemById(id) || {}).name || id.replace(/^scan_/, '')}`);
-  const common = [metric(r.n_objects ?? '–', 'objects'), metric(r.min_tilt_deg != null ? `${num(r.min_tilt_deg)}°` : '–', 'min tilt margin'),
+  const off = r.gravity === 'off';
+  const common = [metric(r.n_objects ?? '–', 'objects'),
+    off ? null : metric(r.min_tilt_deg != null ? `${num(r.min_tilt_deg)}°` : '–', 'min tilt margin'),
     metric(r.height_m != null ? `${num(r.height_m, 2)} m` : '–', 'height'),
     metric(r.total_mass_kg != null ? `${num(r.total_mass_kg, 1)} kg` : '–', 'total mass')];
   const metrics = r.volume
     ? [metric(pct(r.iou_3d), '3D match'), metric(pct(r.iou_mean_views), 'match averaged over 9 directions'),
       metric(pct(r.iou), 'front view'), metric(pct(r.iou_top), 'from above'), ...common]
     : [metric(pct(r.iou), 'outline match (IoU)'), metric(pct(r.coverage), 'target covered'), ...common];
+  const checked = off ? 'checked' : 'verified';
   const imgs = r.volume
-    ? [['final.png', '3/4 view of the verified structure'], ['top.png', 'from above'], ['turntable.gif', 'all the way around'],
+    ? [['final.png', `3/4 view of the ${checked} structure`], ['top.png', 'from above'], ['turntable.gif', 'all the way around'],
       ['front.png', 'front view'], ['views.png', 'silhouettes from 4 directions and from above against the target (green: matched, grey: missing, blue: outside)'],
-      ['build.gif', 'how it was built']]
-    : [['final.png', '3/4 view of the verified structure'], ['front.png', 'front view (the scored projection)'],
+      ['build.gif', off ? 'the items appear in the order they were placed' : 'how it was built']]
+    : [['final.png', `3/4 view of the ${checked} structure`], ['front.png', 'front view (the scored projection)'],
       ['build.gif', 'how it was built'], ['silhouette.png', 'green: matched, grey: missing, blue: outside']];
   box.replaceChildren(...[
-    h('h3', {}, `Result: ${r.name}`, ' ', r.verified ? h('span', { class: 'badge ok' }, 'verified') : h('span', { class: 'badge no' }, 'not verified'),
-      r.volume ? h('span', { class: 'badge d3' }, '3D') : null),
+    h('h3', {}, `Result: ${r.name}`, ' ', r.verified ? h('span', { class: 'badge ok' }, checked) : h('span', { class: 'badge no' }, `not ${checked}`),
+      ' ', gravityBadge(r.gravity), ' ', r.volume ? h('span', { class: 'badge d3' }, '3D') : null),
     r.note ? h('p', { class: 'hint' }, r.note) : null,
-    h('div', { class: 'metrics' }, ...metrics),
+    h('div', { class: 'metrics' }, ...metrics.filter(Boolean)),
+    h('p', { class: 'hint' }, (off ? 'Gravity off: arranged in the air, nothing has to stand. ' : 'Gravity on: really stacked. ') + CHECKED[off ? 'off' : 'on']),
     r.volume ? h('p', { class: 'hint' }, '3D match: the stack and the shape overlap in space (shared volume ÷ combined volume). '
       + 'The 9 directions are 8 around the shape and 1 from above, each comparing outlines.') : null,
     names.length ? h('p', { class: 'hint' }, 'Used: ' + names.join(', ')) : null,
@@ -441,6 +461,7 @@ async function loadGallery() {
   h('div', { class: 'cap' }, h('b', { title: b.name }, b.shape || b.target || b.name),
     h('span', { class: 'dim' }, b.volume ? `3D ${pct(b.iou_3d)} · views ${pct(b.iou_mean_views)} · ${b.n_objects ?? '–'} obj` : `${pct(b.iou)} match · ${b.n_objects ?? '–'} obj`), ' ',
     b.verified ? h('span', { class: 'badge ok' }, '✓') : h('span', { class: 'badge no' }, '✗'), ' ',
+    gravityBadge(b.gravity), ' ',
     b.volume ? h('span', { class: 'badge d3' }, '3D') : null, ' ',
     b.by_app ? h('span', { class: 'badge app' }, 'app') : null,
     h('div', { class: 'dim' }, new Date(b.mtime * 1000).toLocaleString())))));

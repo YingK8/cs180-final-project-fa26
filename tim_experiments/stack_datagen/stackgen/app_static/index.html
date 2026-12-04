@@ -85,6 +85,12 @@
 
 <section id="sec-build" class="card">
   <h2><span class="num">3</span> Build</h2>
+  <fieldset id="gravity" class="gravity">
+    <legend>Gravity</legend>
+    <label><input type="radio" name="gravity" value="on" checked> <b>on</b>: really stacked, checked in physics</label>
+    <label><input type="radio" name="gravity" value="off"> <b>off</b>: arranged in the air, nothing has to stand</label>
+  </fieldset>
+  <p id="gravity-hint" class="hint"></p>
   <div class="row controls">
     <label class="budget">Time budget <input id="budget" type="range" min="15" max="180" step="5" value="60">
       <b id="budget-v">60 s</b></label>

@@ -35,8 +35,12 @@ bonus for a wide flat top; acceptance requires min tilt >= height_min_tilt (defa
 Masonry strategy (--strategy masonry, or auto for scan pools): many small objects laid in courses, several per
 step, inside a slab of bounded depth; see the section comment above MASONRY_VIEW_VERSION.
 
-Outputs (data/stackgen/builds/<name>/): build.json, final.png, front.png, silhouette.png, build.gif, tilt.png,
-target.png. Run `python -m stackgen.planner --help`.
+Gravity off (--gravity off; strategy arrange): objects are arranged in space to match the shape and nothing has
+to stand: exact poses, no settling, no tilt test; they may not overlap or go below the floor. See the section
+comment above ARRANGE_VIEW_VERSION. Gravity on is the default and everything above.
+
+Outputs (data/stackgen/builds/<name>/): build.json, final.png, front.png, silhouette.png, build.gif, tilt.png
+(gravity on only), target.png. Run `python -m stackgen.planner --help`.
 """
 from __future__ import annotations
 
@@ -190,6 +194,20 @@ class Config:
     prefer_color: str = ''             # masonry: prefer items of this colour, a name (red, orange, yellow, green,
                                        # cyan, blue, purple, pink) or a hue in degrees; '' = off (see color_fraction)
     w_color: float = 1.0               # bonus per unit of target volume filled x the item's colour fraction
+    # gravity (see the section "gravity off: arranged builds" below)
+    gravity: str = 'on'                # 'on' (default): stacked; every step is dropped, settled and checked in
+                                       # MuJoCo. 'off': arranged in space (strategy 'arrange'): objects keep their
+                                       # exact poses and may float, overhang and bridge; they may not overlap
+                                       # (final check: <= arrange_pen_tol) or go below the floor
+    arrange_batch: int = 16            # gravity off: max objects added per step
+    arrange_anchors: int = 160         # gravity off: candidate centres per step, drawn from the uncovered target
+    arrange_views: int = 2400          # gravity off: (orientation, scale) pairs pre-scored per step (random subset)
+    arrange_clearance: float = 0.001   # m: gap kept between arranged objects and above the floor
+    arrange_pen_tol: float = 0.002     # m: penetration the final check allows (MuJoCo contacts, zero gravity)
+    arrange_max_push: float = 0.025    # m: a proposal that must move further than this to clear its neighbours is
+                                       # dropped
+    arrange_coll_tol: float = 0.03     # pre-score: share of a proposal's voxels that may already be occupied
+    arrange_improve: float = 0.15      # share of the time budget kept for the improvement pass (remove + refill)
     # output
     gif: bool = True
     render_size: tuple = (1200, 900)
@@ -311,6 +329,11 @@ class View:
     col_a: float = 0.0          # area of one column cell (m^2 at scale 1)
     top_q: float = 1.0          # fraction of the columns whose top is on the top plateau (1 = flat top)
     sim_margin: float = None    # masonry views: min critical tilt (deg) of the object alone on the floor in MuJoCo
+    axis3: np.ndarray = None    # arranged views: unit long axis in the world (2D targets: of the x-z silhouette)
+    elong: float = 1.0          # arranged views: long / middle extent (2D targets: of the silhouette)
+    length: float = 0.0         # arranged views: extent along axis3 at scale 1
+    kind: str = ''              # arranged views: 'rest' (rest pose x yaw), 'roll' (+ rotation about the view axis),
+                                # 'aligned' (long axis along one of ARRANGE_AXES)
 
     @property
     def width(self):
@@ -1870,7 +1893,13 @@ def masonry_depth(cfg, target):
 
 def choose_strategy(cfg, target, pool_ids):
     """'greedy' or 'masonry' for cfg.strategy ('auto' decides: masonry when every pool object is a scan, or the
-    pool's median largest extent at the geometric mid scale is <= 0.25 m and the target is >= 4x that)."""
+    pool's median largest extent at the geometric mid scale is <= 0.25 m and the target is >= 4x that).
+    Gravity off (or --strategy arrange): 'arrange', for every pool and target; it needs a target shape."""
+    if getattr(cfg, 'gravity', 'on') == 'off' or cfg.strategy == 'arrange':
+        if cfg.objective != 'target' or target is None:
+            raise ValueError('gravity off needs a target shape: "as tall as possible" (--objective height) '
+                             'only makes sense with gravity')
+        return 'arrange'
     if cfg.objective != 'target' or target is None:
         return 'greedy'
     if getattr(target, 'volume', None) is not None:
@@ -3059,6 +3088,1109 @@ class MasonryPlanner:
 
 
 # ------------------------------------------------------------------------------------------------
+# gravity off: arranged builds (--gravity off, strategy 'arrange')
+#
+# Gravity is an option (owner's decision, 2026-12-03). Gravity on (the default) is everything above. Gravity off
+# arranges copies of the pool's items in space so that they match the shape, and nothing has to stand:
+#   * Objects keep exactly the pose they are given: no drop, no settle, no support, no tilt test. They may float,
+#     overhang and bridge. Hard constraints: objects do not overlap (they are kept arrange_clearance = 1 mm
+#     apart; the final check allows arrange_pen_tol = 2 mm of penetration in MuJoCo contacts) and nothing goes
+#     below the floor.
+#   * Orientations (compute_views_arrange, cached in builds/_cache/views_arrange/): every stable rest pose x
+#     yaws. Volume targets: 8 yaws (45 deg apart, from the min-area footprint rectangle), plus the item's long
+#     principal axis along each of the 25 ARRANGE_AXES (8 azimuths x elevations 0 / 30 / 60 deg, and vertical)
+#     x 4 spins about that axis (0 / 45 / 90 / 135 deg). Outline targets: 4 yaws x 12 rotations about the
+#     viewing axis y (15 deg apart), so a box can lie along a slanted leg. Poses with the same three
+#     projections (symmetry) are kept once.
+#   * Candidates, per step: arrange_anchors points in the uncovered target (half uniform, half weighted by the
+#     squared distance to its edge, i.e. the middle of large empty regions), each with the principal axis of
+#     the uncovered target within 0.6 x the median item size around it. An elongated orientation (long / middle
+#     extent >= 1.5) is only tried where that region is not elongated, or is elongated within 30 deg of the
+#     item's long axis; items with long / middle >= 2 are also tried shifted by +-0.3 x their length along it.
+#     The item's bounding-box centre goes on the anchor (+- half a voxel of jitter), lifted to clear the floor.
+#     Outline targets: y = 0 for half the anchors, +-D/3 (D = the masonry slab depth) for the rest.
+#   * Pre-score (workers), like masonry without the support terms. Volume targets: per underside column of the
+#     posed item against the voxel grid, (w_fill3d x target voxels filled - w_out3d x voxels outside the target
+#     - w_keep3d x keep-out voxels) / target voxels. Outline targets: the x-z silhouette gain (+inside,
+#     -outside, --keep-out, hard keep-out cap). A proposal whose columns overlap occupied voxels by more than
+#     arrange_coll_tol of its volume is dropped. Pool rules as masonry: copy cap, w_repeat, size limit, scale
+#     range, colour preference. arrange_views (orientation, scale) pairs per step, a random subset.
+#   * A batch of <= arrange_batch proposals is picked greedily by rank, each re-scored against the batch so far.
+#     Exact check in MuJoCo (a scene of the batch and its placed neighbours, zero gravity): each new item in
+#     turn is pushed (translation only) away from everything accepted so far and the floor until every pair of
+#     collision pieces is >= arrange_clearance apart (mj_geomDistance); it is dropped if that takes more than
+#     arrange_max_push. Survivors are added one at a time while J rises (J as for gravity on: geo_score, or
+#     geo_score3 for volumes).
+#   * A run stops after `patience` steps without an addition. Fresh runs (masonry_restarts) follow until
+#     (1 - arrange_improve) of the time budget; the rest is an improvement pass on the best run: objects whose
+#     removal raises J are removed (best first, one at a time), then the run continues from there (refill).
+# Verification (verify_arranged): MuJoCo contacts of the scene built with zero gravity (max penetration <=
+# arrange_pen_tol), lowest point >= -arrange_pen_tol, and 1 s of zero-gravity simulation in which no object
+# moves more than 1 mm. Objects that fail are removed (the later one of an overlapping pair) and the rest is
+# checked again.
+
+ARRANGE_VIEW_VERSION = 1
+ARRANGE_VIEW_CACHE = BUILDS / '_cache' / 'views_arrange'
+_AS = None                  # arranged builds: static arrays of the pre-score workers (set before the pool forks)
+
+
+def _arrange_axes():
+    """25 axis directions (up to sign): 8 azimuths 22.5 deg apart x elevations 0 / 30 / 60 deg, and vertical."""
+    out = [np.array([0.0, 0.0, 1.0])]
+    for el in (0.0, 30.0, 60.0):
+        for az in np.arange(0.0, 180.0, 22.5):
+            a, e = math.radians(az), math.radians(el)
+            out.append(np.array([math.cos(e) * math.cos(a), math.cos(e) * math.sin(a), math.sin(e)]))
+    return np.array(out)
+
+
+ARRANGE_AXES = _arrange_axes()
+
+
+def _rot_y(t):
+    c, s = math.cos(t), math.sin(t)
+    return np.array([[c, 0.0, s], [0.0, 1.0, 0.0], [-s, 0.0, c]])
+
+
+def _rot_z(t):
+    c, s = math.cos(t), math.sin(t)
+    return np.array([[c, -s, 0.0], [s, c, 0.0], [0.0, 0.0, 1.0]])
+
+
+def _frame_along(u, psi):
+    """Rotation whose columns are (u, w, u x w): w horizontal and perpendicular to u (x if u is vertical), then
+    turned by psi about u."""
+    u = np.asarray(u, float) / np.linalg.norm(u)
+    w = np.cross([0.0, 0.0, 1.0], u)
+    w = np.array([1.0, 0.0, 0.0]) if np.linalg.norm(w) < 1e-6 else w / np.linalg.norm(w)
+    w2 = math.cos(psi) * w + math.sin(psi) * np.cross(u, w)
+    return np.stack([u, w2, np.cross(u, w2)], 1)
+
+
+def _merge_intervals(ci, zlo, zhi):
+    """Union of [zlo, zhi] intervals per column index ci -> (ci, zlo, zhi) of the merged intervals."""
+    if len(ci) == 0:
+        return ci, zlo, zhi
+    o = np.lexsort((zlo, ci))
+    ci, zlo, zhi = ci[o], zlo[o], zhi[o]
+    off = ci.astype(float) * 1e3                       # columns apart by far more than any z range
+    run = np.maximum.accumulate(zhi + off)
+    start = np.ones(len(ci), bool)
+    start[1:] = (ci[1:] != ci[:-1]) | (zlo[1:] + off[1:] > run[:-1] + 1e-7)
+    seg = np.cumsum(start) - 1
+    hi = np.full(int(seg[-1]) + 1, -np.inf)
+    np.maximum.at(hi, seg, zhi)
+    return ci[start], zlo[start], hi
+
+
+def compute_views_arrange(asset_id, volume, n_sil=24, max_poses=8):
+    """Orientations of one asset for arranged builds (see the section comment). Each View has `col` (posed
+    columns (x, y, z_bottom, z_top), the union of the convex pieces per column, column spacing min(extent / 14,
+    1.5 cm) but at least extent / 40), `sil` (x-z silhouette samples), axis3 / elong / length and kind."""
+    a = sim.get_asset(asset_id)
+    planes = asset_planes(asset_id)
+    if not planes:
+        return []
+    V0 = np.concatenate([V for _, _, V in planes])
+    c0 = V0.mean(0)
+    _, E = np.linalg.eigh(np.cov((V0 - c0).T) + 1e-12 * np.eye(3))
+    E = E[:, ::-1].copy()
+    if np.linalg.det(E) < 0:
+        E[:, 2] *= -1
+    ext = np.ptp((V0 - c0) @ E, axis=0)
+    try:
+        rps = G.stable_poses(a, max_poses=max_poses)
+    except Exception:
+        rps = []
+    bases = [(pi, G.quat_to_mat(r.quat), r) for pi, r in enumerate(rps)] or [(0, np.eye(3), None)]
+    rots = []                                            # (R, kind, pose_idx, angle (deg), rest pose)
+    for pi, R0, r in bases:
+        yaw0 = _min_rect_yaw((V0 @ R0.T)[:, :2])
+        if volume:
+            for k in range(8):
+                rots.append((_rot_z(yaw0 + k * math.pi / 4) @ R0, 'rest', pi, 45.0 * k, r))
+        else:
+            for k in range(4):
+                Rk = _rot_z(yaw0 + k * math.pi / 2) @ R0
+                for t in range(12):
+                    rots.append((_rot_y(math.radians(15.0 * t)) @ Rk, 'rest' if t == 0 else 'roll', pi, 15.0 * t, r))
+    if volume:
+        for ai, u in enumerate(ARRANGE_AXES):
+            for psi in (0.0, 45.0, 90.0, 135.0):
+                rots.append((_frame_along(u, math.radians(psi)) @ E.T, 'aligned', -1 - ai, psi, None))
+    rad = float(np.linalg.norm(V0, axis=1).max()) + 0.01
+    spx = max(rad / 40, 0.002)
+    sshape = (int(2 * rad / spx) + 1,) * 2
+
+    def projections(Vs):
+        return [raster_polys([G.hull2d(V[:, list(ax)]) for V in Vs], np.array([-rad, -rad]), spx, sshape)
+                for ax in ((0, 2), (1, 2), (0, 1))]
+
+    def same(lo, hi, pr, k, tol):
+        if np.abs(lo - k[0]).max() >= tol or np.abs(hi - k[1]).max() >= tol:
+            return False
+        return all((a_ & b_).sum() >= 0.92 * max((a_ | b_).sum(), 1) for a_, b_ in zip(pr, k[2]))
+    out, kept = [], []
+    for idx, (R, kind, pi, ang, r) in enumerate(rots):
+        q = G.mat_to_quat(R)
+        R = G.quat_to_mat(q)
+        Vs = [V @ R.T for _, _, V in planes]
+        allV = np.concatenate(Vs)
+        lo, hi = allV.min(0), allV.max(0)
+        tol = 0.004 + 0.03 * float((hi - lo).max())
+        pr = projections(Vs)
+        if any(same(lo, hi, pr, k, tol) for k in kept):
+            continue
+        kept.append((lo, hi, pr))
+        ext2 = max(hi[0] - lo[0], hi[2] - lo[2], 1e-4)
+        px = ext2 / n_sil
+        org = np.array([lo[0], lo[2]]) - px
+        shape = (int(math.ceil((hi[2] - lo[2]) / px)) + 3, int(math.ceil((hi[0] - lo[0]) / px)) + 3)
+        m = raster_polys([G.hull2d(V[:, [0, 2]]) for V in Vs], org, px, shape)
+        iz, ix = np.nonzero(m)
+        sil = (org + (np.c_[ix, iz] + 0.5) * px).astype(np.float32)
+        cm = max(hi[0] - lo[0], hi[1] - lo[1], 1e-4)
+        c = max(min(cm / 14, 0.015), cm / 40)
+        xs = np.arange(lo[0] + c / 2, hi[0], c)
+        ys = np.arange(lo[1] + c / 2, hi[1], c)
+        X, Y = [g_.ravel() for g_ in np.meshgrid(xs, ys, indexing='ij')]
+        ci, zl, zh = [], [], []
+        for A, b, _ in planes:
+            zlo, zhi, ok = zrange(A @ R.T, b, X, Y)
+            if ok.any():
+                ci.append(np.flatnonzero(ok))
+                zl.append(zlo[ok])
+                zh.append(zhi[ok])
+        if not ci:
+            continue
+        ci, zl, zh = _merge_intervals(np.concatenate(ci), np.concatenate(zl), np.concatenate(zh))
+        col = np.c_[X[ci], Y[ci], zl, zh].astype(np.float32)
+        if volume:
+            axis3 = R @ E[:, 0]
+            elong, length = float(ext[0] / max(ext[1], 1e-3)), float(ext[0])
+        else:                                            # the long axis of the x-z silhouette
+            P2 = sil.astype(float) - sil.mean(0)
+            w2, E2 = np.linalg.eigh(np.cov(P2.T) + 1e-12 * np.eye(2)) if len(P2) > 2 else (np.ones(2), np.eye(2))
+            u2 = E2[:, -1]
+            axis3 = np.array([u2[0], 0.0, u2[1]])
+            elong = float(math.sqrt(max(w2[-1], 1e-12) / max(w2[0], 1e-12)))
+            length = float(np.ptp(P2 @ u2) + px) if len(P2) else 0.0
+        out.append(View(asset_id=str(asset_id), category=str(a.category), pose_idx=int(pi), yaw_idx=idx,
+                        yaw=float(ang), quat=q, prob=float(r.prob) if r is not None else 0.0,
+                        upright=bool(r.is_upright) if r is not None else False, lo=lo, hi=hi, sil=sil,
+                        sil_a=float(px * px), bot=np.zeros((0, 3), np.float32), com=R @ np.asarray(a.com, float),
+                        top_flat=0.0, margin=float(r.min_margin_deg) if r is not None else 0.0,
+                        axis=np.array([[lo[0], 0.0], [hi[0], 0.0]]), shape_class='', mass=float(a.mass), col=col,
+                        col_a=float(c * c), top_q=1.0, axis3=axis3, elong=elong, length=length, kind=kind))
+    return out
+
+
+def _arrange_view_path(asset_id, volume):
+    return ARRANGE_VIEW_CACHE / f'{asset_id}@{"3d" if volume else "2d"}.pkl'
+
+
+def views_arrange_cached(asset_id, volume):
+    path = _arrange_view_path(asset_id, volume)
+    key = (ARRANGE_VIEW_VERSION, _asset_mtime(asset_id), bool(volume))
+    if path.exists():
+        try:
+            with open(path, 'rb') as f:
+                d = pickle.load(f)
+            if d.get('key') == key:
+                return d['views']
+        except Exception:
+            pass
+    views = compute_views_arrange(asset_id, volume)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_suffix(f'.{os.getpid()}.tmp')
+    with open(tmp, 'wb') as f:
+        pickle.dump(dict(key=key, views=views), f, protocol=pickle.HIGHEST_PROTOCOL)
+    tmp.rename(path)
+    return views
+
+
+def _arrange_views_task(args):
+    asset_id, volume = args
+    try:
+        return asset_id, views_arrange_cached(asset_id, volume), ''
+    except Exception as e:
+        return asset_id, [], f'{type(e).__name__}: {e}'
+
+
+class OccGrid:
+    """A world-aligned voxel grid (index [ix, iy, iz], z up, floor at z = 0) for the overlap tests of outline
+    targets; voxels_of as VoxelGrid (voxel centres inside a convex piece)."""
+
+    def __init__(self, origin, v, shape):
+        self.origin, self.v, self.shape = np.asarray(origin, float), float(v), tuple(int(s) for s in shape)
+
+    voxels_of = VoxelGrid.voxels_of
+
+
+def _sil_gain(vw, s, C, A, val, kmap=None, keep_budget=None):
+    """x-z silhouette gain of the view at scale s placed at canonical origins C (k, 3) on the padded value map
+    (as _eval_view_masonry), -inf above the keep-out budget."""
+    sx = C[:, 0, None] + s * vw.sil[None, :, 0]
+    sz = C[:, 2, None] + s * vw.sil[None, :, 1]
+    ix = np.clip(np.floor((sx - A['gorigin'][0]) / A['gpx']).astype(np.int64) + 1, 0, val.shape[1] - 1)
+    iz = np.clip(np.floor((sz - A['gorigin'][1]) / A['gpx']).astype(np.int64) + 1, 0, val.shape[0] - 1)
+    g = val[iz, ix].sum(1) * (vw.sil_a * s * s / max(A['area_T'] * A['gpx'] ** 2, 1e-12))
+    if kmap is not None and keep_budget is not None:
+        kp = kmap[iz, ix].sum(1) * vw.sil_a * s * s / (A['gpx'] ** 2)
+        g = np.where(kp > keep_budget, -np.inf, g)
+    return g
+
+
+def _value_map(A, S):
+    """Padded x-z value map of masonry (+w_in uncovered target, -w_out outside, -w_keep keep-out, -w_keep below
+    the floor) and the keep-out map, for the silhouette S."""
+    T, K = A['T'], A['K']
+    val = np.where(T & ~S, A['w_in'], 0.0) - np.where(~T & ~S & ~K, A['w_out'], 0.0) - np.where(K & ~S, A['w_keep'], 0.0)
+    val = np.pad(val, 1, constant_values=-A['w_out'])
+    val[0, :] = -A['w_keep']
+    kmap = np.pad((K & ~S).astype(np.float32), 1) if A['nK'] > 0 else None
+    return val, kmap
+
+
+def _arrange_eval(vw, s, C, A, CO, CU=None, val=None, kmap=None, keep_budget=None):
+    """Pre-score of view vw at scale s with canonical origins C (k, 3) -> (pre, filled share, overlap share)."""
+    o, v = A['origin'], A['v']
+    nx, ny, nz = A['shape']
+    c = vw.col
+    cx = C[:, 0, None] + s * c[None, :, 0]
+    cy = C[:, 1, None] + s * c[None, :, 1]
+    zlo = C[:, 2, None] + s * c[None, :, 2]
+    zhi = C[:, 2, None] + s * c[None, :, 3]
+    jx = np.floor((cx - o[0]) / v).astype(np.int64)
+    jy = np.floor((cy - o[1]) / v).astype(np.int64)
+    inb = (jx >= 0) & (jx < nx) & (jy >= 0) & (jy < ny)
+    jx, jy = np.clip(jx, 0, nx - 1), np.clip(jy, 0, ny - 1)
+    rlo = np.clip(np.floor((zlo - o[2]) / v + 0.5).astype(np.int64), 0, nz)
+    rhi = np.clip(np.floor((zhi - o[2]) / v + 0.5).astype(np.int64), 0, nz)
+    w = s * s * vw.col_a / (v * v)
+    tot = np.maximum(zhi - zlo, 0).sum(1) / v * w
+    hit = np.where(inb, CO[rhi, jx, jy] - CO[rlo, jx, jy], 0).sum(1) * w
+    coll = hit / np.maximum(tot, 1e-9)
+    if A['vol']:
+        nV = max(A['nV'], 1)
+        fill = np.where(inb, CU[rhi, jx, jy] - CU[rlo, jx, jy], 0).sum(1) * w
+        tgt = np.where(inb, A['CV'][rhi, jx, jy] - A['CV'][rlo, jx, jy], 0).sum(1) * w
+        W = A['w']
+        pre = (W['fill3d'] * fill - W['out3d'] * np.maximum(tot - tgt, 0)) / nV
+        if A['CK'] is not None:
+            CK = A['CK']
+            pre = pre - W['keep3d'] * np.where(inb, CK[rhi, jx, jy] - CK[rlo, jx, jy], 0).sum(1) * w / nV
+        f = fill / nV
+    else:
+        pre = _sil_gain(vw, s, C, A, val, kmap, keep_budget)
+        f = pre
+    return np.where(coll > A['coll_tol'], -np.inf, pre), f, coll
+
+
+def _arrange_prescore_task(task):
+    """Pre-score the (view index into _MV, scale) pairs of task['pairs'] at the step's anchors; returns the best
+    task['top'] proposals as arrays."""
+    A = _AS
+    nx, ny, nz = A['shape']
+    occ = np.unpackbits(task['occ'], count=nx * ny * nz).reshape(A['shape']).astype(bool)
+    CO = VoxelGrid._cum(occ)
+    CU = val = kmap = None
+    if A['vol']:
+        CU = VoxelGrid._cum(A['V'] & ~occ)
+    else:
+        S = np.unpackbits(task['S'], count=A['T'].size).reshape(A['T'].shape).astype(bool)
+        val, kmap = _value_map(A, S)
+    P0, axes, aniso = task['P'], task['axes'], task['aniso']
+    Lo, Hi, mode = task['Lo'], task['Hi'], task['mode']
+    gap = A['clearance'] + 0.0005
+    cos30 = math.cos(math.radians(30.0))
+    cols = {k: [] for k in ('vi', 's', 'X', 'Y', 'Z', 'pre', 'f')}
+    n = 0
+    for vi, s in task['pairs']:
+        vw = _MV[vi]
+        if len(vw.col) == 0:
+            continue
+        comp = np.ones(len(P0), bool)
+        if vw.elong >= 1.5 and vw.axis3 is not None:
+            comp = (aniso < 1.5) | (np.abs(axes @ vw.axis3) >= cos30)
+        if not comp.any():
+            continue
+        md = mode[comp]
+        C = np.where(md == 1, Lo[comp] + gap - s * vw.lo, np.where(md == 2, Hi[comp] - gap - s * vw.hi,
+                                                                   P0[comp] - s * 0.5 * (vw.lo + vw.hi)))
+        if vw.elong >= 2.0:
+            d = 0.3 * s * vw.length * vw.axis3
+            C = np.concatenate([C, C + d, C - d])
+        C[:, 2] = np.maximum(C[:, 2], A['clearance'] - s * vw.lo[2])
+        n += len(C)
+        pre, f, _ = _arrange_eval(vw, s, C, A, CO, CU, val, kmap, task.get('keep_budget'))
+        keep = pre > task['min_pre']
+        if not keep.any():
+            continue
+        k = int(keep.sum())
+        cols['vi'].append(np.full(k, vi))
+        cols['s'].append(np.full(k, s))
+        cols['X'].append(C[keep, 0])
+        cols['Y'].append(C[keep, 1])
+        cols['Z'].append(C[keep, 2])
+        cols['pre'].append(pre[keep])
+        cols['f'].append(f[keep])
+    out = {k: (np.concatenate(v) if v else np.zeros(0)) for k, v in cols.items()}
+    if len(out['pre']) > task['top']:
+        idx = np.argpartition(-out['pre'], task['top'])[:task['top']]
+        out = {k: v[idx] for k, v in out.items()}
+    out['n'] = n
+    return out
+
+
+@dataclass
+class AProp:
+    """An arranged proposal: view vi at scale s with its canonical origin at (X, Y, Z)."""
+    vi: int
+    s: float
+    X: float
+    Y: float
+    Z: float
+    pre: float
+    f: float
+    rank: float = 0.0
+
+    @property
+    def view(self):
+        return _MV[self.vi]
+
+    @property
+    def key(self):
+        return (self.vi, round(self.s, 3), int(round(self.X / 0.015)), int(round(self.Y / 0.015)),
+                int(round(self.Z / 0.015)))
+
+    def pose(self):
+        return np.r_[self.X, self.Y, self.Z, self.view.quat]
+
+
+def _geom_world_aabbs(m, d):
+    """(ngeom, 2, 3) world AABBs of the geoms, from their local AABBs and the current geom frames."""
+    ab = np.asarray(m.geom_aabb).reshape(-1, 6)
+    R = np.asarray(d.geom_xmat).reshape(-1, 3, 3)
+    c = np.asarray(d.geom_xpos) + np.einsum('gij,gj->gi', R, ab[:, :3])
+    h = np.einsum('gij,gj->gi', np.abs(R), ab[:, 3:])
+    return np.stack([c - h, c + h], 1)
+
+
+def separate_objects(scene, fixed, movable, clearance, max_push, rounds=12):
+    """Push each object of `movable` (scene indices, in order) away from the objects in `fixed`, the movable ones
+    accepted before it and the floor, until every pair of collision pieces is >= clearance apart
+    (mujoco.mj_geomDistance) and its lowest hull point is >= clearance above the floor. Translation only, one
+    push per round along the worst pair's separating direction; dropped after `rounds` pushes or a total move
+    > max_push. Returns (accepted indices, poses (n, 7), total move per accepted object)."""
+    import mujoco
+    m, d = scene.model, scene.data
+    poses = scene.poses()
+    geoms = [np.flatnonzero(scene._geom_obj == i) for i in range(scene.n)]
+    hullV = [np.concatenate([V for _, _, V in asset_planes(p.asset_id)]) * p.scale_mult for p in scene.placements]
+    ft = np.zeros(6)
+    others = [int(i) for i in fixed]
+    accepted, moves = [], []
+
+    def put(i, pose):
+        a = scene._qadr[i]
+        if a >= 0:
+            d.qpos[a:a + 3] = pose[:3]
+            d.qpos[a + 3:a + 7] = pose[3:]
+        else:
+            m.body_pos[scene._body[i]] = pose[:3]
+        mujoco.mj_kinematics(m, d)
+    mujoco.mj_kinematics(m, d)
+    for i in movable:
+        i = int(i)
+        start = poses[i, :3].copy()
+        R = G.quat_to_mat(poses[i, 3:])
+        Vi = hullV[i] @ R.T
+        ok = False
+        for _ in range(rounds):
+            push = np.zeros(3)
+            zmin = poses[i, 2] + float(Vi[:, 2].min())
+            if zmin < clearance:
+                push[2] = clearance - zmin + 1e-4
+            AB = _geom_world_aabbs(m, d)
+            gi = geoms[i]
+            lo_i, hi_i = AB[gi, 0].min(0) - clearance, AB[gi, 1].max(0) + clearance
+            worst = None
+            for o in others:
+                go = geoms[o]
+                if (AB[go, 0].min(0) > hi_i).any() or (AB[go, 1].max(0) < lo_i).any():
+                    continue
+                for g in gi:
+                    lo, hi = AB[g, 0] - clearance, AB[g, 1] + clearance
+                    near = go[((AB[go, 0] <= hi) & (AB[go, 1] >= lo)).all(1)]
+                    for g2 in near:
+                        dist = mujoco.mj_geomDistance(m, d, int(g2), int(g), clearance + 0.02, ft)
+                        if dist < clearance and (worst is None or dist < worst[0]):
+                            worst = (float(dist), ft.copy(), o)
+            if worst is None and not push.any():
+                ok = True
+                break
+            if worst is not None:
+                dist, f, o = worst
+                vec = f[3:] - f[:3]                      # from the other piece to this one (dist >= 0)
+                nv = float(np.linalg.norm(vec))
+                if nv < 1e-9:
+                    vec = poses[i, :3] - poses[o, :3]
+                    nv = float(np.linalg.norm(vec)) or 1.0
+                    dirn = vec / nv
+                else:
+                    dirn = vec / nv * (1.0 if dist >= 0 else -1.0)
+                push = push + dirn * (clearance - dist + 2e-4)
+            poses[i, :3] += push
+            if np.linalg.norm(poses[i, :3] - start) > max_push:
+                break
+            put(i, poses[i])
+        if ok:
+            accepted.append(i)
+            others.append(i)
+            moves.append(float(np.linalg.norm(poses[i, :3] - start)))
+    return accepted, poses, moves
+
+
+class ArrangeState:
+    """A partial arranged build: objects, per-object footprints (`parts`: occupied voxels of the overlap grid I,
+    front-silhouette pixels S, for volume targets the pixels of the 9 view silhouettes V, world box, top) and
+    per-voxel / per-pixel counts, so that objects can be added and removed exactly."""
+
+    def __init__(self, ap):
+        self.objs, self.info, self.parts = [], [], []
+        self.cnt = np.zeros(ap.og.shape, np.int16)
+        self.cntS = np.zeros(ap.grid.shape, np.int16)
+        self.cntV = [np.zeros(t.shape, np.int16) for t in ap.vg.tviews] if ap.vg is not None else None
+        self.J, self.geo, self.metrics, self.H, self.min_tilt = 0.0, 0.0, {}, 0.0, None
+        self.cap_add = 0                    # copy-cap relaxation reached by the run that made this state
+
+    def copy(self):
+        st = ArrangeState.__new__(ArrangeState)
+        st.objs, st.info, st.parts = list(self.objs), list(self.info), list(self.parts)
+        st.cnt, st.cntS = self.cnt.copy(), self.cntS.copy()
+        st.cntV = [c.copy() for c in self.cntV] if self.cntV is not None else None
+        st.J, st.geo, st.metrics, st.H, st.min_tilt = self.J, self.geo, dict(self.metrics), self.H, self.min_tilt
+        st.cap_add = self.cap_add
+        return st
+
+
+class ArrangePlanner(MasonryPlanner):
+    """Search loop of gravity-off builds (strategy 'arrange'; see the section comment). Shares the pool rules
+    (copy cap, size limit, colour), the worker pool and the scoring with MasonryPlanner."""
+
+    def __init__(self, cfg: Config, target: Target, pool_ids, name='build', log=print):
+        global _VOL
+        self.cfg, self.target, self.name, self.log = cfg, target, name, log
+        self.rng = np.random.default_rng(cfg.seed)
+        self.grid = Grid(target)
+        self.D = masonry_depth(cfg, target)
+        self.vg = VoxelGrid(target) if getattr(target, 'volume', None) is not None else None
+        _VOL = None
+        self.pool_ids = list(pool_ids)
+        self.color = {}
+        if cfg.prefer_color:
+            self.color = {a: color_fraction(a, cfg.prefer_color) for a in self.pool_ids}
+        self.views = {}
+        self.usable, self.max_size = list(self.pool_ids), 0.0
+        self.filler, self.cap_add, self.last_props = False, 0, 0
+        self.banned = set()
+        self.stats = dict(steps=[], n_prescored=0, n_physics=0, n_settle_ok=0, n_tilt=0, n_tilt_ok=0, n_batches=0,
+                          n_objects_tried=0, n_objects_kept=0, n_pushed=0, n_dropped_overlap=0, n_no_gain=0)
+        self._pool = None
+        b = target.bbox()
+        self.HT = max(b[3], 1e-3)
+        self.xr = (b[0], b[1])
+        self.med = max(pool_median_size(self.pool_ids, cfg), 1e-3)
+        if self.vg is not None:
+            self.og = self.vg
+        else:
+            g = self.grid
+            x0, z1 = g.origin[0], g.origin[1] + g.shape[0] * g.px
+            x1 = x0 + g.shape[1] * g.px
+            yh = 0.5 * self.D + 1.5 * self.med
+            v = g.px
+            while (x1 - x0) * 2 * yh * z1 / v ** 3 > 6e6:
+                v *= 1.25
+            self.og = OccGrid([x0, -yh, 0.0], v, (math.ceil((x1 - x0) / v), math.ceil(2 * yh / v), math.ceil(z1 / v)))
+        log(f'[arrange] gravity off: {"volume" if self.vg is not None else "outline"} target, overlap grid '
+            f'{self.og.shape} at {self.og.v * 100:.2f} cm' + ('' if self.vg is not None else f', slab depth {self.D:.2f} m')
+            + f', median item {self.med:.3f} m')
+
+    # -- views ---------------------------------------------------------------------------------------
+    def load_views(self):
+        global _MV
+        t0 = time.time()
+        vol = self.vg is not None
+        args = [(a, vol) for a in self.pool_ids]
+        missing = [x for x in args if not _arrange_view_path(*x).exists()]
+        if len(missing) > 1 and self.cfg.workers > 1:
+            p = _make_pool(min(self.cfg.workers, len(missing)))
+            try:
+                p.map(_arrange_views_task, missing, chunksize=1)
+            except BaseException:
+                _stop_pool(p, hard=True)
+                raise
+            _stop_pool(p)
+        res = [_arrange_views_task(x) for x in args]
+        _MV = []
+        errs = 0
+        for aid, vs, err in res:
+            if vs:
+                self.views[aid] = list(range(len(_MV), len(_MV) + len(vs)))
+                _MV.extend(vs)
+            if err:
+                errs += 1
+                self.log(f'[arrange] views {aid}: {err}')
+        self.pool_ids = [a for a in self.pool_ids if a in self.views]
+        kinds = {}
+        for v in _MV:
+            kinds[v.kind] = kinds.get(v.kind, 0) + 1
+        self.log(f'[arrange] views: {len(self.views)} assets, {len(_MV)} orientations '
+                 f'({", ".join(f"{k} {n}" for k, n in sorted(kinds.items()))}; {errs} errors) in {time.time() - t0:.1f}s')
+        if not self.pool_ids:
+            self.log('[arrange] no pool asset could be loaded: nothing can be placed')
+        self.size_limit()
+        self.set_static()
+
+    def set_static(self):
+        """Arrays the pre-score workers read (module global _AS; the pool forks after this)."""
+        global _AS
+        cfg, og = self.cfg, self.og
+        A = dict(vol=self.vg is not None, origin=og.origin, v=og.v, shape=og.shape, clearance=cfg.arrange_clearance,
+                 coll_tol=cfg.arrange_coll_tol, w=dict(fill3d=cfg.w_fill3d, out3d=cfg.w_out3d, keep3d=cfg.w_keep3d))
+        if self.vg is not None:
+            A.update(V=self.vg.V, CV=self.vg.C3, CK=self.vg.K3, nV=self.vg.nV)
+        else:
+            g = self.grid
+            A.update(T=g.T, K=g.K, gorigin=g.origin, gpx=g.px, area_T=g.area_T, nK=float(g.K.sum()),
+                     w_in=cfg.w_in, w_out=cfg.w_out, w_keep=cfg.w_keep)
+        _AS = A
+
+    # -- state ---------------------------------------------------------------------------------------
+    def part_of(self, obj):
+        a, p, s = obj
+        V = np.concatenate([V for _, _, V in world_planes(a, p, s)])
+        I = self.og.voxels_of([obj])
+        flat = np.unique(np.ravel_multi_index(I.T, self.og.shape)) if len(I) else np.zeros(0, np.int64)
+        part = dict(I=flat, S=np.flatnonzero(self.grid.silhouette([obj])), box=(V.min(0), V.max(0)),
+                    top=float(V[:, 2].max()), V=None)
+        if self.vg is not None:
+            part['V'] = [np.flatnonzero(im) for im in self.vg.views_of(I)]
+        return part
+
+    def _counts(self, st, part, sign):
+        st.cnt.flat[part['I']] += sign
+        st.cntS.flat[part['S']] += sign
+        if part['V'] is not None:
+            for c, ix in zip(st.cntV, part['V']):
+                c.flat[ix] += sign
+
+    def score(self, st):
+        """(J, metrics) of the counts of st."""
+        m = self.grid.metrics(st.cntS > 0)
+        if self.vg is not None:
+            m3, _ = self.vg.metrics(st.cnt > 0, [c > 0 for c in st.cntV])
+            m.update(m3)
+            return geo_score3(m3, self.cfg), m
+        return geo_score(m, self.cfg), m
+
+    def rescore(self, st):
+        st.J, st.metrics = self.score(st)
+        st.geo = st.J
+        st.H = max((pt['top'] for pt in st.parts), default=0.0)
+
+    def add(self, st, obj, info):
+        part = self.part_of(obj)
+        self._counts(st, part, 1)
+        st.objs.append(obj)
+        st.info.append(info)
+        st.parts.append(part)
+        self.rescore(st)
+
+    def remove(self, st, k):
+        self._counts(st, st.parts[k], -1)
+        for L in (st.objs, st.info, st.parts):
+            del L[k]
+        self.rescore(st)
+
+    def J_without(self, st, k):
+        self._counts(st, st.parts[k], -1)
+        try:
+            return self.score(st)[0]
+        finally:
+            self._counts(st, st.parts[k], 1)
+
+    def make_state(self, objs, info):
+        st = ArrangeState(self)
+        for o, inf in zip(objs, info):
+            part = self.part_of(o)
+            self._counts(st, part, 1)
+            st.objs.append(o)
+            st.info.append(inf)
+            st.parts.append(part)
+        self.rescore(st)
+        return st
+
+    def score_objs(self, objs):
+        st = self.make_state(objs, [{}] * len(objs))
+        return st.metrics, st.J
+
+    # -- one step ------------------------------------------------------------------------------------
+    def anchors(self, st):
+        """(points (k, 3), unit axes (k, 3), anisotropy (k,)) in the uncovered target, or None when all of it is
+        covered. Axis = principal axis of the uncovered target within 0.6 x the median item of the anchor."""
+        from scipy.ndimage import distance_transform_edt
+        from scipy.spatial import cKDTree
+        cfg, n = self.cfg, max(int(self.cfg.arrange_anchors), 2)
+        if self.vg is not None:
+            U, v, o = self.vg.V & (st.cnt == 0), self.vg.v, self.vg.origin
+        else:
+            U, v, o = self.grid.T & (st.cntS == 0), self.grid.px, self.grid.origin
+        idx = np.argwhere(U)
+        if len(idx) == 0:
+            return None
+        lo, hi = idx.min(0), idx.max(0) + 1
+        sub = np.pad(U[tuple(slice(a, b) for a, b in zip(lo, hi))], 1)
+        dt = distance_transform_edt(sub)[tuple(slice(1, -1) for _ in lo)]
+        w = dt[tuple((idx - lo).T)].astype(float) ** 2
+        k1 = min(len(idx), n // 2)
+        pick = np.r_[self.rng.choice(len(idx), k1, replace=False),
+                     self.rng.choice(len(idx), n - k1, replace=True, p=w / w.sum())]
+        a_idx = idx[pick]
+        pts = idx if len(idx) <= 40000 else idx[self.rng.choice(len(idx), 40000, replace=False)]
+        nb = cKDTree(pts).query_ball_point(a_idx, max(3.0, 0.6 * self.med / v))
+        axes, aniso = np.zeros((len(a_idx), 3)), np.ones(len(a_idx))
+        for i, j in enumerate(nb):
+            if len(j) < 4:
+                continue
+            ev, E = np.linalg.eigh(np.cov(pts[j].T.astype(float)) + 1e-9 * np.eye(pts.shape[1]))
+            aniso[i] = math.sqrt(max(ev[-1], 1e-12) / max(ev[-2], 1e-12))
+            e = E[:, -1]
+            axes[i] = e if self.vg is not None else (e[1], 0.0, e[0])      # 2D indices are (iz, ix)
+        jit = self.rng.uniform(-0.5, 0.5, (len(a_idx), 3)) * v
+        # the run of uncovered target through the anchor along each axis (bounded by the target's edge or by
+        # placed objects): snapped proposals put the item's box edge on one end of it
+        runs = np.zeros((len(a_idx), U.ndim, 2))
+        for i, a in enumerate(a_idx):
+            for ax in range(U.ndim):
+                line = U[tuple(a[:ax]) + (slice(None),) + tuple(a[ax + 1:])]
+                pos = int(a[ax])
+                fb = np.flatnonzero(~line[:pos])
+                fa = np.flatnonzero(~line[pos:])
+                runs[i, ax] = (fb[-1] + 1 if len(fb) else 0, pos + fa[0] if len(fa) else len(line))
+        mode = self.rng.choice(3, (len(a_idx), 3), p=[0.2, 0.4, 0.4])
+        mode[self.rng.random(len(a_idx)) < 0.3] = 0              # some anchors stay centred on every axis
+        if self.vg is not None:
+            P = o + (a_idx + 0.5) * v + jit
+            Lo, Hi = o + runs[:, :, 0] * v, o + runs[:, :, 1] * v
+        else:
+            y = self.rng.choice([0.0, -self.D / 3, self.D / 3], len(a_idx), p=[0.5, 0.25, 0.25])
+            P = np.c_[o[0] + (a_idx[:, 1] + 0.5) * v + jit[:, 0], y, o[1] + (a_idx[:, 0] + 0.5) * v + jit[:, 2]]
+            Lo = np.c_[o[0] + runs[:, 1, 0] * v, y, o[1] + runs[:, 0, 0] * v]
+            Hi = np.c_[o[0] + runs[:, 1, 1] * v, y, o[1] + runs[:, 0, 1] * v]
+            mode[:, 1] = 0                                      # y: the layer, not snapped
+        return P, axes, aniso, Lo, Hi, mode
+
+    def view_size(self, vw):
+        if self.vg is None:
+            return max(vw.hi[0] - vw.lo[0], vw.tall)
+        return max(vw.hi[0] - vw.lo[0], vw.hi[1] - vw.lo[1], vw.tall)
+
+    def propose(self, st, tried):
+        cfg = self.cfg
+        an = self.anchors(st)
+        if an is None:
+            return [], 0
+        P, axes, aniso, Lo, Hi, mode = an
+        counts = self.counts(st)
+        cap = self.cap(len(st.objs))
+        aids = [a for a in self.usable if counts.get(a, 0) < cap]
+        if len(aids) > cfg.assets_per_step:
+            aids = list(self.rng.choice(aids, cfg.assets_per_step, replace=False))
+        scales = np.exp(np.linspace(np.log(cfg.scale_min), np.log(cfg.scale_max), cfg.n_scales)) \
+            if cfg.n_scales > 1 and cfg.scale_max > cfg.scale_min else np.array([cfg.scale_min])
+        pairs = [(vi, float(s)) for a in aids for vi in self.views[a] for s in scales
+                 if not self.max_size or s * self.view_size(_MV[vi]) <= self.max_size]
+        if len(pairs) > cfg.arrange_views:
+            pairs = [pairs[i] for i in self.rng.choice(len(pairs), cfg.arrange_views, replace=False)]
+        if not pairs:
+            return [], 0
+        kb = None
+        if self.vg is None and self.grid.K.any():
+            kb = max(0.0, cfg.max_keep * float(self.grid.K.sum()) - float((self.grid.K & (st.cntS > 0)).sum()))
+        occ = np.packbits(st.cnt > 0)
+        Sb = np.packbits(st.cntS > 0) if self.vg is None else None
+        nt = max(1, min(len(pairs), 2 * max(cfg.workers, 1)))
+        order = self.rng.permutation(len(pairs))
+        tasks = [dict(pairs=[pairs[i] for i in ch], P=P, axes=axes, aniso=aniso, Lo=Lo, Hi=Hi, mode=mode, occ=occ,
+                      S=Sb, keep_budget=kb, top=400, min_pre=2e-4) for ch in np.array_split(order, nt) if len(ch)]
+        res = self.map(_arrange_prescore_task, tasks)
+        n = sum(r['n'] for r in res)
+        cols = {k: np.concatenate([r[k] for r in res]) for k in ('vi', 's', 'X', 'Y', 'Z', 'pre', 'f')}
+        if not len(cols['pre']):
+            return [], n
+        rank = cols['pre'].copy()
+        if cfg.w_repeat > 0 and counts:
+            rep = np.array([counts.get(_MV[int(vi)].asset_id, 0) for vi in cols['vi']], float)
+            rank = np.where(rank > 0, rank / (1.0 + cfg.w_repeat * rep), rank)
+        if self.color:
+            col = np.array([self.color.get(_MV[int(vi)].asset_id, 0.0) for vi in cols['vi']], float)
+            rank = rank + cfg.w_color * col * np.maximum(cols['f'], 0.0)
+        props, seen = [], set()
+        for i in np.argsort(-rank):
+            p = AProp(int(cols['vi'][i]), float(cols['s'][i]), float(cols['X'][i]), float(cols['Y'][i]),
+                      float(cols['Z'][i]), float(cols['pre'][i]), float(cols['f'][i]), float(rank[i]))
+            k = p.key
+            if k in tried or k in seen:
+                continue
+            seen.add(k)
+            props.append(p)
+            if len(props) >= 1500:
+                break
+        return props, n
+
+    def col_voxels(self, vw, s, C):
+        """Flat indices of the overlap-grid voxels covered by the posed columns of vw at scale s, origin C (3,)."""
+        og = self.og
+        o, v = og.origin, og.v
+        nx, ny, nz = og.shape
+        c = vw.col
+        jx = np.floor((C[0] + s * c[:, 0] - o[0]) / v).astype(np.int64)
+        jy = np.floor((C[1] + s * c[:, 1] - o[1]) / v).astype(np.int64)
+        rlo = np.clip(np.floor((C[2] + s * c[:, 2] - o[2]) / v + 0.5).astype(np.int64), 0, nz)
+        rhi = np.clip(np.floor((C[2] + s * c[:, 3] - o[2]) / v + 0.5).astype(np.int64), 0, nz)
+        ok = (jx >= 0) & (jx < nx) & (jy >= 0) & (jy < ny) & (rhi > rlo)
+        jx, jy, rlo, L = jx[ok], jy[ok], rlo[ok], (rhi - rlo)[ok]
+        if not len(L):
+            return np.zeros(0, np.int64)
+        rows = np.repeat(rlo, L) + (np.arange(L.sum()) - np.repeat(np.cumsum(L) - L, L))
+        return np.unique(np.ravel_multi_index((np.repeat(jx, L), np.repeat(jy, L), rows), og.shape))
+
+    def select(self, st, props):
+        """A batch of <= arrange_batch proposals, picked in rank order, each re-scored against the batch so far
+        (overlap share of its column voxels, then the volume / silhouette gain left)."""
+        cfg = self.cfg
+        occ = st.cnt > 0
+        if self.vg is not None:
+            U = self.vg.V & ~occ
+            nV = max(self.vg.nV, 1)
+            K = self.vg.K if self.vg.nK else None
+        else:
+            S = st.cntS > 0
+            A = _AS
+            val, kmap = _value_map(A, S)                    # updated when a proposal joins the batch
+        batch = []
+        for p in props[:600]:
+            vw = p.view
+            C = np.r_[p.X, p.Y, p.Z]
+            idx = self.col_voxels(vw, p.s, C)
+            if not len(idx) or occ.flat[idx].mean() > cfg.arrange_coll_tol:
+                continue
+            if self.vg is not None:
+                tgt = int(self.vg.V.flat[idx].sum())
+                pre = (cfg.w_fill3d * int(U.flat[idx].sum()) - cfg.w_out3d * (len(idx) - tgt)) / nV
+                if K is not None:
+                    pre -= cfg.w_keep3d * int(K.flat[idx].sum()) / nV
+            else:
+                kb = None
+                if A['nK'] > 0:
+                    kb = max(0.0, cfg.max_keep * A['nK'] - float((self.grid.K & S).sum()))
+                pre = float(_sil_gain(vw, p.s, C[None], A, val, kmap, kb)[0])
+            if not pre > 2e-4:
+                continue
+            batch.append(p)
+            occ.flat[idx] = True
+            if self.vg is not None:
+                U.flat[idx] = False
+            else:
+                S = S | self.grid.silhouette([(vw.asset_id, p.pose(), p.s)])
+                val, kmap = _value_map(A, S)
+            if len(batch) >= cfg.arrange_batch:
+                break
+        return batch
+
+    def check(self, st, batch):
+        """Exact overlap check of a batch (separate_objects in a zero-gravity scene of the batch and its placed
+        neighbours) -> [(batch index, pose, move)]."""
+        cfg = self.cfg
+        cands = [(p.view.asset_id, p.pose(), p.s) for p in batch]
+        boxes = []
+        for a, pz, s in cands:
+            V = np.concatenate([V for _, _, V in world_planes(a, pz, s)])
+            boxes.append((V.min(0), V.max(0)))
+        mg = cfg.arrange_max_push + cfg.arrange_clearance + 0.01
+        near = [k for k, pt in enumerate(st.parts)
+                if any((pt['box'][0] <= b[1] + mg).all() and (pt['box'][1] >= b[0] - mg).all() for b in boxes)]
+        scene = sim.Scene(_placements([st.objs[k] for k in near] + cands), friction=cfg.friction,
+                          gravity=(0.0, 0.0, 0.0))
+        try:
+            nb = len(near)
+            acc, poses, moves = separate_objects(scene, range(nb), range(nb, nb + len(cands)), cfg.arrange_clearance,
+                                                 cfg.arrange_max_push)
+        finally:
+            scene.close()
+        return [(j - nb, poses[j].copy(), mv) for j, mv in zip(acc, moves)]
+
+    def commit(self, st, batch, acc, run_idx, step):
+        """Add the checked batch members one at a time, keeping each only if J rises."""
+        added = []
+        for j, pose, mv in acc:
+            p = batch[j]
+            vw = p.view
+            J0 = st.J
+            info = dict(asset_id=vw.asset_id, category=vw.category, scale_mult=p.s, pose_idx=vw.pose_idx,
+                        yaw=vw.yaw, view_kind=vw.kind, intended=p.pose().tolist(), push_m=mv, pre_score=p.pre,
+                        run=run_idx, step=step, batch=f'{run_idx}.{step}', key=list(p.key))
+            self.add(st, (vw.asset_id, np.asarray(pose, float), p.s), info)
+            if st.J <= J0 + 1e-6:
+                self.remove(st, len(st.objs) - 1)
+                self.stats['n_no_gain'] += 1
+                continue
+            added.append(p)
+            self.stats['n_pushed'] += int(mv > 1e-4)
+        return added
+
+    # -- search --------------------------------------------------------------------------------------
+    def relax(self, st, log=None):
+        """A stalled run: while the copy cap binds (an asset is at the cap and fewer than max(3, usable / 3)
+        assets are below it, or the last step had few proposals), one more copy per asset. True if relaxed."""
+        cfg = self.cfg
+        if not cfg.masonry_cap_fallback or cfg.masonry_max_share <= 0:
+            return False
+        n, c = len(st.objs), self.counts(st)
+        cap = self.cap(n)
+        free = sum(1 for a in self.usable if c.get(a, 0) < cap)
+        at_cap = any(c.get(a, 0) >= cap for a in self.usable)
+        if at_cap and (free < max(3, math.ceil(len(self.usable) / 3)) or self.last_props < 50):
+            self.cap_add += 1
+            (log or self.log)(f'[arrange] stalled with {free} assets below the copy cap: cap raised to {self.cap(n)}')
+            return True
+        return False
+
+    def _run_once(self, t0, t_end, run_idx, st=None, quiet=False, patience=None, relax=True):
+        """One run (from scratch, or continuing st) until `patience` steps without an addition (after the copy-cap
+        relaxations, if `relax`), the object budget or t_end (s after t0). quiet: no log lines."""
+        cfg = self.cfg
+        log = (lambda s: None) if quiet else self.log
+        patience = cfg.patience if patience is None else patience
+        if st is None:
+            st = ArrangeState(self)
+            self.rescore(st)
+            self.cap_add = 0
+        else:
+            self.cap_add = st.cap_add
+        tried, stall, step = set(), 0, 0
+        while True:
+            if len(st.objs) >= cfg.masonry_max_objects:
+                log('[arrange] object budget reached')
+                break
+            if time.time() - t0 > t_end:
+                break
+            ts = time.time()
+            props, n = self.propose(st, tried)
+            self.stats['n_prescored'] += n
+            self.last_props = len(props)
+            t_prop = time.time() - ts
+            if not props:
+                if relax and self.relax(st, log):
+                    step += 1
+                    continue
+                log(f'[arrange] {run_idx}.{step}: no proposal with a positive score: stop')
+                break
+            batch = self.select(st, props)
+            tc = time.time()
+            acc = self.check(st, batch) if batch else []
+            t_check = time.time() - tc
+            added = self.commit(st, batch, acc, run_idx, step)
+            self.stats['n_batches'] += 1
+            self.stats['n_physics'] += 1
+            self.stats['n_objects_tried'] += len(batch)
+            self.stats['n_objects_kept'] += len(added)
+            self.stats['n_dropped_overlap'] += len(batch) - len(acc)
+            if added:
+                stall = 0
+                if self._gbest is None or st.J > self._gbest[0]:
+                    self._gbest = (st.J, list(st.objs), dict(st.metrics))
+                pr = getattr(self, 'progress', None)
+                if pr is not None:
+                    J, objs, mt = self._gbest
+                    pr.write('searching', objs, mt, None,
+                             f'run {run_idx} step {step}: best {len(objs)} objects, current run {len(st.objs)}')
+            else:
+                stall += 1
+                tried |= {p.key for p in (batch or props[:50])}
+            m = st.metrics
+            rec = dict(run=run_idx, step=step, n_props=len(props), n_batch=len(batch), n_checked=len(acc),
+                       n_added=len(added), J=st.J, n_objs=len(st.objs), t_propose=t_prop, t_check=t_check,
+                       t_total=time.time() - ts)
+            self.stats['steps'].append(rec)
+            log(f'[arrange] {run_idx}.{step:<3d} objs={len(st.objs):3d} (+{len(added)}) J={st.J:.4f} '
+                     f'iou={m.get("iou", 0):.3f} cov={m.get("coverage", 0):.3f} keep={m.get("keep_out_violation", 0):.3f} '
+                     + (f'iou_3d={m["iou_3d"]:.3f} views={m["iou_mean_views"]:.3f} ' if 'iou_3d' in m else '')
+                     + f'| combos={n} props={len(props)} batch={len(batch)} clear={len(acc)} '
+                     f'prop {t_prop:.1f}s check {t_check:.1f}s t={time.time() - t0:.0f}s'
+                     + ('' if added else f' (stall {stall})'))
+            step += 1
+            if stall >= patience:
+                if relax and self.relax(st, log):
+                    stall, tried = 0, set()
+                    continue
+                break
+        st.cap_add = self.cap_add
+        return st
+
+    def prune(self, st):
+        """Remove objects whose removal raises J (best first, one at a time); returns the number removed."""
+        removed = 0
+        while len(st.objs) > 1:
+            gains = np.array([self.J_without(st, k) for k in range(len(st.objs))]) - st.J
+            k = int(np.argmax(gains))
+            if gains[k] <= 1e-6:
+                break
+            self.remove(st, k)
+            removed += 1
+        return removed
+
+    def improve(self, st, t0):
+        """Improvement pass on the best run until the time budget: prune (remove objects whose removal raises J)
+        and refill; then repeatedly clear a region (a random object and every object whose box centre is within
+        1.5 median items of it, at most a quarter of them), refill it, and keep the result if J rose."""
+        cfg = self.cfg
+        J0, n0 = st.J, len(st.objs)
+        st = st.copy()
+        removed = self.prune(st)
+        J1 = st.J
+        st2 = self._run_once(t0, cfg.time_budget, 'improve', st=st.copy())
+        if st2.J > st.J:
+            st = st2
+        tries = kept = 0
+        while len(st.objs) > 2 and time.time() - t0 < cfg.time_budget - 1.0:
+            cen = np.array([0.5 * (pt['box'][0] + pt['box'][1]) for pt in st.parts])
+            k = int(self.rng.integers(len(st.objs)))
+            d = np.linalg.norm(cen - cen[k], axis=1)
+            near = np.argsort(d)[:max(1, len(st.objs) // 4)]
+            near = near[d[near] <= 1.5 * self.med]
+            trial = st.copy()
+            for j in sorted(near.tolist(), reverse=True):
+                self.remove(trial, j)
+            trial = self._run_once(t0, cfg.time_budget, f'improve{tries}', st=trial, quiet=True, patience=2,
+                                   relax=False)
+            self.prune(trial)
+            tries += 1
+            if trial.J > st.J + 1e-6:
+                st = trial
+                kept += 1
+                if self._gbest is None or st.J > self._gbest[0]:
+                    self._gbest = (st.J, list(st.objs), dict(st.metrics))
+                m = st.metrics
+                self.log(f'[arrange] improve {tries}: cleared {len(near)} objects around one, refilled: '
+                         f'J={st.J:.4f} iou={m.get("iou", 0):.3f} '
+                         + (f'iou_3d={m["iou_3d"]:.3f} views={m["iou_mean_views"]:.3f} ' if 'iou_3d' in m else '')
+                         + f'n={len(st.objs)} t={time.time() - t0:.0f}s')
+        self.stats['improve'] = dict(J_before=J0, n_before=n0, pruned=removed, J_after_prune=J1, region_tries=tries,
+                                     region_kept=kept, J_after=st.J, n_after=len(st.objs))
+        self.log(f'[arrange] improvement pass: J {J0:.4f} ({n0} objects) -> pruned {removed} -> {J1:.4f} -> refill '
+                 f'and {tries} region rebuilds ({kept} kept) -> {st.J:.4f} ({len(st.objs)} objects)')
+        return st
+
+    def search(self):
+        cfg = self.cfg
+        t0 = time.time()
+        share = min(max(cfg.arrange_improve, 0.0), 0.9)
+        t_runs = cfg.time_budget * (1.0 - share)
+        best, runs = None, []
+        self._gbest = None
+        while True:
+            st = self._run_once(t0, t_runs, len(runs))
+            m = st.metrics or {}
+            runs.append(dict(J=st.J, n_objects=len(st.objs), iou=m.get('iou', 0.0), iou_3d=m.get('iou_3d'),
+                             t_end=time.time() - t0))
+            self.log(f'[arrange] run {len(runs) - 1}: J={st.J:.4f} iou={m.get("iou", 0):.3f} n={len(st.objs)} '
+                     f't={time.time() - t0:.0f}s')
+            if best is None or st.J > best.J:
+                best = st
+            if len(runs) > cfg.masonry_restarts or time.time() - t0 > t_runs - 1.0 or not self.pool_ids:
+                break
+        if best.objs and share > 0 and time.time() - t0 < cfg.time_budget - 1.0:
+            best = self.improve(best, t0)
+        self.stats['runs'] = runs
+        self.stats['search_s'] = time.time() - t0
+        self.run_states = [best]
+        self.log(f'[arrange] best of {len(runs)} runs (+ improvement): J={best.J:.4f}, {len(best.objs)} objects')
+        return best
+
+
+def verify_arranged(objs, cfg, seconds=1.0, move_tol=0.001):
+    """Check of an arranged (gravity off) structure in MuJoCo, scene built with zero gravity: (1) contacts: no
+    pair of collision pieces (or a piece and the floor) penetrates more than arrange_pen_tol; (2) no hull point
+    below z = -arrange_pen_tol; (3) `seconds` of zero-gravity simulation in which no object's bbox corners move
+    more than move_tol (no contact pushes anything). `bad`: the objects to remove (the later one of an
+    overlapping pair, objects below the floor, objects that moved)."""
+    n = len(objs)
+    scene = sim.Scene(_placements(objs), friction=cfg.friction, gravity=(0.0, 0.0, 0.0))
+    try:
+        c = scene.contacts(include_inactive=True)
+        pen = np.maximum(-np.asarray(c.dist, float), 0.0) if len(c) else np.zeros(0)
+        bad = set()
+        for a, b, d_ in zip(c.a, c.b, pen):
+            if d_ > cfg.arrange_pen_tol:
+                bad.add(int(max(a, b)))
+        zmin = np.array([min(float(V[:, 2].min()) for _, _, V in world_planes(a, p, s)) for a, p, s in objs])
+        bad |= set(np.flatnonzero(zmin < -cfg.arrange_pen_tol).tolist())
+        p0 = scene.poses()
+        scene.step(int(round(seconds / scene.timestep)))
+        p1 = scene.poses()
+        fin = bool(np.isfinite(p1).all())
+        cd = _corner_disp(scene, p0, p1) if fin else np.full(n, np.inf)
+        movers = set(np.flatnonzero(cd > move_tol).tolist())
+        ok = fin and not bad and not movers
+        if not bad:                                  # an overlap moves both objects: blame the overlap only
+            bad = movers
+        reason = '' if ok else ', '.join(x for x in (
+            f'{int((pen > cfg.arrange_pen_tol).sum())} contacts deeper than {cfg.arrange_pen_tol * 1000:.1f} mm'
+            if (pen > cfg.arrange_pen_tol).any() else '',
+            'below the floor' if (zmin < -cfg.arrange_pen_tol).any() else '',
+            f'{int((cd > move_tol).sum())} objects moved > {move_tol * 1000:.0f} mm' if (cd > move_tol).any() else '') if x)
+        return dict(ok=ok, rested=None, quasi=None, reason=reason, sim_time=float(seconds),
+                    max_disp=float(cd.max()) if n else 0.0, max_move_m=float(cd.max()) if n else 0.0,
+                    max_penetration_m=float(pen.max()) if len(pen) else 0.0, n_contacts=int(len(c)),
+                    min_z_m=float(zmin.min()) if n else 0.0, bad=sorted(bad), poses=p0, tilt=None, tilt_ok=None,
+                    tilt_first=None, objects_removed_for_tilt=None, gravity='off')
+    finally:
+        scene.close()
+
+
+def verify_arranged_with_removal(objs, cfg, log=print, max_rounds=10):
+    """verify_arranged; while it fails, remove the objects it blames and check the rest again. Returns (objs,
+    verify dict, number removed, kept indices)."""
+    keep = list(range(len(objs)))
+    removed = []
+    v = dict(ok=False)
+    for r in range(max_rounds + 1):
+        cur = [objs[i] for i in keep]
+        if not cur:
+            break
+        v = verify_arranged(cur, cfg)
+        log(f'[verify] arranged, {len(cur)} objects: ok={v["ok"]} max penetration '
+            f'{v["max_penetration_m"] * 1000:.2f} mm, lowest point {v["min_z_m"] * 1000:+.2f} mm, max move in '
+            f'{v["sim_time"]:.0f} s without gravity {v["max_move_m"] * 1000:.3f} mm' + (f'; {v["reason"]}' if v['reason'] else ''))
+        if v['ok']:
+            v['objects_removed'] = len(removed)
+            v['removed_indices'] = removed
+            if removed:
+                log(f'[verify] arranged: removed {len(removed)} objects that overlapped or moved')
+            return cur, v, len(removed), keep
+        if r == max_rounds:
+            break
+        bad = set(v['bad'])
+        removed += [keep[j] for j in sorted(bad)]
+        keep = [i for j, i in enumerate(keep) if j not in bad]
+    v = dict(v, ok=False)
+    return [], v, len(objs), []
+
+
+# ------------------------------------------------------------------------------------------------
 # final verification
 
 def verify(objs, cfg, log=print):
@@ -3082,14 +4214,40 @@ def verify(objs, cfg, log=print):
     return out
 
 
-def verify_with_rollback(objs, cfg, log=print, max_pop=4):
+def verify_with_rollback(objs, cfg, log=print, max_pop=4, deep=True, max_extra=12, max_extra_s=90.0):
     """Verify; if the full structure fails, drop objects from the top of the build order until it passes.
+
+    First the full structure and up to max_pop objects fewer, one at a time. If all of those fail and `deep`, the
+    prefix length is bisected between 0 and n - max_pop (a prefix that settles: keep more; one that does not: keep
+    less), with at most max_extra more verifications and max_extra_s seconds, so a build ends with a prefix that
+    stands whenever one exists (the boundary found; with an unstable object low in the order a longer prefix can
+    still fail). v['rollback'] records the bisection.
 
     The search tilt test uses coarse bisection brackets (tilt_iters), so the finer final test can come out below
     the bar (min_tilt, or height_min_tilt in height mode). Then up to max_pop more objects are dropped from the top
     and the first prefix that meets the bar is kept; if none does, the full verified structure is kept as is
     (v['tilt_ok'] = False)."""
     bar = cfg.height_min_tilt if cfg.objective == 'height' else cfg.min_tilt
+
+    def tilt_stage(cur, v, k):
+        v['tilt_ok'] = bool(min(v['tilt']) >= bar)
+        v['objects_removed_for_tilt'] = 0
+        if v['tilt_ok']:
+            return cur, v, k
+        for j in range(1, max_pop + 1):
+            cur2 = cur[:len(cur) - j]
+            if not cur2:
+                break
+            v2 = verify(cur2, cfg)
+            log(f'[verify] tilt {min(v["tilt"]):.2f} < {bar}: {len(cur2)} objects: ok={v2["ok"]}' +
+                (f' min_tilt={min(v2["tilt"]):.2f}' if v2['ok'] else ''))
+            if v2['ok'] and min(v2['tilt']) >= bar:
+                v2['tilt_ok'] = True
+                v2['objects_removed_for_tilt'] = j
+                if 'rollback' in v:
+                    v2['rollback'] = v['rollback']
+                return cur2, v2, k
+        return cur, v, k
     for k in range(max_pop + 1):
         cur = objs[:len(objs) - k] if k else objs
         if not cur:
@@ -3099,23 +4257,37 @@ def verify_with_rollback(objs, cfg, log=print, max_pop=4):
             f'max_disp={v["max_disp"] * 100:.2f}cm {v["reason"]}' +
             (f' min_tilt={min(v["tilt"]):.2f}' if v['ok'] else ''))
         if v['ok']:
-            v['tilt_ok'] = bool(min(v['tilt']) >= bar)
-            v['objects_removed_for_tilt'] = 0
-            if v['tilt_ok']:
-                return cur, v, k
-            for j in range(1, max_pop + 1):
-                cur2 = cur[:len(cur) - j]
-                if not cur2:
-                    break
-                v2 = verify(cur2, cfg)
-                log(f'[verify] tilt {min(v["tilt"]):.2f} < {bar}: {len(cur2)} objects: ok={v2["ok"]}' +
-                    (f' min_tilt={min(v2["tilt"]):.2f}' if v2['ok'] else ''))
-                if v2['ok'] and min(v2['tilt']) >= bar:
-                    v2['tilt_ok'] = True
-                    v2['objects_removed_for_tilt'] = j
-                    return cur2, v2, k
-            return cur, v, k
-    return [], dict(ok=False), max_pop + 1
+            return tilt_stage(cur, v, k)
+    n = len(objs)
+    lo, hi = 0, n - max_pop                      # objs[:hi] failed; objs[:0] trivially stands
+    if not deep:
+        return [], dict(ok=False), max_pop + 1
+    if hi <= 1:
+        return [], dict(ok=False, rollback=dict(method='bisect', lengths_tried=[], kept=0, removed=n,
+                                                extra_verifies=0, extra_s=0.0, complete=True)), n
+    t0, tried, best = time.time(), [], None
+    log(f'[verify] rollback: the last {max_pop + 1} prefixes failed; bisecting the number of objects kept '
+        f'(between 0 and {hi})')
+    while hi - lo > 1 and len(tried) < max_extra and time.time() - t0 < max_extra_s:
+        mid = (lo + hi) // 2
+        v = verify(objs[:mid], cfg)
+        tried.append(dict(n=mid, ok=bool(v['ok'])))
+        log(f'[verify] rollback: {mid} objects: ok={v["ok"]} rested={v["rested"]} max_disp={v["max_disp"] * 100:.2f}cm'
+            + (f' min_tilt={min(v["tilt"]):.2f}' if v['ok'] else f' {v["reason"]}'))
+        if v['ok']:
+            lo, best = mid, v
+        else:
+            hi = mid
+    rb = dict(method='bisect', lengths_tried=tried, kept=lo if best is not None else 0, removed=n - lo if best is not None else n,
+              extra_verifies=len(tried), extra_s=round(time.time() - t0, 1),
+              complete=hi - lo <= 1)
+    if best is None:
+        log(f'[verify] rollback: no prefix of the build order stands ({len(tried)} more tried, '
+            f'{rb["extra_s"]:.0f}s)')
+        return [], dict(ok=False, rollback=rb), n
+    log(f'[verify] rollback: kept {lo} of {n} objects ({n - lo} removed from the end of the build order)')
+    best['rollback'] = rb
+    return tilt_stage(objs[:lo], best, n - lo)
 
 
 def verify_with_rollback_masonry(objs, cfg, log=print, max_remove=6):
@@ -3128,7 +4300,9 @@ def verify_with_rollback_masonry(objs, cfg, log=print, max_remove=6):
     log(f'[verify] {len(objs)} objects: ok={v["ok"]} rested={v["rested"]} sim={v["sim_time"]:.1f}s '
         f'max_disp={v["max_disp"] * 100:.2f}cm' + (f' min_tilt={min(v["tilt"]):.2f}' if v['ok'] else ''))
     if not v['ok']:
-        vobjs, v, popped = verify_with_rollback(objs, cfg, log)
+        # candidates: the short rollback only (the deep one runs once, in verify_masonry_candidates, if no
+        # candidate verifies)
+        vobjs, v, popped = verify_with_rollback(objs, cfg, log, deep=False)
         return vobjs, v, popped, list(range(len(vobjs)))
     first = v
     for r in range(max_remove + 1):
@@ -3286,7 +4460,8 @@ def render_outputs(out_dir, objs, info, target, grid, metrics, tilt, cfg, log=pr
     scene.close()
     if grid is not None:
         save_silhouette_png(out_dir / 'silhouette.png', objs, target, grid, metrics)
-    save_tilt_png(out_dir / 'tilt.png', tilt, cfg)
+    if tilt is not None:                             # gravity off: no tilt test, no tilt.png
+        save_tilt_png(out_dir / 'tilt.png', tilt, cfg)
     if target is not None and getattr(target, 'volume', None) is not None:
         save_volume_outputs(out_dir, objs, target, cfg, log)
     if cfg.gif:
@@ -3464,8 +4639,11 @@ def save_tilt_png(path, tilt, cfg):
 def save_build_gif(path, objs, info, cam, cfg, fps=12, seconds=0.6, size=(480, 360)):
     """Objects appear one by one: each is dropped from its intended pose onto the earlier ones (shown at
     their final verified poses) and simulated for a moment; the camera faces the view plane. Masonry builds
-    (info has 'batch') drop each batch of objects together, as they were placed."""
+    (info has 'batch') drop each batch of objects together, as they were placed. Gravity off (arranged builds):
+    nothing is simulated; the objects appear one by one at their final poses, in placement order."""
     from PIL import Image
+    if getattr(cfg, 'gravity', 'on') == 'off':
+        return _save_arranged_gif(path, objs, cam, cfg, fps=fps, size=size)
     frames = []
     groups, k = [], 0
     while k < len(objs):
@@ -3488,6 +4666,35 @@ def save_build_gif(path, objs, info, cam, cfg, fps=12, seconds=0.6, size=(480, 3
     sc = sim.Scene(_placements(objs), friction=cfg.friction)
     last = sc.render(width=size[0], height=size[1], camera=cam)
     sc.close()
+    frames += [last] * (fps * 2)
+    pal = Image.fromarray(np.concatenate([frames[0], frames[-1]], 1)).quantize(colors=192, method=Image.Quantize.MEDIANCUT)
+    ims = [Image.fromarray(f).quantize(palette=pal, dither=Image.Dither.NONE) for f in frames]
+    Path(path).parent.mkdir(parents=True, exist_ok=True)
+    ims[0].save(path, save_all=True, append_images=ims[1:], duration=int(1000 / fps), loop=0, optimize=False,
+                disposal=1)
+
+
+def _save_arranged_gif(path, objs, cam, cfg, fps=12, size=(480, 360), max_frames=100):
+    """build.gif of an arranged build: one scene (zero gravity, never stepped); objects not yet placed are moved
+    far below the floor; one frame per object (objects in groups when there are more than max_frames), then the
+    final structure for 2 s."""
+    from PIL import Image
+    n = len(objs)
+    sc = sim.Scene(_placements(objs), friction=cfg.friction, gravity=(0.0, 0.0, 0.0))
+    try:
+        P = sc.poses()
+        hidden = P.copy()
+        hidden[:, 2] = -50.0
+        per = max(1, math.ceil(n / max_frames))
+        frames = []
+        for k in range(per, n + per, per):
+            k = min(k, n)
+            sc.set_poses(np.concatenate([P[:k], hidden[k:]]))
+            frames += [sc.render(width=size[0], height=size[1], camera=cam)] * 2
+        sc.set_poses(P)
+        last = sc.render(width=size[0], height=size[1], camera=cam)
+    finally:
+        sc.close()
     frames += [last] * (fps * 2)
     pal = Image.fromarray(np.concatenate([frames[0], frames[-1]], 1)).quantize(colors=192, method=Image.Quantize.MEDIANCUT)
     ims = [Image.fromarray(f).quantize(palette=pal, dither=Image.Dither.NONE) for f in frames]
@@ -3519,9 +4726,10 @@ def _on_sigterm(signum, frame):
 
 class Progress:
     """<build dir>/progress.json for a live front end, rewritten atomically (temp file + os.replace):
-    {name, status: searching|verifying|rendering|done|failed, elapsed_s, time_budget, n_objects, iou, coverage,
-    keep_out_violation, min_tilt_deg (null while searching), objects: [{asset_id, pose [x,y,z,qw,qx,qy,qz],
-    scale}], message}; at the end also `verified`. During the search the objects are the best state so far."""
+    {name, status: searching|verifying|rendering|done|failed, gravity: on|off, elapsed_s, time_budget, n_objects,
+    iou, coverage, keep_out_violation, min_tilt_deg (null while searching, always null with gravity off), objects:
+    [{asset_id, pose [x,y,z,qw,qx,qy,qz], scale}], message}; at the end also `verified`. During the search the
+    objects are the best state so far."""
 
     def __init__(self, out_dir, name, cfg):
         self.path = Path(out_dir) / 'progress.json'
@@ -3536,7 +4744,8 @@ class Progress:
 
         def f(x):
             return None if x is None else float(x)
-        d = dict(name=self.name, status=status, elapsed_s=round(time.time() - self.t0, 2),
+        d = dict(name=self.name, status=status, gravity=getattr(self.cfg, 'gravity', 'on'),
+                 elapsed_s=round(time.time() - self.t0, 2),
                  time_budget=float(self.cfg.time_budget), n_objects=len(self.objs), iou=f(m.get('iou')),
                  coverage=f(m.get('coverage')), keep_out_violation=f(m.get('keep_out_violation')),
                  min_tilt_deg=f(self.min_tilt),
@@ -3586,6 +4795,14 @@ def run(name, cfg: Config, target=None, pool_ids=None, log=print):
     status 'failed' with message 'cancelled', BuildCancelled raised."""
     import signal
     import threading
+    from dataclasses import replace
+    if cfg.gravity not in ('on', 'off'):
+        raise ValueError(f'unknown --gravity {cfg.gravity!r} (on, off)')
+    if cfg.strategy == 'arrange' and cfg.gravity != 'off':
+        log('[planner] --strategy arrange: gravity off')
+        cfg = replace(cfg, gravity='off')
+    elif cfg.gravity == 'off' and cfg.strategy not in ('arrange', 'auto'):
+        log(f'[planner] gravity off: strategy arrange (--strategy {cfg.strategy} needs gravity)')
     out_dir = BUILDS / name
     out_dir.mkdir(parents=True, exist_ok=True)
     cfg = apply_accept(cfg)
@@ -3627,9 +4844,13 @@ def _run(name, cfg, target, pool_ids, log, out_dir, progress):
         save_preview(target, out_dir / 'target.png')
         target.save(out_dir / 'target')
     strategy = choose_strategy(cfg, target, pool_ids)
-    log(f'[planner] strategy: {strategy}' + (f' (auto)' if cfg.strategy == 'auto' else '')
-        + (f', acceptance {cfg.accept}' if cfg.accept else '') + f' (step bar {cfg.masonry_bar:g}, final {cfg.min_tilt:g} deg)')
-    planner = (MasonryPlanner if strategy == 'masonry' else Planner)(cfg, target, pool_ids, name, log)
+    if strategy == 'arrange':
+        log(f'[planner] strategy: arrange (gravity off: objects keep their exact poses, nothing has to stand; '
+            f'no overlap > {cfg.arrange_pen_tol * 1000:g} mm, nothing below the floor)')
+    else:
+        log(f'[planner] strategy: {strategy}' + (f' (auto)' if cfg.strategy == 'auto' else '')
+            + (f', acceptance {cfg.accept}' if cfg.accept else '') + f' (step bar {cfg.masonry_bar:g}, final {cfg.min_tilt:g} deg)')
+    planner = dict(masonry=MasonryPlanner, arrange=ArrangePlanner).get(strategy, Planner)(cfg, target, pool_ids, name, log)
     planner.progress = progress
     try:
         planner.load_views()
@@ -3647,12 +4868,15 @@ def _run(name, cfg, target, pool_ids, log, out_dir, progress):
         best, pre_verified = verify_masonry_candidates(getattr(planner, 'run_states', [best]), cfg, planner.grid,
                                                        log, scorer=planner.score_objs if planner.vg is not None else None)
         planner.stats['verify_candidates_s'] = time.time() - t_v
+    elif strategy == 'arrange':
+        progress.write('verifying', best.objs, best.metrics, None, 'checking: no overlaps, nothing moves without gravity')
     else:
         progress.write('verifying', best.objs, best.metrics, None, 'verifying')
+    arranged = strategy == 'arrange'
     objs = best.objs
     info = best.info
     log(f'[planner] search done: {len(objs)} objects, J={best.J:.4f}, {planner.stats["search_s"]:.0f}s')
-    result = dict(name=name, objective=cfg.objective, strategy=strategy, config=asdict_cfg(cfg),
+    result = dict(name=name, objective=cfg.objective, strategy=strategy, gravity=cfg.gravity, config=asdict_cfg(cfg),
                   command='python -m stackgen.planner ' + __import__('shlex').join(sys.argv[1:]),
                   target=target.to_json() if target is not None else None,
                   pool=dict(n=len(planner.pool_ids), n_with_views=len(planner.views), ids=list(planner.pool_ids)),
@@ -3670,15 +4894,25 @@ def _run(name, cfg, target, pool_ids, log, out_dir, progress):
     if strategy == 'masonry':
         vobjs, v, popped, keep = pre_verified
         info = [info[i] for i in keep]
+    elif arranged:
+        vobjs, v, popped, keep = verify_arranged_with_removal(objs, cfg, log)
+        info = [info[i] for i in keep]
     else:
         vobjs, v, popped = verify_with_rollback(objs, cfg, log)
     result['verified'] = bool(v.get('ok'))
     result['verify'] = {k: v[k] for k in ('ok', 'rested', 'quasi', 'reason', 'sim_time', 'max_disp', 'tilt_ok',
-                                          'objects_removed_for_tilt', 'tilt_first') if k in v}
+                                          'objects_removed_for_tilt', 'tilt_first', 'rollback', 'gravity',
+                                          'max_penetration_m', 'min_z_m', 'max_move_m', 'n_contacts') if k in v}
     result['verify']['objects_removed_by_rollback'] = popped
+    if v.get('rollback'):
+        result['verify']['objects_removed_by_rollback_bisect'] = v['rollback'].get('removed')
     if not v.get('ok'):
         (out_dir / 'build.json').write_text(json.dumps(result, indent=1, default=_json_default))
-        log('[planner] final verification failed for every rollback depth')
+        if arranged:
+            log('[planner] final check failed: no arrangement without overlaps was left')
+        else:
+            log('[planner] final verification failed for every rollback depth'
+                + (' (bisection found no prefix that stands)' if v.get('rollback') else ''))
         progress.write('done', message='final verification failed', verified=False)
         return result
     poses = v['poses']
@@ -3690,21 +4924,24 @@ def _run(name, cfg, target, pool_ids, log, out_dir, progress):
         S = grid.silhouette(fobjs)
         metrics = grid.metrics(S)
     H = structure_height(fobjs)
-    tilt = v['tilt']
-    metrics.update(height_m=H, n_objects=len(fobjs), min_tilt_deg=float(min(tilt)), tilt_deg=tilt,
-                   tilt_mode=v['tilt_mode'], tilt_azimuth_deg=[k * 45.0 for k in range(8)],
+    tilt = None if arranged else v['tilt']
+    metrics.update(height_m=H, n_objects=len(fobjs), min_tilt_deg=None if tilt is None else float(min(tilt)),
+                   tilt_deg=tilt, tilt_mode=None if tilt is None else v['tilt_mode'],
+                   tilt_azimuth_deg=None if tilt is None else [k * 45.0 for k in range(8)],
                    total_mass_kg=float(sum(sim.get_asset(a).mass * s ** 3 for a, _, s in fobjs)))
+    tt = 0.0 if tilt is None else tilt_term(metrics['min_tilt_deg'], cfg)
     if grid is not None:
-        metrics['J'] = geo_score(metrics, cfg) + tilt_term(metrics['min_tilt_deg'], cfg)
+        metrics['J'] = geo_score(metrics, cfg) + tt
     vg = getattr(planner, 'vg', None)
     if vg is not None:
         m3, _ = vg.metrics(vg.occupancy(fobjs))
         metrics.update(m3)
-        metrics['J'] = geo_score3(m3, cfg) + tilt_term(metrics['min_tilt_deg'], cfg)
-    support = v['support']
+        metrics['J'] = geo_score3(m3, cfg) + tt
+    support = v.get('support')
     placements = []
     for i, ((a, p, s), inf) in enumerate(zip(fobjs, finfo)):
-        par = [j for j in range(len(fobjs)) if support[i][j]] + (['floor'] if support[i][len(fobjs)] else [])
+        par = [] if support is None else \
+            [j for j in range(len(fobjs)) if support[i][j]] + (['floor'] if support[i][len(fobjs)] else [])
         placements.append(dict(index=i, asset_id=a, category=sim.get_asset(a).category, pose=list(map(float, p)),
                                scale_mult=float(s), parents=par,
                                **{k: v_ for k, v_ in inf.items() if k not in ('asset_id', 'category', 'scale_mult')}))
@@ -3712,9 +4949,14 @@ def _run(name, cfg, target, pool_ids, log, out_dir, progress):
     nsteps = max(len(planner.stats['steps']), 1)
     st = planner.stats
     result['cost'] = dict(seconds_per_step=st['search_s'] / nsteps, steps=nsteps,
-                          prescored_per_step=st['n_prescored'] / nsteps, physics_per_step=st['n_physics'] / nsteps,
-                          settle_accept_rate=st['n_settle_ok'] / max(st['n_physics'], 1),
-                          tilt_pass_rate=st['n_tilt_ok'] / max(st['n_tilt'], 1))
+                          prescored_per_step=st.get('n_prescored', 0) / nsteps,
+                          physics_per_step=st.get('n_physics', 0) / nsteps,
+                          settle_accept_rate=st.get('n_settle_ok', 0) / max(st.get('n_physics', 0), 1),
+                          tilt_pass_rate=st.get('n_tilt_ok', 0) / max(st.get('n_tilt', 0), 1))
+    if arranged:
+        result['cost'].update(settle_accept_rate=None, tilt_pass_rate=None,
+                              objects_tried_per_step=st.get('n_objects_tried', 0) / nsteps,
+                              objects_kept_per_step=st.get('n_objects_kept', 0) / nsteps)
     (out_dir / 'build.json').write_text(json.dumps(result, indent=1, default=_json_default))
     np.savez(out_dir / 'poses.npz', poses=np.array([p for _, p, _ in fobjs]),
              scales=np.array([s for _, _, s in fobjs]), ids=np.array([a for a, _, _ in fobjs]))
@@ -3727,13 +4969,16 @@ def _run(name, cfg, target, pool_ids, log, out_dir, progress):
         log('[render] failed:\n' + traceback.format_exc())
     result['wall_s'] = time.time() - t_start
     (out_dir / 'build.json').write_text(json.dumps(result, indent=1, default=_json_default))
-    progress.write('done', fobjs, metrics, metrics['min_tilt_deg'],
-                   f'{len(fobjs)} objects, verified' + ('' if v.get('tilt_ok', True) else ' (below the tilt bar)'),
-                   verified=True)
+    if arranged:
+        msg = f'{len(fobjs)} objects, checked: no overlaps, nothing moves without gravity'
+    else:
+        msg = f'{len(fobjs)} objects, verified' + ('' if v.get('tilt_ok', True) else ' (below the tilt bar)')
+    progress.write('done', fobjs, metrics, metrics['min_tilt_deg'], msg, verified=True)
     log(f'[planner] {name}: ' + ', '.join(f'{k}={metrics[k]:.3f}' for k in
                                          ('iou', 'coverage', 'outside_frac', 'keep_out_violation', 'iou_3d',
-                                          'iou_mean_views', 'iou_top', 'height_m', 'min_tilt_deg') if k in metrics)
-        + f', n={len(fobjs)} -> {out_dir}')
+                                          'iou_mean_views', 'iou_top', 'height_m', 'min_tilt_deg')
+                                         if metrics.get(k) is not None)
+        + f', n={len(fobjs)}' + (', gravity off' if arranged else '') + f' -> {out_dir}')
     return result
 
 
@@ -3779,6 +5024,10 @@ def main(argv=None):
         flag = '--' + f.name.replace('_', '-')
         if f.type in ('bool', bool):
             ap.add_argument(flag, type=lambda s: s.lower() in ('1', 'true', 'yes'), default=f.default)
+        elif f.name == 'gravity':
+            ap.add_argument(flag, choices=['on', 'off'], default=f.default,
+                            help='on (default): stacked, checked in physics; off: arranged in space, nothing has to '
+                                 'stand (strategy arrange)')
         else:
             ap.add_argument(flag, type=type(f.default), default=f.default)
     ap.add_argument('--rerender', default=None, help='only re-draw the outputs of an existing build')

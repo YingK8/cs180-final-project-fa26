@@ -78,8 +78,8 @@ the material. The text-generated targets in `data/stackgen/targets/<slug>/target
 | `final.png` | 3/4 view render of the verified structure |
 | `front.png` | the same, orthographic camera looking along +y (the projection the silhouette is scored in) |
 | `silhouette.png` | left: per-object silhouette over the target; right: matched / missing / outside / keep-out pixels; red line = target outline |
-| `build.gif` | objects appearing one by one (each dropped from its intended pose), orthographic camera facing the view plane |
-| `tilt.png` | polar plot of the critical tilt angle per direction (0 deg = +x, 90 deg = +y away from the camera) |
+| `build.gif` | objects appearing one by one (each dropped from its intended pose), orthographic camera facing the view plane; gravity off: they appear at their final poses, in placement order |
+| `tilt.png` | polar plot of the critical tilt angle per direction (0 deg = +x, 90 deg = +y away from the camera); gravity on only |
 | `target.png`, `target.json/.npz` | the target |
 | `poses.npz` | final poses, scales, ids |
 
@@ -108,7 +108,14 @@ Small pools: each asset may contribute max(2, k / assets-this-step) physics cand
 
 Final verification: the best state is rebuilt from its saved poses and settled for >= 5 simulated s (all objects
 must come to rest and move < max(2 cm, 2 % of size)); if that fails, objects are dropped from the top of the
-build order (<= 4). The 8-direction tilt test is then re-run at finer resolution (1.4 deg brackets, the search
+build order (<= 4). If all five of those fail, the number of objects kept is bisected (a prefix of the build
+order that settles: keep more; one that does not: keep less), with at most 12 more checks and 90 s. So a build
+ends with the longest prefix found that stands, unless not even its first object stands. The log says
+`[verify] rollback: kept L of n objects`, and `build.json` has `verify.rollback` (`method: "bisect"`,
+`lengths_tried`, `kept`, `removed`) and `verify.objects_removed_by_rollback`. Masonry builds verify several
+candidate states in parallel with the short rollback, as before; the bisection runs once, only if none of them
+verifies. Before this, a 15 s tower of 3 small items could end with no result (`final verification failed for
+every rollback depth`, 28 down to 24 objects). The 8-direction tilt test is then re-run at finer resolution (1.4 deg brackets, the search
 uses 2.8 deg); if it comes out below the bar (`--min-tilt`, or 5 deg in height mode), up to 4 more top objects
 are dropped and the first prefix that meets the bar is reported (`verify.objects_removed_for_tilt`). All
 reported metrics are computed from that final settled state.
@@ -196,8 +203,9 @@ How it works (details in the comment above `MASONRY_VIEW_VERSION` in `planner.py
   F x structure height for every object (via the existing `thresh` argument of `Scene.tilt_test`).
 * Live progress: `<build dir>/progress.json` is rewritten atomically (temp file + `os.replace`) at the start, after
   every committed batch (greedy: every accepted step) and at each phase change:
-  `{"name", "status": "searching"|"verifying"|"rendering"|"done"|"failed", "elapsed_s", "time_budget",
-  "n_objects", "iou", "coverage", "keep_out_violation", "min_tilt_deg" (null until verified), "objects":
+  `{"name", "status": "searching"|"verifying"|"rendering"|"done"|"failed", "gravity": "on"|"off", "elapsed_s",
+  "time_budget", "n_objects", "iou", "coverage", "keep_out_violation", "min_tilt_deg" (null until verified, always
+  null with gravity off), "objects":
   [{"asset_id", "pose": [x,y,z,qw,qx,qy,qz], "scale"}], "message"}`; while searching the objects are the best state
   so far (all runs); at the end `status: "done"` with `"verified"` and the objects of `build.json`. SIGTERM stops a
   build cleanly: workers terminated, `progress.json` gets `status: "failed"`, `message: "cancelled"`, exit code 143.
@@ -444,14 +452,172 @@ Limits:
   above them) to waiting for matched columns. A keep-out under the body (`keep_under`) removes the posts but
   leaves the body unbuilt.
 - **Cantilevers.** Antennae, the tail and the raised forelegs are not built. Objects are dropped from above with
-  their centre of mass over their support, so a cantilever grows at most by corbelling. Making these parts would
-  need an "arranged without gravity" mode, which was not built (owner's decision).
+  their centre of mass over their support, so a cantilever grows at most by corbelling. With gravity off they
+  can be built; see "Gravity off: arranged builds" below.
 - **Low shapes.** The lying figure is low and on the floor, so it is a mosaic more than a stack. Its 3D IoU is
   limited by the gaps between items and by the rounded limb ends.
 - **Metrics.** `iou_3d` counts a voxel as filled when its centre is inside a collision piece, so scanned items
   with rounded or hollow pieces count a little short. The 8 azimuths are 4 distinct silhouettes.
 - **Mesh targets.** Use a model that stands on its own parts. A floating body needs scaffolding that the score
   charges as outside material.
+
+## Gravity off: arranged builds
+
+Gravity is an option. `--gravity on` is the default and is everything above: really stacked, checked in physics.
+`--gravity off` arranges copies of the pool's items in space so that they match the shape. Nothing has to stand.
+
+```bash
+# the same command as a gravity-on build, plus --gravity off
+python -m stackgen.planner --gravity off --target stick_bug_3d --fit-target 7 --ids $SB22 \
+  --accept rest --scale-min 1 --scale-max 1 --n-scales 1 --patience 4 --seed 1 --workers 8 --time-budget 180
+```
+
+**What changes.** Objects keep exactly the pose they are given. There is no drop, no settling, no support and no
+tilt test. They may float, overhang and bridge. Two rules stay hard: objects do not overlap, and nothing goes
+below the floor.
+
+**Its own strategy.** Masonry lays courses from the floor up and checks every batch under gravity, so it makes
+no sense here. Gravity off is the strategy `arrange`. `--gravity off` selects it for every target and pool (a
+`--strategy` given with it is ignored, with a note in the log). `--strategy arrange` turns gravity off.
+`--objective height` with gravity off is refused: "as tall as possible" needs gravity.
+
+**Orientations** (`compute_views_arrange`, cached in `builds/_cache/views_arrange/<id>@3d.pkl` or `@2d.pkl`):
+
+- Every stable rest pose (up to 8) at several yaws. 3D targets: 8 yaws, 45 deg apart, starting from the
+  min-area footprint rectangle. Outline targets: 4 yaws.
+- Outline targets also turn each of those about the viewing axis (y), 12 steps of 15 deg, so a box can lie
+  along a slanted leg.
+- 3D targets also put the item's long principal axis along each of 25 directions (8 azimuths x elevations 0,
+  30 and 60 deg, plus vertical), with 4 turns about that axis (0, 45, 90, 135 deg).
+- Poses that look the same from the front, the side and above (symmetry) are kept once. The 22-item scan pool
+  has 2638 orientations for 3D targets (2000 aligned, 638 rest poses x yaws).
+
+**Search, per step.**
+
+1. Anchors: 160 points in the target that is not yet covered. Half are uniform. Half are weighted by the squared
+   distance to the edge of the uncovered region, so they sit in the middle of large empty parts. Each anchor gets
+   the main direction of the uncovered target within 0.6 median items around it.
+2. Each anchor also gets the run of uncovered target through it along x, y and z (it ends at the target's edge or
+   at a placed item). Most proposals put the item's box edge on one end of that run, so items pack against the
+   edge and against each other. The rest are centred on the anchor.
+3. Pre-score in the worker pool, like masonry without the support terms. 3D: per item column, target volume
+   filled minus volume outside the target minus keep-out (`--w-fill3d`, `--w-out3d`, `--w-keep3d`). Outline
+   targets: the front-silhouette gain (+inside, -outside, --keep-out, the hard keep-out cap). A proposal whose
+   columns overlap placed items by more than 3 % of its volume is dropped. A long item (long side >= 1.5 x the
+   middle one) is only tried where the empty region is not long, or is long within 30 deg of the item's axis.
+   2400 (orientation, scale) pairs per step, a random subset.
+4. Up to 16 proposals are picked in rank order, each re-scored against the ones picked before it.
+5. Exact check in MuJoCo, in a scene with zero gravity: each new item is pushed (translation only) away from
+   the items already accepted and from the floor until every pair of collision pieces is at least 1 mm apart
+   (`mujoco.mj_geomDistance`). It is dropped if that takes more than 2.5 cm.
+6. Survivors are added one at a time while J rises. J is the same objective as gravity on: 2D silhouette score
+   with keep-out, or 3D `0.5 x iou_3d + 0.5 x iou_mean_views - keep-out`.
+
+The pool rules are the same: copy cap (raised when it stalls a run, as in masonry), size limit, `--fit-target`,
+the scale range, colour preference. A run stops after `--patience` steps without an addition. Fresh runs follow
+(at most `--masonry-restarts`) until 85 % of the time budget. The rest is an improvement pass on the best run:
+objects whose removal raises J are removed, then the run is refilled. Then, until the budget ends: clear a region
+(one random object and its neighbours within 1.5 median items, at most a quarter of the objects), refill it, and
+keep the result if J rose. The log line says how many of these were kept. Measured on the lying figure with the
+8-item pool at 60 s: J 0.738 with 15 % for the improvement pass, 0.743 with 50 % (one seed each; development runs, not kept). Steps with scans
+are fast (0.2 to 0.6 s; nothing settles), so the time saved by not simulating goes into fresh runs (3 to 21 per
+build in the results below) and the improvement pass.
+
+**Checked.** `verify_arranged` builds the final poses in MuJoCo with zero gravity and requires:
+
+- no contact deeper than 2 mm (`--arrange-pen-tol`; the search keeps 1 mm gaps, so there are normally none);
+- no hull point below z = -2 mm;
+- 1 s of simulation without gravity in which no object moves more than 1 mm.
+
+Objects that fail are removed (the later one of an overlapping pair) and the rest is checked again.
+`build.json` has `"gravity": "off"`, `verify.max_penetration_m`, `verify.min_z_m`, `verify.max_move_m`,
+`verify.n_contacts`, and the number removed in `verify.objects_removed_by_rollback`. The tilt fields
+(`final.min_tilt_deg`, `tilt_deg`, `tilt_mode`, `tilt_azimuth_deg`) are null, `parents` are empty and there is
+no `tilt.png`. Every other output file is written. `progress.json` has `"gravity": "off"` and
+`min_tilt_deg: null`. `build.gif` shows the items appearing in placement order at their final poses.
+`stackgen.place_plan` refuses a gravity-off build with a clear message and exit status 2: no arm can place
+floating items.
+
+Flags: `--gravity on|off`, `--arrange-batch` (16), `--arrange-anchors` (160), `--arrange-views` (2400),
+`--arrange-clearance` (0.001 m), `--arrange-pen-tol` (0.002 m), `--arrange-max-push` (0.025 m),
+`--arrange-coll-tol` (0.03), `--arrange-improve` (0.15).
+
+### Gravity off: results (2026-12-03; one seed each, 8 workers, same pool and budget for on and off)
+
+Commands: `scan_grav_*` use the 3D settings above (`--accept rest --scale-min 1 --scale-max 1 --n-scales 1
+--patience 4 --seed 1`, `--fit-target 7` for the built-in 3D shapes, the mesh arguments above for the model
+bug) with `--workers 8 --gif true`, and `--gravity on --strategy masonry` or `--gravity off`. The 8 items are the
+page's demo pool (`scan_u_my_shoe scan_u_cereal_box scan_u_stacking_bear scan_wood_block scan_cracker_box
+scan_sugar_box scan_pudding_box scan_ps_boot_can`), the 22 items `$SB22` above. The hiding spot uses the HS2
+command of the masonry section (`--fit-target 5`, scale 1 to 1.5, 60 s). The PartNet rows: `--target stick_bug
+--categories Table --pool 200 --seed 7 --max-objects 30 --assets-per-step 80 --k 64 --patience 5
+--tilt-reserve 4 --y-layers 1 --time-budget 180` (greedy with gravity on). The gravity-on rows were re-run with
+8 workers, so they differ a little from the 16-worker rows in the 3D results. "checked" is the final check of
+each mode (gravity on: >= 5 s settle; gravity off: the three rules above). Every build passed it with nothing
+removed; every gravity-off build had no contact at all (max penetration 0.00 mm, nothing moved).
+
+| target, pool | gravity | build | objects | 3D match | mean views | front IoU | checked | min tilt | search s | wall s |
+|---|---|---|---|---|---|---|---|---|---|---|
+| lying figure (3D), 8 items | on | `scan_grav_lying_app8_on60` | 34 | 0.500 | 0.819 | 0.823 | yes | 1.6 | 59 | 67 |
+| lying figure (3D), 8 items | off | `scan_grav_lying_app8_off60` | 30 | 0.596 | 0.880 | 0.899 | yes | - | 60 | 62 |
+| lying figure (3D), 8 items | on | `scan_grav_lying_app8_on180` | 39 | 0.523 | 0.835 | 0.869 | yes | 1.5 | 168 | 176 |
+| lying figure (3D), 8 items | off | `scan_grav_lying_app8_off180` | 39 | 0.615 | 0.879 | 0.877 | yes | - | 180 | 182 |
+| lying figure (3D), 22 items | on | `scan_grav_lying_sb22_on60` | 58 | 0.523 | 0.846 | 0.853 | yes | 0.0 | 60 | 70 |
+| lying figure (3D), 22 items | off | `scan_grav_lying_sb22_off60` | 51 | 0.624 | 0.870 | 0.869 | yes | - | 60 | 64 |
+| lying figure (3D), 22 items | on | `scan_grav_lying_sb22_on180` | 61 | 0.540 | 0.874 | 0.874 | yes | 0.7 | 181 | 193 |
+| lying figure (3D), 22 items | off | `scan_grav_lying_sb22_off180` | 51 | 0.641 | 0.889 | 0.895 | yes | - | 181 | 184 |
+| stick bug (3D skeleton), 22 items | on | `scan_grav_stickbug_sb22_on180` | 16 | 0.346 | 0.564 | 0.442 | yes | 0.4 | 129 | 136 |
+| stick bug (3D skeleton), 22 items | off | `scan_grav_stickbug_sb22_off180` | 21 | 0.626 | 0.848 | 0.805 | yes | - | 180 | 183 |
+| stick bug (3D model), 22 items | on | `scan_grav_meshbug_sb22_on180` | 35 | 0.220 | 0.544 | 0.397 | yes | 0.7 | 180 | 189 |
+| stick bug (3D model), 22 items | off | `scan_grav_meshbug_sb22_off180` | 142 | 0.651 | 0.903 | 0.883 | yes | - | 180 | 186 |
+| hiding spot (2D), 8 items | on | `scan_grav_hiding_app8_on60` | 33 | - | - | 0.525 | yes | 0.7 | 60 | 72 |
+| hiding spot (2D), 8 items | off | `scan_grav_hiding_app8_off60` | 63 | - | - | 0.965 | yes | - | 60 | 66 |
+| stick bug (2D), 200 PartNet tables | on | `grav_stickbug_tables_on180` | 12 | - | - | 0.623 | yes | 11.2 | 173 | 177 |
+| stick bug (2D), 200 PartNet tables | off | `grav_stickbug_tables_off180` | 24 | - | - | 0.692 | yes | - | 182 | 268 |
+
+Pictures (all under `data/stackgen/builds/`):
+
+- `scan_grav_stickbug_sb22_off180/top.png`, `front.png`, `final.png`, `turntable.gif`: the best stick bug. From
+  the side it is a long body (jenga sets and a wood block) held up at about 0.25 m on three posts (mustard
+  bottles, a sugar box), with two baguettes as antennae pointing forward and up. From above it is a long body
+  with legs out to both sides and two antennae: it reads as a stick bug. The turntable reads as a bug from the
+  sides; end-on it is a compact bundle. The legs are short stubs, not long thin stick-bug legs, and one side's
+  legs are a game box and jenga stacks lying flat.
+- `scan_grav_stickbug_sb22_on180/top.png`: the same pool with gravity on: a jenga cross on the floor and
+  items scattered where the legs are. It does not read as a bug.
+- `scan_grav_meshbug_sb22_off180/top.png`, `front.png`: the model bug, 142 items. The highest numbers of the
+  table, but the thickened model is itself a fat blob: from above it is a long body with leg stubs, from the
+  side a floating slab. It reads as "bug-shaped pile" more than as a stick bug.
+- `scan_grav_hiding_app8_off60/silhouette.png`, `final.png`: the hiding spot from the front is almost exact
+  (0.965), with the shaft and the crawl space empty. From the 3/4 view the items float at different depths:
+  only the front outline is scored.
+- `grav_stickbug_tables_off180/silhouette.png`, `final.png`: PartNet furniture. The three A-frame legs are
+  chairs and tables turned on their side, the body is a row of table tops in the air, the antennae are two
+  tables tilted up.
+- `scan_grav_lying_sb22_off180/views.png`: the lying figure; gravity off adds about 0.1 of 3D match. It is a low
+  shape, so most of the gain is from free orientations and from items that do not have to rest on the floor.
+
+Findings:
+
+- Gravity off matches better everywhere, most for shapes that cannot stand: stick bug 0.35 -> 0.63 (3D match)
+  and 0.56 -> 0.85 (mean views), model bug 0.22 -> 0.65, hiding spot 0.53 -> 0.97 (front). On the lying figure
+  it adds 0.08 to 0.10 of 3D match. With PartNet tables it adds less (front 0.62 -> 0.69): the greedy gravity-on
+  build is already good there, and each step of the arranged search is slower (1.5 to 3 s) with 35592
+  orientations for 200 tables (84 s to compute once, cached after that, not counted in the budget).
+- More time helps little: the stick bug at 60 s (a development run, not kept) already had 3D match 0.623 against 0.626
+  at 180 s. A run takes 3 to 10 s, so 60 s already samples 7 to 10 runs.
+- The improvement pass rarely helps: per build 2 to 14 region rebuilds, 0 or 1 kept, + 0.000 to + 0.007 of J.
+- Gravity-off builds use fewer items than gravity-on ones on the lying figure (no support items are needed) but
+  many more on the model bug (142: the search fills the whole fat volume, in the air).
+
+Limits:
+
+- The search places items one batch at a time and only removes them in the improvement pass, so an early poor
+  item stays. Long thin target parts (stick-bug legs) get short items or stacks, because an item must fit the
+  local part within 30 deg and the pool has few long thin items.
+- Outline targets score only the front. Items float at any depth within the slab, so the 3/4 view looks loose.
+- `--objective height` has no gravity-off version.
+- Gravity-off builds cannot be built by an arm: `place_plan` refuses them.
 
 ## Part retrieval (`stackgen/parts.py`, stick bug)
 

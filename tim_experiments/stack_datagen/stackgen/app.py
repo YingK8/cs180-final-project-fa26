@@ -91,6 +91,10 @@ VOLUME_SETTINGS = {'scale-min': 1.0, 'scale-max': 1.0, 'n-scales': 1}
 VOLUME_FIT = 7.0                  # automatic 3D size: longest horizontal extent = 7 x the pool's median item (the
                                   # planner's --fit-target rule, passed to it as --fit-target 7)
 MESH_THICKEN_MEDIANS = 0.5        # 3D model targets: every surface grown by half a median item (thin legs -> item-wide)
+# Gravity (the page's "Gravity" choice; default on). On: the settings above, unchanged. Off: these keys replace
+# them: the items are arranged in the air to match the shape and nothing has to stand (planner strategy
+# 'arrange'; PLANNER.md, "Gravity off: arranged builds").
+GRAVITY_OFF_SETTINGS = {'gravity': 'off', 'strategy': 'arrange'}
 # ==============================================================================================================
 
 LIMITS = dict(
@@ -668,12 +672,18 @@ def shape_preview(shape, size, ids, tile=False):
                            else f'median pool item: {cm:.0f} cm') if cm else None)
 
 
-def build_plan(shape, size, ids, time_budget, name, workers=None, known_flags=None, log=print):
+def build_plan(shape, size, ids, time_budget, name, workers=None, known_flags=None, log=print, gravity='on'):
     """(argv, meta) of a build: the planner's command line and what the app records about the build.
 
     3D shapes: the scaled target is saved as BUILDS/<name>/app_target.{json,npz}. It draws the live view's outline
     until the planner writes its own target.json, and it is the planner's input when the size is manual (an
-    automatic size goes to the planner as --fit-target, so its command line stays the plain shape)."""
+    automatic size goes to the planner as --fit-target, so its command line stays the plain shape).
+    gravity 'off': GRAVITY_OFF_SETTINGS replace the matching settings (an arranged build)."""
+    if gravity not in ('on', 'off'):
+        raise ValueError('gravity must be "on" or "off"')
+    if gravity == 'off' and known_flags is not None and '--gravity' not in known_flags:
+        raise ValueError('the installed planner has no gravity option')
+    goff = dict(GRAVITY_OFF_SETTINGS) if gravity == 'off' else {}
     base = shape_base(shape)
     if base.get('volume'):
         plan = size_volume(base, size, ids)
@@ -685,18 +695,19 @@ def build_plan(shape, size, ids, time_budget, name, workers=None, known_flags=No
             extra['fit-target'] = plan['fit']
         else:
             spec, args = str(tpath), {}
+        extra.update(goff)
         argv = planner_command(name, spec, args, ids, time_budget, workers=workers, known_flags=known_flags, log=log,
                                extra=extra)
         meta = dict(ids=ids, shape=shape, shape_label=base['label'], volume=True, target_spec=str(tpath),
                     target_args={}, target_size_m=plan['dims'], size_auto=plan['auto'], time_budget=time_budget,
-                    credit=base.get('credit'), settings=dict(DEMO_SETTINGS, **extra, workers=workers))
+                    credit=base.get('credit'), gravity=gravity, settings=dict(DEMO_SETTINGS, **extra, workers=workers))
         return argv, meta
     spec, args, w, h, auto = size_shape(base, size, ids)
     argv = planner_command(name, spec, args, ids, time_budget, workers=workers, width_m=w, median_m=pool_median_m(ids),
-                           known_flags=known_flags, log=log)
+                           known_flags=known_flags, log=log, extra=goff or None)
     meta = dict(ids=ids, shape=shape, shape_label=base['label'], volume=False, target_spec=spec, target_args=args,
-                target_size_m=[round(w, 3), round(h, 3)], size_auto=auto, time_budget=time_budget,
-                settings=dict(DEMO_SETTINGS, workers=workers))
+                target_size_m=[round(w, 3), round(h, 3)], size_auto=auto, time_budget=time_budget, gravity=gravity,
+                settings=dict(DEMO_SETTINGS, **goff, workers=workers))
     return argv, meta
 
 
@@ -1043,8 +1054,8 @@ class BuildJob:
         write_json(self.dir / 'app_build.json', m)
 
     # -- stdout ---------------------------------------------------------------------------------------------
-    PHASES = [(re.compile(r'^\[(masonry|planner)\] views'), 'preparing'),
-              (re.compile(r'^\[masonry\] \d+\.\d+\s|^\[planner\] step'), 'searching'),
+    PHASES = [(re.compile(r'^\[(masonry|planner|arrange)\] views'), 'preparing'),
+              (re.compile(r'^\[(masonry|arrange)\] \d+\.\d+\s|^\[planner\] step|^\[arrange\] improve'), 'searching'),
               (re.compile(r'^\[planner\] search done|^\[verify\]'), 'verifying'),
               (re.compile(r'^\[render\]'), 'rendering'),
               (re.compile(r'^\[planner\] cancelled'), 'failed')]
@@ -1078,7 +1089,7 @@ class BuildJob:
                     o[k] = o['final_' + k]
             if 'final_n' in o:
                 o['n_objects'] = int(o['final_n'])
-        if line.startswith('[') and not line.startswith('[masonry] run '):
+        if line.startswith('[') and not line.startswith(('[masonry] run ', '[arrange] run ')):
             o['last_line'] = line[:200]
 
     async def _read_stdout(self):
@@ -1204,7 +1215,7 @@ class BuildJob:
                  time_budget=self.time_budget, n_objects=pick('n_objects'), iou=pick('iou'),
                  coverage=pick('coverage'), keep_out_violation=pick('keep_out_violation'),
                  volume=bool(self.meta.get('volume')), iou_3d=pick('iou_3d'), iou_mean_views=pick('iou_mean_views'),
-                 credit=self.meta.get('credit'),
+                 credit=self.meta.get('credit'), gravity=self.meta.get('gravity') or (pr or {}).get('gravity') or 'on',
                  min_tilt_deg=(pr or {}).get('min_tilt_deg'), verified=(pr or {}).get('verified'),
                  source=self.source, pid=self.proc.pid if self.proc else None, returncode=self.returncode,
                  live=None, live_error=self.live_error, log_tail=list(self.log)[-10:],
@@ -1242,7 +1253,11 @@ def build_summary(name):
     views = fin.get('iou_views') if isinstance(fin.get('iou_views'), list) else None
     bb3 = (tgt.get('volume') or {}).get('bbox3')
     dims = [round(bb3[2 * k + 1] - bb3[2 * k], 3) for k in range(3)] if bb3 and len(bb3) == 6 else None
-    return dict(name=name, verified=bj.get('verified'), note=bj.get('note'), iou=fin.get('iou'),
+    gravity = bj.get('gravity') or (bj.get('config') or {}).get('gravity') or 'on'
+    ver = bj.get('verify') or {}
+    return dict(name=name, verified=bj.get('verified'), note=bj.get('note'), iou=fin.get('iou'), gravity=gravity,
+                max_penetration_m=ver.get('max_penetration_m'), max_move_m=ver.get('max_move_m'),
+                objects_removed=ver.get('objects_removed_by_rollback'),
                 volume=bool(tgt.get('volume')) or fin.get('iou_3d') is not None, iou_3d=fin.get('iou_3d'),
                 iou_mean_views=fin.get('iou_mean_views'), iou_top=fin.get('iou_top'),
                 coverage_3d=fin.get('coverage_3d'), iou_views=views, target_dims_m=dims,
@@ -1282,7 +1297,7 @@ def list_builds(limit=60):
                 continue
             hit = (mt, {k: s[k] for k in ('name', 'verified', 'iou', 'coverage', 'n_objects', 'min_tilt_deg',
                                           'height_m', 'target', 'shape', 'by_app', 'thumb', 'mtime', 'note',
-                                          'volume', 'iou_3d', 'iou_mean_views')})
+                                          'volume', 'iou_3d', 'iou_mean_views', 'gravity')})
             _GALLERY_CACHE[name] = hit
         out.append(hit[1])
     return out
@@ -1669,6 +1684,9 @@ def _app():
         if not isinstance(tb, (int, float)):
             raise HTTPError(400, 'bad time budget')
         tb = int(min(max(tb, TIME_BUDGET['min']), TIME_BUDGET['max']))
+        gravity = body.get('gravity', 'on')
+        if gravity not in ('on', 'off'):
+            raise HTTPError(400, 'gravity must be "on" or "off"')
         name = 'scan_app_' + time.strftime('%Y%m%d_%H%M%S')
         k = 2
         while (BUILDS / name).exists():
@@ -1677,7 +1695,7 @@ def _app():
         known = await asyncio.to_thread(planner_flags)
         try:
             argv, meta = await asyncio.to_thread(build_plan, body.get('shape'), body.get('size'), ids, tb, name,
-                                                 APP_CONFIG['workers'], known)
+                                                 APP_CONFIG['workers'], known, print, gravity)
         except ValueError as e:
             raise HTTPError(400, f'cannot use this shape: {e}') from None
         job = BuildJob(name, argv, meta)

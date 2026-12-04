@@ -262,6 +262,115 @@ def test_volume_targets():
           f'{time.time() - t0:.0f}s')
 
 
+def _t_shape(post_w=0.1, post_h=0.3, bar_w=0.7, bar_t=0.1, p=0.005):
+    """A T: a thin post and a wide bar on top. With 0.1 m cubes the bar's ends cannot stand."""
+    origin, shape = T._grid(-bar_w / 2, bar_w / 2, post_h + bar_t, p)
+    post = T.rect_mask(origin, shape, p, -post_w / 2, post_w / 2, 0, post_h)
+    bar = T.rect_mask(origin, shape, p, -bar_w / 2, bar_w / 2, post_h, post_h + bar_t)
+    return T.Target('t_shape', post | bar, origin, p, None, None, {})
+
+
+def test_gravity_off():
+    """Gravity off (strategy arrange): a small arranged build is checked (no overlap above the tolerance, nothing
+    below the floor, nothing moves in 1 s without gravity), has no tilt numbers and says gravity off in build.json
+    and progress.json; an overhang target that cannot stand with gravity on is matched better with gravity off.
+    Also: Scene's gravity keyword, and the checks fail when objects overlap."""
+    _fixtures()
+    import json
+    from stackgen import sim
+    t = _t_shape()
+    assert P.choose_strategy(P.Config(gravity='off'), t, ['synth_box']) == 'arrange'
+    assert P.choose_strategy(P.Config(strategy='arrange'), t, ['synth_box']) == 'arrange'
+    assert P.choose_strategy(P.Config(), t, ['synth_box']) == 'greedy'          # gravity on: unchanged
+    try:
+        P.choose_strategy(P.Config(gravity='off', objective='height'), None, ['synth_box'])
+        assert False, 'height objective with gravity off must be refused'
+    except ValueError:
+        pass
+    sc = sim.Scene([sim.Placement('synth_box', [0, 0, 0.5], [1, 0, 0, 0], 1.0)])
+    assert np.allclose(sc.model.opt.gravity, [0, 0, -9.81])                       # default unchanged
+    sc.close()
+    sc = sim.Scene([sim.Placement('synth_box', [0, 0, 0.5], [1, 0, 0, 0], 1.0)], gravity=(0, 0, 0))
+    sc.step(500)
+    assert np.allclose(sc.model.opt.gravity, 0) and abs(sc.poses()[0, 2] - 0.5) < 1e-9
+    sc.close()
+    # the final check: two cubes 1 mm apart pass; 5 mm of overlap or a cube through the floor fail
+    q = np.array([1.0, 0, 0, 0])
+    cfg0 = P.Config()
+    ok = P.verify_arranged([('synth_box', np.r_[0, 0, 0.3, q], 1.0), ('synth_box', np.r_[0.201, 0, 0.3, q], 1.0)], cfg0)
+    assert ok['ok'] and ok['max_penetration_m'] <= cfg0.arrange_pen_tol and ok['max_move_m'] <= 1e-3, ok
+    bad = P.verify_arranged([('synth_box', np.r_[0, 0, 0.3, q], 1.0), ('synth_box', np.r_[0.195, 0, 0.3, q], 1.0)], cfg0)
+    assert not bad['ok'] and bad['bad'] == [1] and bad['max_penetration_m'] > 0.004, bad
+    low = P.verify_arranged([('synth_box', np.r_[0, 0, 0.09, q], 1.0)], cfg0)
+    assert not low['ok'] and low['min_z_m'] < -0.005, low
+    # an overlapping pair is repaired by removing the later object
+    objs, v, n_rm, keep = P.verify_arranged_with_removal(
+        [('synth_box', np.r_[0, 0, 0.3, q], 1.0), ('synth_box', np.r_[0.195, 0, 0.3, q], 1.0),
+         ('synth_box', np.r_[0, 0.25, 0.3, q], 1.0)], cfg0, log=lambda s: None)
+    assert v['ok'] and n_rm == 1 and keep == [0, 2], (v, keep)
+
+    t0 = time.time()
+    res = {}
+    for grav in ('on', 'off'):
+        cfg = P.Config(strategy='masonry', gravity=grav, workers=4, scale_min=0.5, scale_max=0.5, n_scales=1,
+                       time_budget=12, patience=3, masonry_restarts=4, gif=True, render_size=(320, 240),
+                       accept='rest')
+        res[grav] = P.run(f'_test_gravity_{grav}', cfg, t, ['synth_box'], log=lambda s: None)
+    r = res['off']
+    f = r['final']
+    assert r['strategy'] == 'arrange' and r['gravity'] == 'off' and r['verified'], r.get('verify')
+    v = r['verify']
+    assert v['max_penetration_m'] <= 0.002 and v['min_z_m'] >= -0.002 and v['max_move_m'] <= 0.001, v
+    assert f['min_tilt_deg'] is None and f['tilt_deg'] is None
+    assert all(p['parents'] == [] for p in r['placements'])
+    out = P.BUILDS / '_test_gravity_off'
+    b = json.loads((out / 'build.json').read_text())
+    assert b['gravity'] == 'off' and b['config']['gravity'] == 'off' and b['final']['min_tilt_deg'] is None
+    pr = json.loads((out / 'progress.json').read_text())
+    assert pr['status'] == 'done' and pr['gravity'] == 'off' and pr['min_tilt_deg'] is None and pr['verified']
+    for fn in ('final.png', 'front.png', 'silhouette.png', 'build.gif', 'target.png'):
+        assert (out / fn).exists(), fn
+    assert not (out / 'tilt.png').exists()
+    from stackgen import place_plan as PP                                       # no arm plan for floating items
+    try:
+        PP.make_plan('_test_gravity_off', check_time=0, verbose=False)
+        assert False, 'place_plan must refuse a gravity-off build'
+    except PP.GravityOffBuild as e:
+        assert 'gravity off' in str(e)
+    # independent re-check of the saved poses: no contact deeper than the tolerance
+    objs = [(p['asset_id'], np.asarray(p['pose']), p['scale_mult']) for p in r['placements']]
+    sc = sim.Scene(P._placements(objs), gravity=(0, 0, 0))
+    c = sc.contacts(include_inactive=True)
+    assert len(c) == 0 or float(-np.min(c.dist)) <= 0.002
+    sc.close()
+    on = res['on']
+    assert on['gravity'] == 'on' and on['strategy'] == 'masonry'
+    assert on['final']['min_tilt_deg'] is not None
+    assert json.loads((P.BUILDS / '_test_gravity_on' / 'progress.json').read_text())['gravity'] == 'on'
+    assert f['iou'] > on['final']['iou'] + 0.15, (f['iou'], on['final']['iou'])
+    print(f'  gravity off: iou={f["iou"]:.3f} n={f["n_objects"]} vs on iou={on["final"]["iou"]:.3f} '
+          f'n={on["final"]["n_objects"]} {time.time() - t0:.0f}s')
+
+
+def test_rollback_deep():
+    """Final verification of a build whose last 5 prefixes all fail (an object floating in mid-air early in the
+    build order): the rollback bisects the prefix length and keeps the largest prefix that stands."""
+    _fixtures()
+    q = [1.0, 0, 0, 0]
+    objs = [('synth_box', np.r_[0.0, 0, 0.1, q], 1.0),
+            ('synth_box', np.r_[0.0, 0.6, 0.6, q], 1.0)]                         # floats: falls
+    objs += [('synth_box', np.r_[0.3 * (k + 1), 0, 0.1, q], 1.0) for k in range(8)]
+    logs = []
+    cfg = P.apply_accept(P.Config(accept='rest'))
+    vobjs, v, popped = P.verify_with_rollback(objs, cfg, logs.append)
+    assert v['ok'] and len(vobjs) == 1 and popped == 9, (len(vobjs), popped, logs)
+    assert v['rollback']['method'] == 'bisect' and v['rollback']['kept'] == 1 and v['rollback']['removed'] == 9
+    assert any('rollback: kept 1 of 10' in s for s in logs), logs
+    # candidates keep the short rollback (as before)
+    vobjs2, v2, popped2 = P.verify_with_rollback(objs, cfg, lambda s: None, deep=False)
+    assert not v2['ok'] and vobjs2 == [] and popped2 == 5
+
+
 def test_parts_split():
     """parts.parts_of splits the stick bug into 3 leg pairs, a body and the antennae; the masks cover the target."""
     from stackgen import parts as PT

@@ -19,6 +19,10 @@ approach height that clears everything placed so far), whether the vertical desc
 Whether everything also came to a full rest is recorded (`rested`); planner builds are often only quasi-static
 (mm-scale creep), so it is not required.
 
+Gravity-off builds (planner --gravity off, "arranged") are refused: their objects float and overlap nothing,
+so no arm can place them one by one onto a table. make_plan raises GravityOffBuild; the command line prints
+the reason and exits with status 2.
+
 Frames and units as in SPEC.md: metres, z up, poses (x y z qw qx qy qz), floor/table top at z = 0.
 `--workspace-scale K` shrinks (or grows) the whole build by K about its footprint centre and moves that centre
 to `--workspace-center`: positions x K, scale_mult x K. Used to fit a build into a small arm's workspace; the
@@ -45,6 +49,14 @@ def _qmat(q):
     return np.array([[1 - 2 * (y * y + z * z), 2 * (x * y - w * z), 2 * (x * z + w * y)],
                      [2 * (x * y + w * z), 1 - 2 * (x * x + z * z), 2 * (y * z - w * x)],
                      [2 * (x * z - w * y), 2 * (y * z + w * x), 1 - 2 * (x * x + y * y)]])
+
+
+class GravityOffBuild(ValueError):
+    """The build was made with gravity off: there is no placement sequence for it."""
+
+
+def is_gravity_off(b):
+    return b.get('gravity') == 'off' or (b.get('config') or {}).get('gravity') == 'off'
 
 
 def load_build(name):
@@ -135,6 +147,11 @@ def scale_build(placements, k, center_to):
 def make_plan(name, arm_base=None, check_time=2.0, staging=None, workspace_scale=None, workspace_center=(0.0, 0.0),
               recompute_support=False, friction=None, verbose=True):
     b, path = load_build(name)
+    if is_gravity_off(b):
+        raise GravityOffBuild(
+            f'{b.get("name", name)} was built with gravity off (an arranged build: objects float in place and '
+            'nothing has to stand), so there is no order in which an arm could place it. Use a build made with '
+            'gravity on (planner --gravity on, the default).')
     friction = float(friction if friction is not None else b.get('config', {}).get('friction', 0.6))
     placements = [dict(asset_id=q['asset_id'], pose=list(map(float, q['pose'])), scale_mult=float(q['scale_mult']),
                        category=q.get('category', '')) for q in b['placements']]
@@ -218,8 +235,13 @@ def main(argv=None):
     ap.add_argument('--workspace-center', type=float, nargs=2, default=(0.0, 0.0))
     ap.add_argument('--recompute-support', action='store_true', help='ignore build.json parents, use stackgen.sim')
     args = ap.parse_args(argv)
-    plan = make_plan(args.build, args.arm_base, args.check_time, args.staging, args.workspace_scale,
-                     args.workspace_center, args.recompute_support)
+    try:
+        plan = make_plan(args.build, args.arm_base, args.check_time, args.staging, args.workspace_scale,
+                         args.workspace_center, args.recompute_support)
+    except GravityOffBuild as e:
+        import sys
+        print(f'place_plan: {e}', file=sys.stderr)
+        sys.exit(2)
     out = Path(args.out) if args.out else OUT / f'{Path(plan["build"]).name}.json'
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(plan, indent=1))

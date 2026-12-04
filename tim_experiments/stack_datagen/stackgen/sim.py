@@ -348,20 +348,22 @@ class Scene:
 
     def __init__(self, placements, friction=0.6, timestep=TIMESTEP, assets_root=None, *,
                  impratio=IMPRATIO, noslip_iterations=NOSLIP_ITERS, solref=None, solimp=SOLIMP,
-                 condim=CONDIM, render_geoms=None):
+                 condim=CONDIM, render_geoms=None, gravity=None):
         t0 = time.perf_counter()
         self.placements = [_as_placement(p) for p in placements]
         self.n = len(self.placements)
         self.friction = float(friction)
         self.timestep = float(timestep)
         self.assets_root = assets_root
+        # gravity vector (m/s^2); None = the default (0, 0, -9.81). (0, 0, 0) is used for arranged builds.
+        self._gravity = None if gravity is None else [float(g) for g in gravity]
         # default render mode (drawing only; validated when rendering so a bad env var cannot break physics)
         self.render_geoms = RENDER_GEOMS if render_geoms is None else render_geoms
         if solref is None:
             solref = (max(0.01, 5 * self.timestep), 1.0)
         self._kw = dict(friction=friction, timestep=timestep, assets_root=assets_root, impratio=impratio,
                         noslip_iterations=noslip_iterations, solref=solref, solimp=solimp, condim=condim,
-                        render_geoms=render_geoms)
+                        render_geoms=render_geoms, gravity=gravity)
         self._spec_args = (impratio, noslip_iterations, solref, solimp, condim)
         self._geoms = [_asset_geom(p.asset_id, assets_root) for p in self.placements]
         self.scales = np.array([float(p.scale_mult) for p in self.placements])
@@ -408,7 +410,7 @@ class Scene:
         o.impratio = impratio
         o.noslip_iterations = int(noslip_iterations)
         o.disableflags |= int(mujoco.mjtDisableBit.mjDSBL_AUTORESET)   # we detect blow-ups ourselves
-        o.gravity = [0.0, 0.0, -9.81]
+        o.gravity = [0.0, 0.0, -9.81] if getattr(self, '_gravity', None) is None else list(self._gravity)
         spec.compiler.inertiafromgeom = mujoco.mjtInertiaFromGeom.mjINERTIAFROMGEOM_FALSE
         self._visual_setup(spec)
         fr = [self.friction, TORSION, 1e-4]

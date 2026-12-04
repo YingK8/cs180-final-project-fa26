@@ -423,6 +423,74 @@ def test_volume_build():
           f"live frames {seen['live']} (structure drawn: {seen['n_live']} objects)")
 
 
+def test_gravity_toggle():
+    """The page's gravity choice: default on (the command line is unchanged), off adds --gravity off --strategy
+    arrange; a short gravity-off build reports gravity 'off' in status, result, gallery and progress.json, has no
+    tilt number and is checked; a bad value is refused; the page has the labelled radio buttons."""
+    from stackgen import app as A
+    start_server()
+    st, b = call('GET', '/')
+    page = b.decode()
+    assert st == 200 and 'name="gravity" value="on" checked' in page and 'name="gravity" value="off"' in page
+    assert 'really stacked, checked in physics' in page and 'arranged in the air, nothing has to stand' in page
+    st, b = call('GET', '/static/app.js')
+    assert st == 200 and b'gravity: gravityValue()' in b and b"'arranged'" in b and b"'stacked'" in b
+    shape = {'kind': 'preset', 'key': 'tower'}
+    flags = A.planner_flags()
+    argv_on, meta_on = A.build_plan(shape, {'dim': 'auto'}, pool(), 30, '_app_test_plan_on', 4, flags)
+    assert '--gravity' not in argv_on and argv_on[argv_on.index('--strategy') + 1] == 'masonry', argv_on
+    assert meta_on['gravity'] == 'on'
+    argv_off, meta_off = A.build_plan(shape, {'dim': 'auto'}, pool(), 30, '_app_test_plan_off', 4, flags,
+                                      gravity='off')
+    assert argv_off[argv_off.index('--gravity') + 1] == 'off' and argv_off[argv_off.index('--strategy') + 1] == 'arrange'
+    assert meta_off['gravity'] == 'off' and meta_off['settings']['gravity'] == 'off'
+    # the rest of the command line is the same (the seed is drawn per build; the names differ here)
+
+    def flags_of(a):
+        out, k = {}, None
+        for x in a[4:]:
+            if x.startswith('--'):
+                k = x
+                out[k] = []
+            elif k is not None:
+                out[k].append(x)
+        return {f: v for f, v in out.items() if f not in ('--gravity', '--strategy', '--seed', '--name')}
+    assert flags_of(argv_off) == flags_of(argv_on), (argv_off, argv_on)
+    v3, m3 = A.build_plan({'kind': 'preset', 'key': 'lying_figure'}, {'dim': 'auto'}, POOL_3D, 30,
+                          '_app_test_plan_3d', 4, flags, gravity='off')
+    assert v3[v3.index('--gravity') + 1] == 'off' and v3[v3.index('--fit-target') + 1] == '7.0' and m3['volume']
+    for n in ('_app_test_plan_on', '_app_test_plan_off', '_app_test_plan_3d'):
+        shutil.rmtree(BUILDS / n, ignore_errors=True)
+    st, d = jcall('POST', '/api/build', dict(ids=pool(), shape=shape, size={'dim': 'auto'}, time_budget=15,
+                                             gravity='sideways'))
+    assert st == 400 and 'gravity' in d['error'], (st, d)
+
+    body = dict(ids=POOL_3D, shape={'kind': 'preset', 'key': 'stick_bug_3d'}, size={'dim': 'length', 'm': 0.8},
+                time_budget=15, gravity='off')
+    st, s = jcall('POST', '/api/build', body)
+    assert st == 200 and s['gravity'] == 'off', (st, s)
+    name = s['name']
+    S['builds'].add(name)
+    s, seen = wait_build()
+    assert s['state'] == 'done' and s['gravity'] == 'off', s
+    assert s['min_tilt_deg'] is None, s
+    r = s['result']
+    assert r['gravity'] == 'off' and r['verified'] is True and r['min_tilt_deg'] is None, r
+    assert r['max_penetration_m'] is not None and r['max_penetration_m'] <= 0.002, r
+    assert 'tilt.png' not in r['files'] and 'build.gif' in r['files'] and 'turntable.gif' in r['files'], r['files']
+    pr = json.loads((BUILDS / name / 'progress.json').read_text())
+    assert pr['gravity'] == 'off' and pr['min_tilt_deg'] is None and pr['verified'] is True, pr
+    app = json.loads((BUILDS / name / 'app_build.json').read_text())
+    assert app['gravity'] == 'off' and '--gravity' in app['command'], app
+    st, rows = jcall('GET', '/api/builds')
+    row = next(x for x in rows if x['name'] == name)
+    assert row['gravity'] == 'off' and row['min_tilt_deg'] is None, row
+    assert all(x['gravity'] in ('on', 'off') for x in rows), rows[:3]
+    print(f"  gravity off build {name}: {r['n_objects']} objects, 3D match {r['iou_3d']:.3f}, 9 directions "
+          f"{r['iou_mean_views']:.3f}, max penetration {r['max_penetration_m'] * 1000:.2f} mm, "
+          f"live frames {seen['live']} (structure drawn: {seen['n_live']} objects)")
+
+
 def test_stdout_fallback():
     """Without progress.json (--no-progress-file) the status comes from the planner's log lines and the live view
     shows only the target outline; the build still finishes with its images."""
@@ -469,7 +537,7 @@ def cleanup():
 if __name__ == '__main__':
     only = set(sys.argv[1:])
     tests = [test_upload_rejections, test_upload_import, test_build, test_cancel, test_volume_build,
-             test_stdout_fallback]
+             test_gravity_toggle, test_stdout_fallback]
     failed = 0
     try:
         for t in tests:
