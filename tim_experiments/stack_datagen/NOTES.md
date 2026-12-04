@@ -192,12 +192,35 @@ his pilot; more steps keep improving angle, off-surface and compactness (all wei
 0.15 deg, compact 0.58 vs goal 0.587) but collisions rise (0.19 -> 0.23; v5 unchanged 0.13) and forgetting grows
 unless the "remember v5" loss is used (class change 0.05 vs 1.65).
 
-### Robot arm direction (Tim, 14:55) — in progress
+### Robot arm direction: ROS 2 + Gazebo + AR4 (Tim, 14:55; results 16:15)
 
 Tim wants this to happen with a robot arm later: "it generates, then generates a way to place it", on an AR4
-simulator. Started: ROS 2 + Gazebo in Docker (`ros/`, `ROS.md`), the Annin Robotics AR4 with MoveIt, export of
-our objects and builds to Gazebo (`stackgen/export_sdf.py`), and a placing sequence from a build
-(`stackgen/place_plan.py`: order, pick and place poses, partial-structure stability check per step).
+simulator. Now in place, all in Docker (`ros/`, [ROS.md](ROS.md)); nothing installed on the host.
+
+- Image `stackgen-ros:jazzy` (6.67 GB): ROS 2 Jazzy, Gazebo Harmonic, ros_gz, ros2_control, MoveIt 2, and the
+  Annin Robotics AR4 from `ycheng517/ar4_ros_driver` at a pinned commit. GPU rendering, private network,
+  `ROS_DOMAIN_ID=87`. Run from this folder: `ros/run.sh build | up | shell | gui | test | down`.
+- `stackgen/export_sdf.py`: an asset becomes a Gazebo model, a `build.json` becomes a world.
+- `stackgen/place_plan.py`: a build becomes a placing sequence (supports first; pick pose, place pose, straight
+  down approach; MuJoCo check that the partial structure stands after each step). Steps that pass: 33/33,
+  20/20, 10/10 on three builds.
+
+| check | result |
+|---|---|
+| clock through the bridge | pass |
+| 5 scans at rest on a table vs MuJoCo | pass, 0.2-6.0 mm apart |
+| 33-object wall held for 5 s | **fail**: 13/33 within 2 cm in Gazebo (MuJoCo 33/33) |
+| camera frame, textured scans | pass |
+| AR4: controllers, joint states, trajectory, gripper | pass |
+| MoveIt plan and execute to a pose above the table | pass, 2.3 mm from the goal |
+| AR4 moves above a pick pose and a place pose from a place plan | pass (motion only, nothing grasped) |
+
+- Gazebo cannot judge our builds: the same wall MuJoCo holds slides apart there. MuJoCo stays the judge.
+- AR4 against our builds: gripper opens 28.8 mm and the narrowest object in any scan build is 35 mm (median
+  88 mm), so nothing fits without a wider gripper or suction; reach 629 mm, so 1-1.7 m walls cannot be built
+  from one position; payload about 1.9 kg. Four small builds fit its workspace.
+- Host-side tests `tests/test_export_sdf.py` pass (5/5, my run). The container checks are as reported by the
+  job that built them; I did not re-run them.
 
 ### What is reusable from Kevin's experiments (survey, 2026-12-03 afternoon)
 
