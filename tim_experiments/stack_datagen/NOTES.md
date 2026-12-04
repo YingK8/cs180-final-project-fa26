@@ -222,6 +222,40 @@ simulator. Now in place, all in Docker (`ros/`, [ROS.md](ROS.md)); nothing insta
 - Host-side tests `tests/test_export_sdf.py` pass (5/5, my run). The container checks are as reported by the
   job that built them; I did not re-run them.
 
+### Composition library: results (16:40)
+
+`stackgen/compose.py`, [COMPOSE.md](COMPOSE.md), tests 8/8 (my run). For a pool of objects it searches pairs,
+columns, bridges, rows and nests, and keeps the ones that survive perturbation: 12 trials of jitter, kicks and
+a 4 deg gravity tilt, robust = at least 75% survive. Libraries are under `data/stackgen/compose/`.
+
+| pool | time | ordered pairs screened | robust pairs / columns / bridges / rows / nests |
+|---|---|---|---|
+| 8 page items | 600 s | 64/64 | 3190 / 2303 / 971 / 68 / 0 |
+| 74 scans | 2400 s | 5476/5476 | 7117 / 701 / 1881 / 816 / 488 |
+| 60 PartNet objects | 1800 s | 3600/3600 | 3201 / 584 / 1833 / 421 / 86 |
+
+- The trained placer finds standing placements on scans about twice as often as the geometric proposals
+  (74 scans: 48% per sample vs 21-23% guided/aligned, 14% random), the same factor as on PartNet.
+- Perturbation testing removes a lot: 26% of stacked pair placements on the 74 scans are not robust, and
+  45% of columns, 16% of bridges, 37% of rows that pass the plain "stacked" rule fail it.
+- Units have real margin: medians on the 74 scans are 6.6 deg (pairs) to 14.8 deg (bridges), against about
+  0.7 deg for today's whole builds. 84-93% of units have at least 2 deg.
+- Size: tallest column with at least 2 deg and 3 objects is 0.46 m (74 scans); widest bridge with 10 cm
+  clearance is 0.32 x 0.30 m (a board game across two waste baskets). Units are capped at 6 objects.
+- Re-simulating 25 random units per kind at a new place reproduced all of them (567/567 over four libraries).
+- Limits: slow creepers pass (filter on tilt margin too); round objects are excluded; some units are silly
+  but legal (upside-down furniture piles, a mug in a plate's well counted as a nest).
+- Not done: the planner does not use these units yet. That, with `contact.propose` as a proposal source, is
+  the next planner round.
+
+### Gravity as an option (Tim's decision, 16:15) — in progress
+
+Asked whether builds must physically stand or may be arranged without gravity, Tim answered: "can you make
+gravity an option". Gravity on stays the default and unchanged. Gravity off = objects arranged in space to
+match the shape: no drop, no support, no tilt test; only no passing through each other. Being added to the
+planner (`--gravity on|off`) and to the page (a choice in the build step), together with a fix for builds that
+end with nothing when the final check fails at every rollback depth.
+
 ### What is reusable from Kevin's experiments (survey, 2026-12-03 afternoon)
 
 Read-only survey of `kevin_experiments/` here and of the remote branches `kevin-stacking` and
@@ -456,6 +490,7 @@ The greedy search favours big boxy furniture. Results vary a lot with the random
    budgets and bigger pools for the showpiece; (b) add an "arranged" mode that packs items into the outline
    with no gravity (pinned), which would match the shape closely but is no longer stacking; (c) both, with
    a toggle on the page. Also to confirm: copies scaled 1-1.5x (my assumption) or real size only.
+   **Answered 2026-12-03 16:15: (c), gravity is an option.** The scale question is still open.
 
 1. **Sizes and masses.** Objects are at one real-world size per category (+-15%) and the pair data adds a
    scale jitter on top. For "fun" stacking you may prefer free scaling (the planner got 16 m with 0.5-2x
