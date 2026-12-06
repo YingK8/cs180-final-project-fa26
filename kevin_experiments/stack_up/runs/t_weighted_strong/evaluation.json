@@ -1,0 +1,470 @@
+{
+ "TO-Scene: real table": {
+  "objects": {
+   "mean": 6.52,
+   "standard error": 0.3370939382906837,
+   "tables": 100
+  },
+  "stacked share": {
+   "mean": 0.0,
+   "standard error": 0.0,
+   "tables": 100
+  },
+  "stacked pairs seen in training": null,
+  "any corner off its support": {
+   "mean": 0.060295454545454555,
+   "standard error": 0.015305273147064102,
+   "tables": 100
+  },
+  "over the table edge (> 1 cm)": {
+   "mean": 0.05229545548558235,
+   "standard error": 0.014787098728654099,
+   "tables": 100
+  },
+  "pair overlap": {
+   "mean": 0.013970133163966239,
+   "standard error": 0.005090207807819146,
+   "tables": 100
+  },
+  "stayed put in physics": {
+   "mean": 0.9493831168831168,
+   "standard error": 0.021549798241461575,
+   "tables": 40
+  },
+  "class mix difference": {
+   "mean": 0.0,
+   "standard error": null,
+   "tables": 100
+  }
+ },
+ "TO-Scene: generated, best of 8": {
+  "objects": {
+   "mean": 6.6,
+   "standard error": 0.30583550077673055,
+   "tables": 100
+  },
+  "stacked share": {
+   "mean": 0.0,
+   "standard error": 0.0,
+   "tables": 100
+  },
+  "stacked pairs seen in training": null,
+  "any corner off its support": {
+   "mean": 0.0029166666666666664,
+   "standard error": 0.0020732077164843455,
+   "tables": 100
+  },
+  "over the table edge (> 1 cm)": {
+   "mean": 0.002916666716337204,
+   "standard error": 0.002073207756112346,
+   "tables": 100
+  },
+  "pair overlap": {
+   "mean": 0.0033342079682783647,
+   "standard error": 0.0014420073322057182,
+   "tables": 99
+  },
+  "stayed put in physics": {
+   "mean": 0.973996212121212,
+   "standard error": 0.01065756404774012,
+   "tables": 40
+  },
+  "class mix difference": {
+   "mean": 0.10403421521186829,
+   "standard error": null,
+   "tables": 100
+  }
+ },
+ "TO-Scene: generated, one draw (the model alone)": {
+  "objects": {
+   "mean": 6.65,
+   "standard error": 0.29314560108305127,
+   "tables": 100
+  },
+  "stacked share": {
+   "mean": 0.0,
+   "standard error": 0.0,
+   "tables": 100
+  },
+  "stacked pairs seen in training": null,
+  "any corner off its support": {
+   "mean": 0.09538528138528138,
+   "standard error": 0.018025920745042293,
+   "tables": 100
+  },
+  "over the table edge (> 1 cm)": {
+   "mean": 0.0730638537555933,
+   "standard error": 0.01359558422449662,
+   "tables": 100
+  },
+  "pair overlap": {
+   "mean": 0.06189629825942143,
+   "standard error": 0.011991660549591185,
+   "tables": 99
+  },
+  "stayed put in physics": {
+   "mean": 0.8302297702297704,
+   "standard error": 0.0281851883529168,
+   "tables": 40
+  },
+  "class mix difference": {
+   "mean": 0.11373910307884216,
+   "standard error": null,
+   "tables": 100
+  }
+ },
+ "InternScenes scans: real table": {
+  "objects": {
+   "mean": 2.08,
+   "standard error": 0.2990489977082401,
+   "tables": 100
+  },
+  "stacked share": {
+   "mean": 0.0,
+   "standard error": 0.0,
+   "tables": 100
+  },
+  "stacked pairs seen in training": null,
+  "any corner off its support": {
+   "mean": 0.3472156084656085,
+   "standard error": 0.04427319701314909,
+   "tables": 100
+  },
+  "over the table edge (> 1 cm)": {
+   "mean": 0.26912037082016466,
+   "standard error": 0.041137348208605,
+   "tables": 100
+  },
+  "pair overlap": {
+   "mean": 0.06717171745769905,
+   "standard error": 0.042008461745117014,
+   "tables": 33
+  },
+  "stayed put in physics": {
+   "mean": 0.9797619047619047,
+   "standard error": 0.013440341138843324,
+   "tables": 40
+  },
+  "class mix difference": {
+   "mean": 0.0,
+   "standard error": null,
+   "tables": 100
+  }
+ },
+ "InternScenes scans: generated, best of 8": {
+  "objects": {
+   "mean": 1.76,
+   "standard error": 0.16643620429765307,
+   "tables": 100
+  },
+  "stacked share": {
+   "mean": 0.0,
+   "standard error": 0.0,
+   "tables": 100
+  },
+  "stacked pairs seen in training": null,
+  "any corner off its support": {
+   "mean": 0.08,
+   "standard error": 0.027265992434429075,
+   "tables": 100
+  },
+  "over the table edge (> 1 cm)": {
+   "mean": 0.08,
+   "standard error": 0.027265992434429075,
+   "tables": 100
+  },
+  "pair overlap": {
+   "mean": 0.05784832630996351,
+   "standard error": 0.029312181622746604,
+   "tables": 27
+  },
+  "stayed put in physics": {
+   "mean": 0.9833333333333332,
+   "standard error": 0.016666666666666666,
+   "tables": 40
+  },
+  "class mix difference": {
+   "mean": 0.21940560638904572,
+   "standard error": null,
+   "tables": 100
+  }
+ },
+ "InternScenes scans: generated, one draw (the model alone)": {
+  "objects": {
+   "mean": 1.8,
+   "standard error": 0.1675732916690726,
+   "tables": 100
+  },
+  "stacked share": {
+   "mean": 0.0,
+   "standard error": 0.0,
+   "tables": 100
+  },
+  "stacked pairs seen in training": null,
+  "any corner off its support": {
+   "mean": 0.264,
+   "standard error": 0.041854941633807985,
+   "tables": 100
+  },
+  "over the table edge (> 1 cm)": {
+   "mean": 0.20233333364129066,
+   "standard error": 0.03786088601500748,
+   "tables": 100
+  },
+  "pair overlap": {
+   "mean": 0.139025727351164,
+   "standard error": 0.051965151329553434,
+   "tables": 29
+  },
+  "stayed put in physics": {
+   "mean": 0.9625,
+   "standard error": 0.026343866226301856,
+   "tables": 40
+  },
+  "class mix difference": {
+   "mean": 0.21666668355464935,
+   "standard error": null,
+   "tables": 100
+  }
+ },
+ "InternScenes generated: real table": {
+  "objects": {
+   "mean": 1.94,
+   "standard error": 0.08017657281452499,
+   "tables": 100
+  },
+  "stacked share": {
+   "mean": 0.0,
+   "standard error": 0.0,
+   "tables": 100
+  },
+  "stacked pairs seen in training": null,
+  "any corner off its support": {
+   "mean": 0.04333333333333333,
+   "standard error": 0.018252807541991534,
+   "tables": 100
+  },
+  "over the table edge (> 1 cm)": {
+   "mean": 0.0,
+   "standard error": 0.0,
+   "tables": 100
+  },
+  "pair overlap": {
+   "mean": 0.0,
+   "standard error": 0.0,
+   "tables": 69
+  },
+  "stayed put in physics": {
+   "mean": 1.0,
+   "standard error": 0.0,
+   "tables": 40
+  },
+  "class mix difference": {
+   "mean": 0.0,
+   "standard error": null,
+   "tables": 100
+  }
+ },
+ "InternScenes generated: generated, best of 8": {
+  "objects": {
+   "mean": 1.66,
+   "standard error": 0.07415517445863032,
+   "tables": 100
+  },
+  "stacked share": {
+   "mean": 0.0,
+   "standard error": 0.0,
+   "tables": 100
+  },
+  "stacked pairs seen in training": null,
+  "any corner off its support": {
+   "mean": 0.0,
+   "standard error": 0.0,
+   "tables": 100
+  },
+  "over the table edge (> 1 cm)": {
+   "mean": 0.0,
+   "standard error": 0.0,
+   "tables": 100
+  },
+  "pair overlap": {
+   "mean": 0.006289308363536619,
+   "standard error": 0.006289308363536618,
+   "tables": 53
+  },
+  "stayed put in physics": {
+   "mean": 1.0,
+   "standard error": 0.0,
+   "tables": 40
+  },
+  "class mix difference": {
+   "mean": 0.1086200475692749,
+   "standard error": null,
+   "tables": 100
+  }
+ },
+ "InternScenes generated: generated, one draw (the model alone)": {
+  "objects": {
+   "mean": 1.67,
+   "standard error": 0.07393007889659367,
+   "tables": 100
+  },
+  "stacked share": {
+   "mean": 0.0,
+   "standard error": 0.0,
+   "tables": 100
+  },
+  "stacked pairs seen in training": null,
+  "any corner off its support": {
+   "mean": 0.02,
+   "standard error": 0.012143918126978105,
+   "tables": 100
+  },
+  "over the table edge (> 1 cm)": {
+   "mean": 0.015,
+   "standard error": 0.011135075167680681,
+   "tables": 100
+  },
+  "pair overlap": {
+   "mean": 0.03888888946837849,
+   "standard error": 0.022770149460475498,
+   "tables": 54
+  },
+  "stayed put in physics": {
+   "mean": 0.9875,
+   "standard error": 0.012499999999999999,
+   "tables": 40
+  },
+  "class mix difference": {
+   "mean": 0.10432741791009903,
+   "standard error": null,
+   "tables": 100
+  }
+ },
+ "MesaTask: real table": {
+  "objects": {
+   "mean": 8.03,
+   "standard error": 0.3453749243703694,
+   "tables": 100
+  },
+  "stacked share": {
+   "mean": 0.11666624878389584,
+   "standard error": 0.0185122411356071,
+   "tables": 100
+  },
+  "stacked pairs seen in training": {
+   "mean": 0.9824786324786324,
+   "standard error": 0.010761748645034628,
+   "tables": 39
+  },
+  "any corner off its support": {
+   "mean": 0.047272790934555636,
+   "standard error": 0.009049595311120078,
+   "tables": 100
+  },
+  "over the table edge (> 1 cm)": {
+   "mean": 0.017436508387327194,
+   "standard error": 0.005746110364847006,
+   "tables": 100
+  },
+  "pair overlap": {
+   "mean": 0.03505811104550958,
+   "standard error": 0.00444710735953086,
+   "tables": 100
+  },
+  "stayed put in physics": {
+   "mean": 0.806904761904762,
+   "standard error": 0.03632152572239027,
+   "tables": 40
+  },
+  "class mix difference": {
+   "mean": 0.0,
+   "standard error": null,
+   "tables": 100
+  }
+ },
+ "MesaTask: generated, best of 8": {
+  "objects": {
+   "mean": 8.4,
+   "standard error": 0.4017637880821782,
+   "tables": 100
+  },
+  "stacked share": {
+   "mean": 0.05273215170497779,
+   "standard error": 0.009751874411076522,
+   "tables": 100
+  },
+  "stacked pairs seen in training": {
+   "mean": 0.9032258064516129,
+   "standard error": 0.053978066228004884,
+   "tables": 31
+  },
+  "any corner off its support": {
+   "mean": 0.013127104377104378,
+   "standard error": 0.004291090005258148,
+   "tables": 100
+  },
+  "over the table edge (> 1 cm)": {
+   "mean": 0.002708032801747322,
+   "standard error": 0.0017206713031017022,
+   "tables": 100
+  },
+  "pair overlap": {
+   "mean": 0.03170039832126349,
+   "standard error": 0.008157441324011031,
+   "tables": 100
+  },
+  "stayed put in physics": {
+   "mean": 0.8487807331557331,
+   "standard error": 0.03043259976697296,
+   "tables": 40
+  },
+  "class mix difference": {
+   "mean": 0.23347270488739014,
+   "standard error": null,
+   "tables": 100
+  }
+ },
+ "MesaTask: generated, one draw (the model alone)": {
+  "objects": {
+   "mean": 8.27,
+   "standard error": 0.3834597946870234,
+   "tables": 100
+  },
+  "stacked share": {
+   "mean": 0.06131705277293513,
+   "standard error": 0.009805153420991591,
+   "tables": 100
+  },
+  "stacked pairs seen in training": {
+   "mean": 0.9571428571428572,
+   "standard error": 0.03156578146385369,
+   "tables": 35
+  },
+  "any corner off its support": {
+   "mean": 0.08019497060673532,
+   "standard error": 0.008983604293635764,
+   "tables": 100
+  },
+  "over the table edge (> 1 cm)": {
+   "mean": 0.03769213203340769,
+   "standard error": 0.0064622765707574425,
+   "tables": 100
+  },
+  "pair overlap": {
+   "mean": 0.10854649413377046,
+   "standard error": 0.010874264333126753,
+   "tables": 100
+  },
+  "stayed put in physics": {
+   "mean": 0.6621108670741023,
+   "standard error": 0.036452682923919476,
+   "tables": 40
+  },
+  "class mix difference": {
+   "mean": 0.24745775759220123,
+   "standard error": null,
+   "tables": 100
+  }
+ }
+}

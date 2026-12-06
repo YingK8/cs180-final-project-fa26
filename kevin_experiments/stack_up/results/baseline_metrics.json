@@ -1,0 +1,54 @@
+{
+ "knn": {
+  "objects": 6.833333333333333,
+  "stacked": 0.0,
+  "highest level": 0.0,
+  "table tries that worked": null,
+  "stack tries that worked": null,
+  "distinct classes": 5.666666666666667,
+  "most common class share": 0.24393939393939398,
+  "all stayed put": 0.9722222222222223,
+  "stacked stayed put": null,
+  "start boxes kept": 0.8833333333333333,
+  "seconds": 0.613682230313619
+ },
+ "knn + refine": {
+  "objects": 37.5,
+  "stacked": 13.0,
+  "highest level": 1.1666666666666667,
+  "table tries that worked": 0.33119618785812976,
+  "stack tries that worked": 0.19159416688005532,
+  "distinct classes": 16.0,
+  "most common class share": 0.19781085826868025,
+  "all stayed put": 0.9975490196078431,
+  "stacked stayed put": 0.9919354838709677,
+  "start boxes kept": 0.8833333333333334,
+  "seconds": 568.5881637334824
+ },
+ "layoutgpt": {
+  "objects": 6.0,
+  "stacked": 0.8333333333333334,
+  "highest level": 0.5,
+  "table tries that worked": null,
+  "stack tries that worked": null,
+  "distinct classes": 4.0,
+  "most common class share": 0.3837121212121212,
+  "all stayed put": 0.6877525252525252,
+  "stacked stayed put": 0.16666666666666666,
+  "start boxes kept": 0.6422979797979798,
+  "seconds": 0.08538683255513509
+ },
+ "layoutgpt + refine": {
+  "objects": 54.333333333333336,
+  "stacked": 24.5,
+  "highest level": 1.5,
+  "table tries that worked": 0.357739743792395,
+  "stack tries that worked": 0.15737400644849367,
+  "distinct classes": 21.5,
+  "most common class share": 0.15209417840448217,
+  "all stayed put": 1.0,
+  "stacked stayed put": 1.0,
+  "start boxes kept": 0.6422979797979798,
+  "seconds": 763.3311383326849
+ }
+}

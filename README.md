@@ -1,14 +1,16 @@
-# CS 180: 3D point clouds and table scenes with flow matching
+# CS 180 — Final Project
+[google drive](https://drive.google.com/drive/folders/1bNsRn3a6OSVzhzZIIkZG1gD99Xb135vb)
 
 Most of these models start from random noise and move it, step by step, into a 3D shape or an object's place on a table.
-This branch, `kevin-stacking`, focuses on **objects stacked on other objects**.
+This work focuses on **objects stacked on other objects**.
 
 ## Stacking (current work)
 
 | File in `kevin_experiments/stack_up/` | What it does |
 |---|---|
 | [`stack_up.ipynb`](kevin_experiments/stack_up/stack_up.ipynb) | Fills a table, then uses flat objects as new tables. Uses the trained v5 table model; trains nothing. |
-| [`stack_table_model.ipynb`](kevin_experiments/stack_up/stack_table_model.ipynb) | A new model that also picks what each object rests on. Only a short test run so far, not fully trained. |
+| [`stack_table_model.ipynb`](kevin_experiments/stack_up/stack_table_model.ipynb) | A model that picks each object's class, real size and what it rests on (the table or an object), then places it on that support with a flow. Trained with Mingliang's overlap and table-boundary losses, weighted by flow time t, at 4 times his weights. Generation keeps the best of 8 placements by a hand-written overlap and overhang check. Weights, notebook and scores: [`stack_up/runs/t_weighted_strong`](kevin_experiments/stack_up/runs/t_weighted_strong). Report: `results/stack_report.html` (built by `make_stack_report.py`). |
+| [`render_3d/`](kevin_experiments/stack_up/render_3d) | Draws saved scenes with coloured MesaTask 3D models (Kaggle kernel `table-scenes-render`). |
 | [`count_mesatask_stacks.py`](kevin_experiments/stack_up/count_mesatask_stacks.py) | Counts the stacks in the MesaTask dataset. |
 
 The v5 table model that `stack_up.ipynb` uses is in [`object_ar/runs/v5`](kevin_experiments/object_ar/runs/v5).

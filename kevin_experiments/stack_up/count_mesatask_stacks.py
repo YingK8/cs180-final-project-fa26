@@ -38,7 +38,8 @@ def count_stacks():
     for layout_path in sorted(MESATASK_DIR.glob('Layout_info/*/*/layout.json')):
         table_type = layout_path.parent.parent.name
         funnel['layouts'] += 1
-        layout_objects = json.load(open(layout_path))['objects']
+        layout = json.load(open(layout_path))
+        layout_objects = layout['objects']
         funnel['objects'] += len(layout_objects)
         layout_objects = [o for o in layout_objects if o['retrieved_uid'] in asset_categories]
         funnel['objects with a category'] += len(layout_objects)
@@ -92,7 +93,8 @@ def count_stacks():
             levels[level] += 1
         if any(supports):
             tables_with_stacks.append({'table': layout_path.parent.name, 'table_type': table_type, 'categories': categories, 'upright': upright.tolist(),
-                                       'boxes': boxes.round(4).tolist(), 'supports': supports})
+                                       'boxes': boxes.round(4).tolist(), 'supports': supports,
+                                       'table_zone_xxyy': (np.array(layout['item_placement_zone'], float) / 100).round(4).tolist()})
     funnel['tables with a stacked object'] = sum(any(s and s[1] == 'on' for s in t['supports']) for t in tables_with_stacks)
     funnel['rare-class objects object_ar also drops'] = sum(n for n in category_counts_when_resting.values() if n < MIN_CLASS_COUNT)
     named = lambda counter: [[*key, count] for key, count in counter.most_common(40)]

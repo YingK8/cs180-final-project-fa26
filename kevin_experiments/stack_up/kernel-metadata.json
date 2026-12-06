@@ -9,5 +9,5 @@
   "enable_internet": true,
   "dataset_sources": ["kevinseriousying/table-ar-4-datasets-model"],
   "competition_sources": [],
-  "kernel_sources": ["kevinseriousying/table-ar-v5-scales"]
+  "kernel_sources": ["kevinseriousying/table-ar-v5-scales", "kevinseriousying/table-knn-exemplars", "kevinseriousying/table-layoutgpt-qwen"]
 }

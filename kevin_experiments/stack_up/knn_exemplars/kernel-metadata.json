@@ -1,0 +1,13 @@
+{
+  "id": "kevinseriousying/table-knn-exemplars",
+  "title": "Table KNN exemplars",
+  "code_file": "knn_exemplars.py",
+  "language": "python",
+  "kernel_type": "script",
+  "is_private": true,
+  "enable_gpu": false,
+  "enable_internet": false,
+  "dataset_sources": ["kevinseriousying/table-ar-4-datasets-model"],
+  "competition_sources": [],
+  "kernel_sources": ["kevinseriousying/table-ar-v5-scales", "kevinseriousying/mesatask-stack-count"]
+}
