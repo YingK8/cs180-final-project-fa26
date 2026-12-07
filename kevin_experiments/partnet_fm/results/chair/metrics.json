@@ -1,0 +1,15 @@
+{
+  "category": "Chair",
+  "epochs": 600,
+  "rotate": false,
+  "n_samples": 617,
+  "n_test": 1217,
+  "model": {
+    "MMD-CD": 0.009970081970095634,
+    "COV-CD": 0.23089564502875926
+  },
+  "real_val": {
+    "MMD-CD": 0.008028804324567318,
+    "COV-CD": 0.36154478225143794
+  }
+}
