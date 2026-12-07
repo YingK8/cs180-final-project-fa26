@@ -19,6 +19,8 @@ This work focuses on **objects stacked on other objects**.
 
 ## Comparison with TabletopGen
 
+![new model as boxes, the same scene through the bridge, and a TabletopGen scene, each simulated for 5 s](tim_experiments/stack_datagen/results/benchmark/compare.gif)
+
 [TabletopGen](https://d-robotics-ai-lab.github.io/TabletopGen.project/) turns text or one image into a tabletop scene of generated meshes.
 We score our scenes and their 18 released scenes with the same code.
 

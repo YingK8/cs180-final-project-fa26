@@ -4,6 +4,7 @@
   ours         score scene JSONs twice: the boxes as generated, and real objects put in their place (bridge.py)
   tabletopgen  import TabletopGen's released GLB scenes (one asset per object) and score them
   table        results/benchmark/benchmark.md and benchmark.json: our rows, their scenes, their published numbers
+  gif          results/benchmark/*.gif: the 5 s of simulation behind DSS, side by side
 
 Scores, as defined in the TabletopGen paper (arXiv 2512.01204v4, Sec. 4.1 and supplement 6.3):
   Col_O   share of object pairs that collide at the start pose
@@ -171,7 +172,7 @@ def _between(src, start, end):
     return src[i:] if j < 0 else src[i:j]
 
 
-def load_generator(device=None, source='MesaTask', table_type='unknown'):
+def load_generator(device=None, source='MesaTask', table_type='unknown', weights=None):
     """(generate_table, model, namespace) from the code cells of the notebook that trained the weights. His code is
     run as written. What differs from his Kaggle run, because his training tables are not on this machine:
     the size bank and the table outlines come from v5_scales.pt (the v5 model's, TO-Scene held-out outlines),
@@ -206,15 +207,16 @@ def load_generator(device=None, source='MesaTask', table_type='unknown'):
         'table_sources': torch.full((k,), g['SOURCE_NAMES'].index(source), device=device),
         'table_types': torch.full((k,), g['TABLE_TYPES'].index(table_type), device=device)}
     model = g['StackTableModel']().to(device)
-    model.load_state_dict(torch.load(RUN / 'stack_table_model.pt', map_location=device, weights_only=True))
+    model.load_state_dict(torch.load(weights or RUN / 'stack_table_model.pt', map_location=device, weights_only=True))
     model.eval()
     return g['generate_table'], model, g
 
 
 def generate(tables=None, seeds=(0, 1, 2), source='MesaTask', table_type='unknown', draws=None, out=SCENES,
+             weights=None, prefix='stm',
              device=None, log=_print):
     """Scene JSONs in the format bridge.load_scene reads: <out>/stm_t<table>_s<seed>.json."""
-    gen, model, g = load_generator(device, source, table_type)
+    gen, model, g = load_generator(device, source, table_type, weights)
     out = Path(out)
     out.mkdir(parents=True, exist_ok=True)
     tables = range(len(g['tables']['table_outlines'])) if tables is None else tables
@@ -226,13 +228,14 @@ def generate(tables=None, seeds=(0, 1, 2), source='MesaTask', table_type='unknow
             t0 = time.time()
             boxes, supports = gen(model, int(t), seed=int(s), draws=int(draws))
             boxes = boxes.numpy()
-            d = dict(source='stack_table_model', run=run['kaggle'], weights_sha256=run['checkpoints_sha256']['stack_table_model.pt'],
+            d = dict(source='stack_table_model', run=run['kaggle'],
+                     weights=str(weights) if weights else run['checkpoints_sha256']['stack_table_model.pt'],
                      table_index=int(t), seed=int(s), draws=int(draws), table_source=source, table_type=table_type,
                      size_bank=str(SIZE_BANK.relative_to(REPO)),
                      table_outline=g['tables']['table_outlines'][int(t)].numpy().round(5).tolist(),
                      boxes=boxes.round(5).tolist(), classes=[g['CLASS_NAMES'][int(c)] for c in boxes[:, 6]],
                      supports=[int(v) for v in supports], seconds=time.time() - t0)
-            p = out / f'stm_t{int(t)}_s{int(s)}.json'
+            p = out / f'{prefix}_t{int(t)}_s{int(s)}.json'
             p.write_text(json.dumps(d))
             paths.append(p)
             if log:
@@ -472,6 +475,59 @@ def write_table(sets, out=RESULTS, log=_print):
     return rows
 
 
+# =================================================================================================
+# 6. GIFs of the 5 s of simulation
+
+GIF_W, GIF_H, GIF_FPS = 420, 315, 12
+
+
+def _panel(scene, objects, camera, title):
+    """Frames of SETTLE_S seconds of one scene, labelled with its title and, at the end, how many objects passed."""
+    objects = np.asarray(objects, int)
+    p0 = scene.poses()
+    com0 = scene._world_com(p0)
+    frames = scene.record(SETTLE_S, fps=GIF_FPS, path=None, width=GIF_W, height=GIF_H, camera=camera)
+    p1 = scene.poses()
+    moved = np.linalg.norm(scene._world_com(p1) - com0, axis=1)[objects]
+    turned = np.degrees([sim._qangle(a, b) for a, b in zip(p0[objects, 3:], p1[objects, 3:])])
+    ok = int(((moved < MOVE_M) & (turned < TURN_DEG)).sum())
+    scene.close()
+    out = [B._label(f, f'{title}   t = {k / GIF_FPS:.1f} s', 15) for k, f in enumerate(frames)]
+    last = B._label(frames[-1], f'{title}   {ok} of {len(objects)} stayed put', 15)
+    return out + [last] * (2 * GIF_FPS)                      # hold the verdict for 2 s
+
+
+def _our_panels(path, pool='scans'):
+    sc = B.load_scene(path)
+    objects = np.arange(1, len(sc['boxes']) + 1)
+    cam = B.table_camera(sc)
+    cam['lookat'][2] += TABLE_H - B.TABLE_T
+    return objects, cam, (lambda: raw_box_scene(sc)), (lambda: real_scene(path, pool))
+
+
+def write_gifs(out=RESULTS, new_scene=None, v5_scene=None, ttg='scene_2', log=_print):
+    """compare.gif: the new model's boxes | the same scene through the bridge | a TabletopGen scene.
+    v5.gif: a v5 + nudge scene as boxes | through the bridge."""
+    out = Path(out)
+    out.mkdir(parents=True, exist_ok=True)
+    new_scene = new_scene or SCENES / 'stm_t1_s0.json'
+    v5_scene = v5_scene or B.SCENES / 'kevin_t5_s0_n60_nudge1.json'
+    obj, cam, boxes, real = _our_panels(new_scene)
+    d = import_ttg(TTG / 'scene_gallery' / f'{ttg}.glb')
+    ts, names = ttg_scene(d)
+    jobs = {'compare.gif': [_panel(boxes(), obj, cam, 'New model: boxes'),
+                            _panel(real(), obj, cam, 'New model + bridge'),
+                            _panel(ts, np.arange(1, len(names) + 1), dict(azimuth=135.0, elevation=-35.0), 'TabletopGen')]}
+    obj, cam, boxes, real = _our_panels(v5_scene)
+    jobs['v5.gif'] = [_panel(boxes(), obj, cam, 'v5 + nudge: boxes'), _panel(real(), obj, cam, 'v5 + nudge + bridge')]
+    for name, panels in jobs.items():
+        n = min(len(p) for p in panels)
+        frames = np.stack([np.concatenate([p[k] for p in panels], 1) for k in range(n)])
+        sim._save_gif(frames, out / name, GIF_FPS)
+        if log:
+            log(f'[gif] {out / name}: {n} frames, {(out / name).stat().st_size / 1e6:.1f} MB')
+
+
 DEFAULT_SETS = [
     ('Ours: stack_table_model, boxes as generated', 'stm', 'boxes', 'best of 8 placements'),
     ('Ours: stack_table_model, real scanned objects', 'stm', 'real', 'bridge.py, pool scans'),
@@ -492,6 +548,8 @@ def main(argv=None):
     g.add_argument('--draws', type=int)
     g.add_argument('--out', default=str(SCENES))
     g.add_argument('--device')
+    g.add_argument('--weights', help='other weights of the same model (default: the trained run)')
+    g.add_argument('--prefix', default='stm', help='file name prefix of the scenes')
     o = sub.add_parser('ours')
     o.add_argument('--scenes', default=str(SCENES / 'stm_*.json'))
     o.add_argument('--name', default='stm')
@@ -507,15 +565,18 @@ def main(argv=None):
     t.add_argument('--force', action='store_true')
     t.add_argument('--no-pictures', action='store_true')
     sub.add_parser('table')
+    sub.add_parser('gif')
     a = ap.parse_args(argv)
     if a.cmd == 'generate':
-        generate(a.tables, a.seeds, a.source, a.type, a.draws, a.out, a.device)
+        generate(a.tables, a.seeds, a.source, a.type, a.draws, a.out, weights=a.weights, prefix=a.prefix, device=a.device)
     elif a.cmd == 'ours':
         res = run_ours(a.scenes, a.name, None if a.no_real else a.pool, a.workers, a.seed, not a.no_pictures)
         _print(json.dumps({k: res[k] for k in ('boxes', 'real')}, indent=1))
     elif a.cmd == 'tabletopgen':
         res = run_ttg(a.scenes, a.name, a.workers, not a.no_pictures, a.force)
         _print(json.dumps(res['real'], indent=1))
+    elif a.cmd == 'gif':
+        write_gifs()
     else:
         write_table(DEFAULT_SETS)
 

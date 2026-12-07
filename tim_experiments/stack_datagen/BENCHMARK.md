@@ -48,6 +48,12 @@ The full tables, with four more published baselines and the other overlap depths
 |---|---|---|
 | ![boxes](results/benchmark/ours_boxes.png) | ![real](results/benchmark/ours_real.png) | ![tabletopgen](results/benchmark/tabletopgen_scene_2.png) |
 
+The 5 s of simulation behind DSS, one scene each (written by `python -m stackgen.benchmark gif`):
+
+![new model as boxes, the same scene through the bridge, and a TabletopGen scene](results/benchmark/compare.gif)
+
+![a v5 scene as boxes and through the bridge](results/benchmark/v5.gif)
+
 What the numbers say:
 
 - **The new model's boxes collide far more than TabletopGen's objects.** 8% of box pairs overlap by more than
@@ -103,11 +109,13 @@ $PY -m stackgen.benchmark ours --scenes '../../data/stackgen/kevin/scenes/kevin_
 $PY -c "from huggingface_hub import snapshot_download; snapshot_download('xinjue1/TabletopGen-Assets', repo_type='dataset', allow_patterns=['scene_gallery/*'], local_dir='../../data/stackgen/tabletopgen')"
 $PY -m stackgen.benchmark tabletopgen
 
-# 4. the tables
+# 4. the tables and the GIFs
 $PY -m stackgen.benchmark table
+$PY -m stackgen.benchmark gif
 ```
 
 Per-scene numbers and start and settled pictures go to `data/stackgen/benchmark/` (not in git).
+The per-scene numbers behind the tables above are copied to [results/benchmark/per_scene](results/benchmark/per_scene).
 `generate` options: `--source` (dataset token), `--type` (table type), `--draws` (1 = the model alone).
 
 ## How TabletopGen's scenes are imported
