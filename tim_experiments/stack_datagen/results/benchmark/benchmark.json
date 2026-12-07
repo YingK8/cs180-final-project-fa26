@@ -1,0 +1,282 @@
+{
+ "settings": {
+  "pen_m": 0.005,
+  "settle_s": 5.0,
+  "move_m": 0.03,
+  "turn_deg": 30.0,
+  "raw_gap_m": 0.0005,
+  "table_h": 0.7,
+  "timestep": 0.002,
+  "friction": 0.6
+ },
+ "scored": [
+  {
+   "label": "Ours: stack_table_model, boxes as generated",
+   "name": "stm",
+   "kind": "boxes",
+   "note": "best of 8 placements",
+   "errors": 0,
+   "scenes": 24,
+   "objects_per_scene": 10.875,
+   "stacked_per_scene": 0.875,
+   "scenes_with_a_stack": 10,
+   "col_o": 7.9567154678548695,
+   "col_s": 66.66666666666667,
+   "dss": 73.1800766283525,
+   "dss_stacked": 52.38095238095238,
+   "dss_scene_mean": 77.04783406021797,
+   "table_sunk": 0,
+   "blew_up": 0,
+   "overflow": 0,
+   "at_depth": {
+    "1mm": {
+     "col_o": 8.465945257797582,
+     "col_s": 75.0
+    },
+    "2mm": {
+     "col_o": 8.274984086569065,
+     "col_s": 70.83333333333333
+    },
+    "5mm": {
+     "col_o": 7.9567154678548695,
+     "col_s": 66.66666666666667
+    },
+    "10mm": {
+     "col_o": 7.256524506683641,
+     "col_s": 66.66666666666667
+    }
+   }
+  },
+  {
+   "label": "Ours: stack_table_model, real scanned objects",
+   "name": "stm",
+   "kind": "real",
+   "note": "bridge.py, pool scans",
+   "errors": 0,
+   "scenes": 24,
+   "objects_per_scene": 10.875,
+   "stacked_per_scene": 0.875,
+   "scenes_with_a_stack": 10,
+   "col_o": 0.31826861871419476,
+   "col_s": 20.833333333333332,
+   "dss": 86.20689655172414,
+   "dss_stacked": 57.142857142857146,
+   "dss_scene_mean": 88.08925152433278,
+   "table_sunk": 0,
+   "blew_up": 0,
+   "overflow": 0,
+   "at_depth": {
+    "1mm": {
+     "col_o": 0.8911521323997453,
+     "col_s": 41.666666666666664
+    },
+    "2mm": {
+     "col_o": 0.6365372374283895,
+     "col_s": 29.166666666666668
+    },
+    "5mm": {
+     "col_o": 0.31826861871419476,
+     "col_s": 20.833333333333332
+    },
+    "10mm": {
+     "col_o": 0.19096117122851686,
+     "col_s": 12.5
+    }
+   }
+  },
+  {
+   "label": "Earlier: v5 + nudge, boxes as generated",
+   "name": "v5",
+   "kind": "boxes",
+   "note": "stack_up.ipynb, arm nudge1",
+   "errors": 0,
+   "scenes": 6,
+   "objects_per_scene": 57.166666666666664,
+   "stacked_per_scene": 17.333333333333332,
+   "scenes_with_a_stack": 6,
+   "col_o": 0.0,
+   "col_s": 0.0,
+   "dss": 100.0,
+   "dss_stacked": 100.0,
+   "dss_scene_mean": 100.0,
+   "table_sunk": 0,
+   "blew_up": 0,
+   "overflow": 0,
+   "at_depth": {
+    "1mm": {
+     "col_o": 0.845273683125451,
+     "col_s": 100.0
+    },
+    "2mm": {
+     "col_o": 0.7215750953509947,
+     "col_s": 100.0
+    },
+    "5mm": {
+     "col_o": 0.0,
+     "col_s": 0.0
+    },
+    "10mm": {
+     "col_o": 0.0,
+     "col_s": 0.0
+    }
+   }
+  },
+  {
+   "label": "Earlier: v5 + nudge, real scanned objects",
+   "name": "v5",
+   "kind": "real",
+   "note": "bridge.py, pool scans",
+   "errors": 0,
+   "scenes": 6,
+   "objects_per_scene": 57.166666666666664,
+   "stacked_per_scene": 17.333333333333332,
+   "scenes_with_a_stack": 6,
+   "col_o": 0.08246572518297082,
+   "col_s": 83.33333333333333,
+   "dss": 95.04373177842565,
+   "dss_stacked": 87.5,
+   "dss_scene_mean": 94.75726106045255,
+   "table_sunk": 0,
+   "blew_up": 0,
+   "overflow": 0,
+   "at_depth": {
+    "1mm": {
+     "col_o": 0.14431501907019895,
+     "col_s": 100.0
+    },
+    "2mm": {
+     "col_o": 0.11339037212658488,
+     "col_s": 83.33333333333333
+    },
+    "5mm": {
+     "col_o": 0.08246572518297082,
+     "col_s": 83.33333333333333
+    },
+    "10mm": {
+     "col_o": 0.04123286259148541,
+     "col_s": 33.333333333333336
+    }
+   }
+  },
+  {
+   "label": "TabletopGen: 18 released scenes",
+   "name": "tabletopgen",
+   "kind": "real",
+   "note": "their meshes",
+   "errors": 0,
+   "scenes": 18,
+   "objects_per_scene": 7.166666666666667,
+   "stacked_per_scene": 0.5,
+   "scenes_with_a_stack": 3,
+   "col_o": 0.0,
+   "col_s": 0.0,
+   "dss": 94.57364341085271,
+   "dss_stacked": 55.55555555555556,
+   "dss_scene_mean": 95.64270152505446,
+   "table_sunk": 0,
+   "blew_up": 0,
+   "overflow": 0,
+   "at_depth": {
+    "1mm": {
+     "col_o": 0.0,
+     "col_s": 0.0
+    },
+    "2mm": {
+     "col_o": 0.0,
+     "col_s": 0.0
+    },
+    "5mm": {
+     "col_o": 0.0,
+     "col_s": 0.0
+    },
+    "10mm": {
+     "col_o": 0.0,
+     "col_s": 0.0
+    }
+   }
+  }
+ ],
+ "published": [
+  {
+   "method": "TabletopGen",
+   "inputs": "image",
+   "scenes": 78,
+   "col_o": 0.42,
+   "col_s": 7.69,
+   "dss": 92.13,
+   "where": "Tab. 1, Tab. 5"
+  },
+  {
+   "method": "TabletopGen",
+   "inputs": "text",
+   "scenes": 30,
+   "col_o": 0.2,
+   "col_s": 6.67,
+   "dss": null,
+   "where": "Tab. 2"
+  },
+  {
+   "method": "MesaTask",
+   "inputs": "text",
+   "scenes": 30,
+   "col_o": 4.95,
+   "col_s": 63.33,
+   "dss": null,
+   "where": "Tab. 2"
+  },
+  {
+   "method": "Holodeck-table",
+   "inputs": "text",
+   "scenes": 30,
+   "col_o": 0.0,
+   "col_s": 0.0,
+   "dss": null,
+   "where": "Tab. 2"
+  },
+  {
+   "method": "MIDI",
+   "inputs": "image",
+   "scenes": 78,
+   "col_o": 17.39,
+   "col_s": 98.72,
+   "dss": 3.96,
+   "where": "Tab. 1, Tab. 5"
+  },
+  {
+   "method": "Gen3DSR",
+   "inputs": "image",
+   "scenes": 78,
+   "col_o": 16.88,
+   "col_s": 85.9,
+   "dss": null,
+   "where": "Tab. 1"
+  },
+  {
+   "method": "ACDC",
+   "inputs": "image",
+   "scenes": 78,
+   "col_o": 8.23,
+   "col_s": 67.95,
+   "dss": null,
+   "where": "Tab. 1"
+  },
+  {
+   "method": "SceneGen",
+   "inputs": "image",
+   "scenes": 78,
+   "col_o": 21.69,
+   "col_s": 98.72,
+   "dss": 0.67,
+   "where": "Tab. 5"
+  },
+  {
+   "method": "FlashSculptor",
+   "inputs": "image",
+   "scenes": 78,
+   "col_o": 9.11,
+   "col_s": 78.21,
+   "dss": 6.42,
+   "where": "Tab. 5"
+  }
+ ]
+}

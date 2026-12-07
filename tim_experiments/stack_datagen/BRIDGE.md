@@ -83,7 +83,7 @@ Each scene took 333 to 408 s. The six scenes have 60, 60, 56, 47, 60 and 60 obje
 Scene JSON keys: `boxes`, `classes`, `supports` (index of the box below, -1 = table), `levels`,
 `table_outline`, `class_names`, `flat_classes`, `kevin_stayed_put`, `attempts`, `seconds`.
 
-`stack_table_model.ipynb` (his newer model) is not used: it is not trained and needs MesaTask data.
+`stack_table_model.ipynb` (his newer model, trained since) is run and scored by `stackgen/benchmark.py`: see [BENCHMARK.md](BENCHMARK.md).
 
 ## Shape index
 
