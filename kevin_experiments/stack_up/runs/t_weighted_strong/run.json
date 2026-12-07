@@ -2,7 +2,7 @@
  "kaggle": "kevinseriousying/stack-table-t-weighted-strong/1",
  "pushed_utc": "2026-12-06T01:16Z",
  "status": "complete",
- "differs_from_code_path": "only the unused shutil import",
+ "differs_from_code_path": "the unused shutil import; since then the code also dropped the dataset token and saves the stacked share by table type asked for",
  "trained_steps": 15000,
  "geometry_weights": [
   4.0,
