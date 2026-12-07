@@ -81,7 +81,7 @@
     <rect class="line" x="220" y="58" width="70" height="34" transform="rotate(-25 255 75)"/>
     <path class="faint" d="M255 75H318M255 75L312 48"/>
     <text x="322" y="66" font-style="italic">ψ</text>
-  </svg></div><figcaption>A teapot lands on a cutting board. The placement is measured from the board's centre.</figcaption></figure>
+  </svg></div><figcaption>A teapot lands on a cutting board, measured from the board's centre.</figcaption></figure>
 
   <figure id="f-arch"><svg viewBox="0 0 440 430" role="img" aria-label="Architecture: tokens into an encoder, then class head, support head and velocity decoder">
     <g class="line">
@@ -152,7 +152,7 @@
     <circle cx="385" cy="95" r="4"/><circle cx="385" cy="145" r="4"/>
     <text class="small" x="230" y="48">corner distance past the edge</text>
     <text class="small" x="236" y="178">support</text>
-  </svg></div><figcaption>Errors the model still makes: a coffee maker placed into a bowl, a plant hanging off a book.</figcaption></figure>
+  </svg></div><figcaption>Remaining errors: a coffee maker placed into a bowl, a plant hanging off a book.</figcaption></figure>
 
   <figure id="f-tweight"><svg viewBox="0 0 400 210" role="img" aria-label="The endpoint estimate misses at small t and lands close at large t">
     <text x="20" y="22"><tspan font-style="italic">t</tspan> = 0.1</text>
@@ -200,7 +200,7 @@
 
 <section id="s2" data-fig="f-rule">
   <h2>2. Choosing the support</h2>
-  <p>A rule can stack objects without any training: fill the table, then treat every flat-topped object as a small table and fill that too. We built this first.</p>
+  <p>A rule can stack objects without any training: fill the table, then treat every flat-topped object as a small table and fill that too.</p>
   <p>The rule crowded the bases. A third of them held four or more objects, against 5% in real tables, and 38 of 311 stacked objects were erasers on notebooks. So we trained a model on real stacks and let it choose each support.</p>
 </section>
 
@@ -219,7 +219,7 @@
 
 <section id="s4" data-fig="f-arch">
   <h2>4. Architecture</h2>
-  <p>A transformer encoder reads the scene as tokens: 64 outline points, the dataset, the table type, each placed object, and a query token for the next object. Three heads read the query's output.</p>
+  <p>A transformer encoder reads the scene as tokens: 64 table outline points, which dataset the table is from, the table type, each placed object, and a query token for the next object. Three heads read the query's output.</p>
   <ul>
     <li>The class head is a linear layer.</li>
     <li>The support head is a <span class="term" tabindex="0" data-fig="f-pointer">pointer</span>. It scores the table and each placed object $j$ by a dot product, $s_j = q \cdot k_j / \sqrt{256}$.</li>
