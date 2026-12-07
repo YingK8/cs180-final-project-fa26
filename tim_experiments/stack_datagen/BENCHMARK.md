@@ -66,6 +66,54 @@ What the numbers say:
 - **Nobody is good at stacked objects.** About 55% of stacked objects stay put for TabletopGen and for the
   new model. Only the v5 scenes do better (87.5%). TabletopGen's figure rests on 9 stacked objects.
 
+## Seating and clearing: placing by real shape, no training
+
+`stackgen/seat.py` changes where the bridge puts an object when the generated spot will not hold.
+Nothing is trained.
+
+- **Stack seating.** Each stacked object is tried at 42 spots and 2 yaws on its support's real top surface.
+  Each try is scored with the contact score of `contact.py` (how far the object could tilt before tipping).
+  The object goes to the nearest spot with at least 15 degrees of margin where no neighbour stops it.
+- **Table clearing.** A table object that the bridge left resting on a neighbour (the generated boxes overlapped)
+  moves to the nearest spot on the table where it reaches the table first.
+
+Tested on 320 new-model scenes (the 8 tables, seeds 0 to 39), same scenes and same real objects in every row:
+
+| 320 scenes, real scanned objects | Col_O % | Col_S % | DSS % | DSS % of stacked |
+|---|---|---|---|---|
+| Bridge alone | 0.24 | 11.9 | 87.8 | 66.0 (159 of 241) |
+| + stack seating | 0.24 | 11.9 | 88.8 | 77.6 (187 of 241) |
+| + stack seating + table clearing | 0.24 | 11.9 | 95.3 | 86.3 (208 of 241) |
+
+- **Why table clearing matters most.** With the bridge alone, 197 of the 269 table objects that fell were
+  resting on a neighbour.
+- **It changes the layout.** Clearing moved 184 objects, by 14 cm at the median and 47 cm or more for a tenth
+  of them. 75 blocked objects found no clear spot and stayed where they were.
+- **Collisions do not change.** Objects that start slightly overlapping a neighbour sideways are not moved.
+- **What still fails** (134 of 2,879 objects): 58 table objects with no clear spot, 43 table objects that were
+  never blocked, 33 stacked objects (12 of them because their support moved).
+- **Time.** About 1 s per table on one core (worst case seen: 6 s), after 1 s for the layout and 0.3 s for the bridge.
+
+```bash
+$PY -m stackgen.benchmark generate --seeds $(seq 0 39) --prefix base --out ../../data/stackgen/benchmark/scenes_eval320
+$PY -m stackgen.benchmark ours --scenes '../../data/stackgen/benchmark/scenes_eval320/base_*.json' --name big_base --no-pictures
+$PY -m stackgen.benchmark ours --scenes '../../data/stackgen/benchmark/scenes_eval320/base_*.json' --name big_seat_table --seat --no-pictures
+```
+
+### Fine-tuning the layout model on physics-checked scenes did not help
+
+`stackgen/selftrain.py` generates 4,000 scenes, passes them through the bridge and the 5 s settle, and fine-tunes
+the model's support and placement parts on the objects that stayed put (2,000 steps).
+A second version repairs failed scenes first. On the same 320-scene test, through the bridge alone:
+
+| Weights | DSS % | DSS % of stacked | Stacked objects |
+|---|---|---|---|
+| Original | 87.8 | 66.0 | 241 |
+| Trained on objects that stayed put | 88.6 | 72.1 | 172 |
+| Trained on repaired scenes | 87.0 | 69.4 | 180 |
+
+The differences are within noise (about 0.7 points on DSS, 3.5 on stacked). The models mainly learned to stack less.
+
 ## Checks on the scorer
 
 - **Against Kevin's own physics check.** On the 24 new-model box scenes, his `simulate_scene` (2 s, 2 cm)

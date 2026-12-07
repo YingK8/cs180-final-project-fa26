@@ -269,14 +269,18 @@ def lift_table(scene, height=None):
     return scene
 
 
-def real_scene(path, pool='scans', seed=0):
-    """bridge.transfer (real objects lowered onto their supports), on a table of real height."""
+def real_scene(path, pool='scans', seed=0, seat=False):
+    """bridge.transfer (real objects lowered onto their supports), on a table of real height.
+    seat: stacked objects go to the nearest spot on their support that the contact score likes (seat.py)."""
+    if seat:
+        from .seat import seated_scene
+        return lift_table(seated_scene(path, pool, seed))
     scene = B.transfer(path, pool=pool, seed=seed)
     return lift_table(scene)
 
 
 def _ours_task(args):
-    path, pool, pics, seed = args
+    path, pool, pics, seed, seat = args
     try:
         sc = B.load_scene(path)
         n = len(sc['boxes'])
@@ -287,7 +291,7 @@ def _ours_task(args):
         out = dict(scene=stem, path=str(path), boxes=None, real=None)
         builds = [('boxes', lambda: raw_box_scene(sc))]
         if pool:
-            builds.append(('real', lambda: real_scene(path, pool, seed)))
+            builds.append(('real', lambda: real_scene(path, pool, seed, seat)))
         for kind, build in builds:
             scene = build()
             done = _pictures(scene, Path(pics) / f'{stem}_{kind}', cam) if pics else None
@@ -297,6 +301,8 @@ def _ours_task(args):
                 out[kind].update(pool=pool, distinct_assets=len({c.asset_id for c in lay.choices}),
                                  nudged=int((lay.nudge > 0).sum()), squeezed=int(lay.squeezed.sum()),
                                  conflict=int(lay.conflict.sum()), lifted=int((lay.lift > 0).sum()))
+                if seat:
+                    out[kind]['seat'] = {k: np.asarray(v).tolist() for k, v in scene.seat.items()}
             if done:
                 done()
             scene.close()
@@ -321,7 +327,7 @@ def _map(task, jobs, workers, log, label):
     return out
 
 
-def run_ours(pattern, name, pool='scans', workers=6, seed=0, pictures=True, log=_print):
+def run_ours(pattern, name, pool='scans', workers=6, seed=0, pictures=True, log=_print, seat=False):
     """Score every scene JSON matching `pattern`. Writes <BENCH>/<name>.json."""
     paths = sorted(glob.glob(str(pattern)))
     if not paths:
@@ -329,9 +335,9 @@ def run_ours(pattern, name, pool='scans', workers=6, seed=0, pictures=True, log=
     if pool:
         B.get_index(pool)                                    # build / load the shape index once, before the workers
     pics = BENCH / 'pictures' / name if pictures else None
-    rows = _map(_ours_task, [(p, pool, pics, seed) for p in paths], workers, log, name)
+    rows = _map(_ours_task, [(p, pool, pics, seed, seat) for p in paths], workers, log, name)
     good = [r for r in rows if 'error' not in r]
-    res = dict(name=name, pattern=str(pattern), pool=pool, settings=_settings(), rows=rows,
+    res = dict(name=name, pattern=str(pattern), pool=pool, seat=seat, settings=_settings(), rows=rows,
                boxes=summarise([r['boxes'] for r in good]), real=summarise([r['real'] for r in good]))
     BENCH.mkdir(parents=True, exist_ok=True)
     (BENCH / f'{name}.json').write_text(json.dumps(res, default=B._json_default))
@@ -558,6 +564,7 @@ def main(argv=None):
     o.add_argument('--workers', type=int, default=6)
     o.add_argument('--seed', type=int, default=0)
     o.add_argument('--no-pictures', action='store_true')
+    o.add_argument('--seat', action='store_true', help='seat stacked objects by contact score (seat.py)')
     t = sub.add_parser('tabletopgen')
     t.add_argument('--scenes')
     t.add_argument('--name', default='tabletopgen')
@@ -570,7 +577,7 @@ def main(argv=None):
     if a.cmd == 'generate':
         generate(a.tables, a.seeds, a.source, a.type, a.draws, a.out, weights=a.weights, prefix=a.prefix, device=a.device)
     elif a.cmd == 'ours':
-        res = run_ours(a.scenes, a.name, None if a.no_real else a.pool, a.workers, a.seed, not a.no_pictures)
+        res = run_ours(a.scenes, a.name, None if a.no_real else a.pool, a.workers, a.seed, not a.no_pictures, seat=a.seat)
         _print(json.dumps({k: res[k] for k in ('boxes', 'real')}, indent=1))
     elif a.cmd == 'tabletopgen':
         res = run_ttg(a.scenes, a.name, a.workers, not a.no_pictures, a.force)
