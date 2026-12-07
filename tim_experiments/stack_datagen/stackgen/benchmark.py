@@ -1,7 +1,6 @@
 """One set of physics scores for our table scenes and for TabletopGen's released scenes. See BENCHMARK.md.
 
   generate     Kevin's trained stack_table_model (runs/t_weighted_strong) -> scene JSON, on this machine
-  convert      Kevin's generated_scenes.json (the scenes behind his report) -> scene JSON
   ours         score scene JSONs twice: the boxes as generated, and real objects put in their place (bridge.py)
   tabletopgen  import TabletopGen's released GLB scenes (one asset per object) and score them
   table        results/benchmark/benchmark.md and benchmark.json: our rows, their scenes, their published numbers
@@ -242,31 +241,6 @@ def generate(tables=None, seeds=(0, 1, 2), source='MesaTask', table_type='unknow
     return paths
 
 
-def convert_kevin(path, out, source=None, log=_print):
-    """Scenes saved by Kevin's notebook (generated_scenes.json or scenes_to_render.json of his Kaggle run, or
-    render_3d/scenes.json: rows with outline_xy, boxes, classes, supports) -> scene JSONs bridge.load_scene reads.
-    source: keep only the rows of one dataset, e.g. 'MesaTask'."""
-    rows = json.loads(Path(path).read_text())
-    rows = [dict(r, name=r.get('name') or k) for k, r in rows.items()] if isinstance(rows, dict) else rows
-    out = Path(out)
-    out.mkdir(parents=True, exist_ok=True)
-    paths = []
-    for k, r in enumerate(rows):
-        if source and r.get('source') != source:
-            continue
-        name = re.sub(r'[^A-Za-z0-9]+', '_', str(r.get('name') or f'{Path(path).stem}_{k}')).strip('_')
-        d = dict(source='stack_table_model', origin=str(path), table_source=r.get('source'),
-                 table_type=r.get('table_type'), method=r.get('method'), table_outline=r['outline_xy'],
-                 boxes=r['boxes'], classes=r['classes'], supports=[int(v) for v in r['supports']])
-        B.load_scene(d)                                      # checks shapes and that supports come first
-        p = out / f'{name}.json'
-        p.write_text(json.dumps(d))
-        paths.append(p)
-    if log:
-        log(f'[convert] {len(paths)} of {len(rows)} scenes -> {out}')
-    return paths
-
-
 # =================================================================================================
 # 3. our scenes: boxes as generated, and real objects in their place
 
@@ -499,8 +473,6 @@ def write_table(sets, out=RESULTS, log=_print):
 
 
 DEFAULT_SETS = [
-    ('Ours: stack_table_model, Kevin\'s report scenes, boxes', 'stm_kevin', 'boxes', 'his Kaggle run'),
-    ('Ours: stack_table_model, Kevin\'s report scenes, real objects', 'stm_kevin', 'real', 'his Kaggle run'),
     ('Ours: stack_table_model, boxes as generated', 'stm', 'boxes', 'best of 8 placements'),
     ('Ours: stack_table_model, real scanned objects', 'stm', 'real', 'bridge.py, pool scans'),
     ('Earlier: v5 + nudge, boxes as generated', 'v5', 'boxes', 'stack_up.ipynb, arm nudge1'),
@@ -520,10 +492,6 @@ def main(argv=None):
     g.add_argument('--draws', type=int)
     g.add_argument('--out', default=str(SCENES))
     g.add_argument('--device')
-    c = sub.add_parser('convert')
-    c.add_argument('file')
-    c.add_argument('--out', default=str(BENCH / 'scenes_kevin'))
-    c.add_argument('--source')
     o = sub.add_parser('ours')
     o.add_argument('--scenes', default=str(SCENES / 'stm_*.json'))
     o.add_argument('--name', default='stm')
@@ -542,8 +510,6 @@ def main(argv=None):
     a = ap.parse_args(argv)
     if a.cmd == 'generate':
         generate(a.tables, a.seeds, a.source, a.type, a.draws, a.out, a.device)
-    elif a.cmd == 'convert':
-        convert_kevin(a.file, a.out, a.source)
     elif a.cmd == 'ours':
         res = run_ours(a.scenes, a.name, None if a.no_real else a.pool, a.workers, a.seed, not a.no_pictures)
         _print(json.dumps({k: res[k] for k in ('boxes', 'real')}, indent=1))

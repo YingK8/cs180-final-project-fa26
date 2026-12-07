@@ -37,7 +37,7 @@ We score our scenes and their 18 released scenes with the same code.
 
 Two things to know before quoting these:
 
-- The 24 `stack_table_model` scenes were generated on this machine on TO-Scene table outlines, because the MesaTask test tables are only in the Kaggle run. They score worse than the scenes in the model report. [BENCHMARK.md](tim_experiments/stack_datagen/BENCHMARK.md) says how to score the report scenes from `generated_scenes.json`.
+- The 24 `stack_table_model` scenes were generated on TO-Scene table outlines, not the MesaTask test tables of the model report, and score lower than the report's scenes. Details are in [BENCHMARK.md](tim_experiments/stack_datagen/BENCHMARK.md).
 - TabletopGen's 18 scenes are the ones they published, not their test set, and hold 9 stacked objects in total.
 
 ## Stacking model

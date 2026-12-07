@@ -82,14 +82,8 @@ def test_summarise_pools_pairs_and_objects():
     assert M.summarise([]) is None
 
 
-def test_convert_kevin_rows_and_table():
-    src = M.REPO / 'kevin_experiments/stack_up/render_3d/scenes.json'
+def test_table_is_written():
     with tempfile.TemporaryDirectory() as tmp:
-        paths = M.convert_kevin(src, Path(tmp) / 'scenes', log=None)
-        assert [p.stem for p in paths] == ['before', 'after']
-        sc = B.load_scene(paths[1])
-        assert len(sc['boxes']) == 13 and (sc['supports'] >= 0).sum() == 4 and sc['outline'].shape == (64, 2)
-        assert M.convert_kevin(src, Path(tmp) / 'none', source='TO-Scene', log=None) == []
         old = M.BENCH
         M.BENCH = Path(tmp)
         try:

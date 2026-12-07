@@ -69,12 +69,11 @@ What the numbers say:
 
 ## Caveats
 
-- **The new-model scenes are a stand-in for Kevin's report scenes.** His evaluation tables (100 held-out
-  MesaTask tables) are in his Kaggle run, not in the repo. `generate` runs his notebook code and weights on
-  the 8 held-out TO-Scene outlines of `v5_scales.pt`, with the MesaTask token, table type `unknown` and the v5
-  size bank. On these tables his own scores are worse than in his report: pair overlap 5.8% against 3.2%,
-  stayed put 75.9% against 84.9%. The table type alone moves stayed put between 61% and 90%.
-  To score his exact scenes, see "His report scenes" below.
+- **The new-model scenes are generated here, on different tables from the model report.** `generate` runs the
+  training notebook's code and weights on the 8 held-out TO-Scene outlines of `v5_scales.pt`, with the MesaTask
+  token, table type `unknown` and the v5 size bank. The report used 100 held-out MesaTask tables.
+  On our tables the report's own scores come out lower: pair overlap 5.8% against 3.2%, stayed put 75.9%
+  against 84.9%. The table type alone moves stayed put between 61% and 90%.
 - **TabletopGen's 18 scenes are the ones they chose to publish**, not their 78-scene test set.
 - **Different simulators.** Their numbers come from Isaac Sim, ours from MuJoCo. Both simulate convex pieces.
 - **Col_S grows with the number of objects.** A v5 table has about 1,600 object pairs, a TabletopGen scene
@@ -110,19 +109,6 @@ $PY -m stackgen.benchmark table
 
 Per-scene numbers and start and settled pictures go to `data/stackgen/benchmark/` (not in git).
 `generate` options: `--source` (dataset token), `--type` (table type), `--draws` (1 = the model alone).
-
-### His report scenes
-
-Kevin's notebook saves every evaluated scene as `generated_scenes.json` in the Kaggle output.
-With that file:
-
-```bash
-$PY -m stackgen.benchmark convert path/to/generated_scenes.json --source MesaTask
-$PY -m stackgen.benchmark ours --scenes '../../data/stackgen/benchmark/scenes_kevin/*.json' --name stm_kevin
-$PY -m stackgen.benchmark table
-```
-
-The table then gains two rows for these scenes.
 
 ## How TabletopGen's scenes are imported
 
