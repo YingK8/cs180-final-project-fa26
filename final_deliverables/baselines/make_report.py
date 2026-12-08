@@ -100,13 +100,19 @@ def main():
     (HERE / 'results.json').write_text(json.dumps(dict(methods=results, timing=times, training=training,
                                                         published_text_driven=PUBLISHED_TEXT), indent=1))
 
-    head = '| Method | Scenes | Objects / scene | CwT | OQR | LCR | PP | Avg | Col_O % | Col_S % | DSS % | SS % |\n|---|---|---|---|---|---|---|---|---|---|---|---|\n'
+    head = '| Method | Scenes | Objects / scene | CwT | OQR | LCR | PP | Avg | Col_O % | Col_S % | DSS % | SS % | Training time (Kaggle T4) | Runtime s / scene |\n|---|---|---|---|---|---|---|---|---|---|---|---|---|---|\n'
     table = head
-    for r in results.values():
+    ours = times.get('all_data')
+    for folder, r in results.items():
+        trained = 'none: training-free' if folder == 'tabletopgen' else 'n/a'
+        runtime = 'n/a'  # real data and TabletopGen's released scenes were not generated here
+        if ours and folder.startswith('all_data'):
+            trained = training[0]['minutes'].split(' training')[0]
+            runtime = f"{ours['phase1_scene'] + ours['phase2_scene'] * folder.endswith('two_phase'):.2f}"
         table += (f"| {r['label']} | {r['scenes']} | {r['objects_per_scene']:.1f} | " + ' | '.join(fmt(r[k]) for k in JUDGE_KEYS + ['Avg'])
-                  + f" | {fmt(r['col_o'])} | {fmt(r['col_s'], 1)} | {fmt(r['dss'], 1)} | {fmt(r['ss'], 1)} |\n")
+                  + f" | {fmt(r['col_o'])} | {fmt(r['col_s'], 1)} | {fmt(r['dss'], 1)} | {fmt(r['ss'], 1)} | {trained} | {runtime} |\n")
     for name, cwt, oqr, lcr, pp, avg, col_o, col_s in PUBLISHED_TEXT:
-        table += f'| {name} | 30 | n/a | {cwt:.2f} | {oqr:.2f} | {lcr:.2f} | {pp:.2f} | {avg:.2f} | {col_o:.2f} | {col_s:.1f} | n/a | n/a |\n'
+        table += f'| {name} | 30 | n/a | {cwt:.2f} | {oqr:.2f} | {lcr:.2f} | {pp:.2f} | {avg:.2f} | {col_o:.2f} | {col_s:.1f} | n/a | n/a | {'none: training-free' if name.startswith('TabletopGen') else 'not stated'} | not stated |\n'
     notes = (HERE / 'results_notes.md').read_text()
     (HERE / 'results.md').write_text('# Text-driven comparison in the style of TabletopGen Table 2\n\n' + table + '\n' + notes)
 
@@ -150,6 +156,9 @@ def main():
     ttg = sorted((HERE / 'renders').glob('tabletopgen__*.gif'))
     ttg_html = '<div class="row">' + ''.join(f'<figure><img loading="lazy" src="renders/{p.name}"><figcaption>{p.stem.split("__")[1]}</figcaption></figure>' for p in ttg) + '</div>'
     sections = [s.split('\n\n', 1) for s in (HERE / 'results.md').read_text().split('\n# ')]
+    read = lambda name: (HERE / name).read_text() if (HERE / name).exists() else ''   # written by physics_and_density.py
+    phase2_html, density_md = read('phase2_section.html'), read('packing_density.md')
+    density_html = ('<h2>Packing density</h2>' + md_table_html(density_md) + '<pre>' + html.escape(density_md.split('|\n\n')[-1]) + '</pre>') if density_md else ''
     page = f'''<!doctype html><meta charset="utf-8"><title>Two-phase tabletop pipeline: baselines</title>
 <style>body{{font:15px/1.45 system-ui,sans-serif;margin:24px auto;max-width:1500px;padding:0 16px;color:#111}}
 table{{border-collapse:collapse;margin:12px 0}}th,td{{border:1px solid #ccc;padding:5px 8px;text-align:center;vertical-align:top;font-size:13px}}
@@ -158,7 +167,8 @@ th{{background:#f1f1f1}}td.prompt{{text-align:left;max-width:220px}}td img{{widt
 <h1>Two-phase tabletop pipeline: baselines in the style of TabletopGen</h1>
 <p>Phase 1: the stacking model picks each object's class, size and support and places it with a flow. Phase 2: the boxes are released in MuJoCo and settle for 5 s. Objects are drawn as coloured MesaTask models stretched into their boxes. Full definitions and deviations from the paper: results.md.</p>
 <h2>Metrics</h2>{md_table_html(table)}
-<h2>Timing</h2>{''.join(md_table_html(part) for part in t.split(chr(10) + chr(10)) if part.strip())}
+{density_html}
+{phase2_html}
 <h2>How a scene is made, and side by side</h2>
 <p>Phase-1 columns play the generation: objects appear one at a time and move along their flow. Two-phase columns play the 5 s of physics, starting from the phase-1 result. Scores under a picture are the judge's for that scene.</p>{grid}
 <h2>Final scenes, still</h2>{stills}

@@ -1,0 +1,30 @@
+"""Footprints of the table and of every object in TabletopGen's released gallery scenes: a Kaggle script kernel, CPU.
+
+Output /kaggle/working/tabletopgen_footprints.json: per scene, per node in file order: name, footprint_m2 (smallest
+rectangle around the object seen from above, as our boxes are), hull_m2 (convex outline seen from above), height_m.
+"""
+import json, math, subprocess, sys
+from pathlib import Path
+
+subprocess.run([sys.executable, '-m', 'pip', 'install', '-q', 'trimesh', 'huggingface_hub', 'shapely'], check=True)
+import numpy as np
+import trimesh
+from huggingface_hub import snapshot_download
+from scipy.spatial import ConvexHull
+
+gallery = Path(snapshot_download('xinjue1/TabletopGen-Assets', repo_type='dataset', allow_patterns=['scene_gallery/*.glb']))
+scenes = {}
+for glb in sorted(gallery.rglob('*.glb')):
+    loaded = trimesh.load(str(glb), skip_materials=True, process=False)
+    nodes = []
+    for node in loaded.graph.nodes_geometry:
+        transform, geometry = loaded.graph[node]
+        points = trimesh.transform_points(loaded.geometry[geometry].vertices, transform)   # y is up in these files
+        seen_from_above = points[:, [0, 2]]
+        hull = ConvexHull(seen_from_above)
+        rectangle = trimesh.bounds.oriented_bounds_2D(seen_from_above[hull.vertices])[1]
+        nodes.append(dict(name=str(node), footprint_m2=float(rectangle[0] * rectangle[1]), hull_m2=float(hull.volume),
+                          height_m=float(np.ptp(points[:, 1])), bottom_m=float(points[:, 1].min())))
+    scenes[glb.stem] = nodes
+    print(glb.stem, len(nodes), flush=True)
+Path('/kaggle/working/tabletopgen_footprints.json').write_text(json.dumps(scenes))

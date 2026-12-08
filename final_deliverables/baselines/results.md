@@ -1,14 +1,14 @@
 # Text-driven comparison in the style of TabletopGen Table 2
 
-| Method | Scenes | Objects / scene | CwT | OQR | LCR | PP | Avg | Col_O % | Col_S % | DSS % | SS % |
-|---|---|---|---|---|---|---|---|---|---|---|---|
-| MesaTask-10K held-out tables (real data, reference) | 30 | 9.0 | 2.43 | 4.60 | 4.17 | 5.33 | 4.13 | 7.90 | 80.0 | 72.3 | 100.0 |
-| Ours, phase 1 only (trained on all 4 datasets, generation masked to MesaTask) | 30 | 8.1 | 2.20 | 4.13 | 3.30 | 4.37 | 3.50 | 3.95 | 56.7 | 87.2 | 100.0 |
-| Ours, two-phase (trained on all 4 datasets, generation masked to MesaTask) | 30 | 8.1 | 2.13 | 4.00 | 3.00 | 4.03 | 3.29 | 0.00 | 0.0 | 100.0 | 94.2 |
-| TabletopGen, 18 released gallery scenes | 18 | 7.2 | n/a | 5.78 | 5.17 | 6.00 | 5.65 | 0.00 | 0.0 | 94.6 | n/a |
-| TabletopGen (published) | 30 | n/a | 6.63 | 6.10 | 6.07 | 6.27 | 6.27 | 0.20 | 6.7 | n/a | n/a |
-| MesaTask (published) | 30 | n/a | 3.63 | 4.23 | 4.07 | 4.57 | 4.12 | 4.95 | 63.3 | n/a | n/a |
-| Holodeck-table (published) | 30 | n/a | 3.57 | 4.17 | 3.90 | 4.70 | 4.08 | 0.00 | 0.0 | n/a | n/a |
+| Method | Scenes | Objects / scene | CwT | OQR | LCR | PP | Avg | Col_O % | Col_S % | DSS % | SS % | Training time (Kaggle T4) | Runtime s / scene |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| MesaTask-10K held-out tables (real data, reference) | 30 | 9.0 | 2.43 | 4.60 | 4.17 | 5.33 | 4.13 | 7.90 | 80.0 | 72.3 | 100.0 | n/a | n/a |
+| Ours, phase 1 only (trained on all 4 datasets, generation masked to MesaTask) | 30 | 8.1 | 2.20 | 4.13 | 3.30 | 4.37 | 3.50 | 3.95 | 56.7 | 87.2 | 100.0 | 35.6 min | 2.78 |
+| Ours, two-phase (trained on all 4 datasets, generation masked to MesaTask) | 30 | 8.1 | 2.13 | 4.00 | 3.00 | 4.03 | 3.29 | 0.00 | 0.0 | 100.0 | 94.2 | 35.6 min | 2.89 |
+| TabletopGen, 18 released gallery scenes | 18 | 7.2 | n/a | 5.78 | 5.17 | 6.00 | 5.65 | 0.00 | 0.0 | 94.6 | n/a | none: training-free | n/a |
+| TabletopGen (published) | 30 | n/a | 6.63 | 6.10 | 6.07 | 6.27 | 6.27 | 0.20 | 6.7 | n/a | n/a | none: training-free | not stated |
+| MesaTask (published) | 30 | n/a | 3.63 | 4.23 | 4.07 | 4.57 | 4.12 | 4.95 | 63.3 | n/a | n/a | not stated | not stated |
+| Holodeck-table (published) | 30 | n/a | 3.57 | 4.17 | 3.90 | 4.70 | 4.08 | 0.00 | 0.0 | n/a | n/a | not stated | not stated |
 
 ## What each column is
 
@@ -16,6 +16,8 @@
 - **Col_O**: share of object pairs that collide. **Col_S**: share of scenes with at least one colliding pair. A pair collides when its shapes overlap by more than 5 mm.
 - **DSS**: share of objects that move less than 3 cm and turn less than 30 degrees in 5 s of simulation.
 - **SS**: share of objects whose centre, seen from above, lies inside what they rest on (the table outline, or the box of the supporting object).
+- **Training time**: on one Kaggle T4, training steps only (`timing.md`).
+- **Runtime**: seconds to generate one scene, measured on an Apple M1 Pro, CPU only (`timing.md`). The two-phase row adds the 5 s MuJoCo settle. The TabletopGen paper states no generation time for itself, MesaTask or Holodeck-table.
 
 ## How this differs from the paper
 

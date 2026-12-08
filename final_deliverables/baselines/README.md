@@ -15,6 +15,7 @@ and `timing.md`.
 | `prompts.json` | 30 text prompts and the table (type, size) the front end gave each |
 | `run_baselines.py` | phase 1, phase 2 and the physics scores |
 | `judge_prompt.md`, `judge_batches.py`, `judge/` | the LLM judge: rubric, anonymous batching, raw scores and reasons |
+| `physics_and_density.py` | MuJoCo before/after views of phase 2 (`renders/mujoco/`), and packing density against TabletopGen (`packing_density.md`) |
 | `make_report.py` | builds `results.json`, `results.md`, `timing.md`, `report.html` |
 | `scenes/` | every scene as JSON (boxes, supports, flow steps or physics frames), ready to draw again |
 | `scores/` | physics scores per prompt |
