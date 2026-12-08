@@ -46,8 +46,8 @@
    "col_o": 0.0,
    "col_s": 0.0,
    "dss": 100.0,
-   "ss": 98.91891891891892,
-   "fell_off_table": 0,
+   "ss": 99.45945945945945,
+   "fell_off_table": 2,
    "judged_scenes": 0,
    "CwT": null,
    "OQR": null,
@@ -55,7 +55,7 @@
    "PP": null,
    "Avg": null,
    "objects_per_m2": 20.472488773610774,
-   "table_covered_percent": 33.11338367077639
+   "table_covered_percent": 33.08335434761472
   },
   "mesatask_only_phase1": {
    "label": "Ours, phase 1 only (retrained on MesaTask only)",
@@ -84,7 +84,7 @@
    "col_o": 0.0,
    "col_s": 0.0,
    "dss": 100.0,
-   "ss": 98.17073170731707,
+   "ss": 98.3739837398374,
    "fell_off_table": 0,
    "judged_scenes": 0,
    "CwT": null,
@@ -121,16 +121,16 @@
    "objects": 555,
    "phase1_scene": 12.279348670800877,
    "phase1_object": 0.6637485768000474,
-   "phase2_scene": 7.341851584699422,
-   "phase2_object": 0.39685684241618496
+   "phase2_scene": 5.928914205567465,
+   "phase2_object": 0.3204818489495927
   },
   "mesatask_only": {
    "scenes": 30,
    "objects": 492,
    "phase1_scene": 11.723405438933211,
    "phase1_object": 0.7148417950569032,
-   "phase2_scene": 5.335651783366969,
-   "phase2_object": 0.3253446209370103
+   "phase2_scene": 3.491399691699189,
+   "phase2_object": 0.21289022510360908
   }
  },
  "training": [

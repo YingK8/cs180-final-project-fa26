@@ -30,6 +30,11 @@ sys.path.insert(0, str(REPO / 'tim_experiments/stack_datagen'))
 from stackgen import benchmark as M  # noqa: E402
 from stackgen import bridge as B  # noqa: E402
 
+# Tim's matcher may lay a model in any stable rest pose, and gives a support a flat top at almost any cost: it turned a
+# basket upside down so that bottles could stand on its base. The generated boxes are upright, so only upright poses.
+_match = B.match
+B.match = lambda *args, **kwargs: _match(*args, **{**kwargs, 'w_upright': 100.0})
+
 PROMPTS = json.loads((HERE / 'prompts.json').read_text())
 SCENES, SCORES = HERE / 'scenes', HERE / 'scores'
 FRAME_S, FRAMES = 0.1, 50          # phase 2: 50 frames of 0.1 s = benchmark.SETTLE_S
