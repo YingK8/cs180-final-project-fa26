@@ -1,0 +1,15 @@
+{
+ "scene": "b001",
+ "CwT": null,
+ "OQR": 5,
+ "LCR": 5,
+ "PP": 6,
+ "reasons": {
+  "CwT": "No prompt given.",
+  "OQR": "The toy cars, open toolbox, magnifier and paint bottles are recognisable; the screwdriver is thin and hard to make out.",
+  "LCR": "A plausible model-hobby table with the paints grouped, but the objects are scattered fairly evenly with no clear work area.",
+  "PP": "Objects sit stably on the surface and the open toolbox lid looks natural."
+ },
+ "judge": "claude-opus-5-5",
+ "round": "b"
+}

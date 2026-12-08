@@ -1,0 +1,15 @@
+{
+ "scene": "b009",
+ "CwT": null,
+ "OQR": 6,
+ "LCR": 5,
+ "PP": 6,
+ "reasons": {
+  "CwT": "No prompt given.",
+  "OQR": "Monitor, walkie-talkie, open map, action camera, flashlight and teacup are all clearly recognisable.",
+  "LCR": "Monitor at back with map in front is sensible, but the mix of items is loosely spread and the front-right area feels arbitrary.",
+  "PP": "Objects rest on the desk without visible floating or penetration."
+ },
+ "judge": "claude-opus-5-5",
+ "round": "b"
+}

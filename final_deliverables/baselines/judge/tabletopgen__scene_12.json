@@ -1,0 +1,15 @@
+{
+ "scene": "b015",
+ "CwT": null,
+ "OQR": 5,
+ "LCR": 4,
+ "PP": 6,
+ "reasons": {
+  "CwT": "No prompt given.",
+  "OQR": "Lamp, thermos, speaker, phone and alarm clock are recognisable, but the small doll is crude and hard to read from the perspective view.",
+  "LCR": "Desk items are scattered along the back with a large empty front area, and the doll sits oddly apart; it reads as only partly organised.",
+  "PP": "All objects stand upright on the desk surface with no visible floating or overlap."
+ },
+ "judge": "claude-opus-5-5",
+ "round": "b"
+}

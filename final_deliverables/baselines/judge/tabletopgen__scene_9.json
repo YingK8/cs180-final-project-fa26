@@ -1,0 +1,15 @@
+{
+ "scene": "b012",
+ "CwT": null,
+ "OQR": 6,
+ "LCR": 5,
+ "PP": 6,
+ "reasons": {
+  "CwT": "No prompt given.",
+  "OQR": "Vase, figurine, candle, lamp, e-reader, card deck and photo frame are all well-formed and recognisable.",
+  "LCR": "A plausible decorative coffee-table set, but the objects are spread thinly with no clear grouping and the front half of the table is mostly empty.",
+  "PP": "Everything rests upright on the tabletop, with no floating or intersecting objects."
+ },
+ "judge": "claude-opus-5-5",
+ "round": "b"
+}

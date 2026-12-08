@@ -1,0 +1,15 @@
+{
+ "scene": "b010",
+ "CwT": null,
+ "OQR": 6,
+ "LCR": 6,
+ "PP": 6,
+ "reasons": {
+  "CwT": "No prompt given.",
+  "OQR": "Toaster, pot, pan, bread, produce, cutting board, utensils and bottles are detailed and recognisable.",
+  "LCR": "Rich, well-grouped kitchen prep scene with produce on the board, appliances at back and cutlery beside the board.",
+  "PP": "Items appear supported with no clear floating or interpenetration; the knife and pan sit flat."
+ },
+ "judge": "claude-opus-5-5",
+ "round": "b"
+}

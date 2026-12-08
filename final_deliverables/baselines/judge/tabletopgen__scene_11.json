@@ -1,0 +1,15 @@
+{
+ "scene": "b017",
+ "CwT": null,
+ "OQR": 6,
+ "LCR": 6,
+ "PP": 6,
+ "reasons": {
+  "CwT": "No prompt given.",
+  "OQR": "Water bottle, lantern, camp mug, backpacking stove, map and first-aid kit are detailed and easily recognised.",
+  "LCR": "A coherent camping-table layout with the map in front and the gear spaced sensibly across the surface.",
+  "PP": "The stove stands on its legs and every other object rests stably on the table, with no clipping or floating."
+ },
+ "judge": "claude-opus-5-5",
+ "round": "b"
+}

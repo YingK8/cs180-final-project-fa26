@@ -1,0 +1,15 @@
+{
+ "scene": "b000",
+ "CwT": null,
+ "OQR": 6,
+ "LCR": 5,
+ "PP": 6,
+ "reasons": {
+  "CwT": "No prompt given.",
+  "OQR": "Buckets, control box, metal cylinders, tongs, hammer and gloves are well-formed and clearly recognisable.",
+  "LCR": "A coherent workshop bench with tall items at the back and tools and gloves in front, though the spread is a little loose.",
+  "PP": "Everything rests flat on the bench, with no floating or intersecting objects."
+ },
+ "judge": "claude-opus-5-5",
+ "round": "b"
+}

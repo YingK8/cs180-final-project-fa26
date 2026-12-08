@@ -1,0 +1,15 @@
+{
+ "scene": "b016",
+ "CwT": null,
+ "OQR": 6,
+ "LCR": 6,
+ "PP": 6,
+ "reasons": {
+  "CwT": "No prompt given.",
+  "OQR": "UV nail lamp, hand-rest cushion, polish bottles, pump dispenser, brush, dish and nail file are clear and well-made.",
+  "LCR": "A believable manicure station with the hand rest centred in front of the lamp and the supplies within reach.",
+  "PP": "Everything lies flat or stands upright on the table, with no floating or intersecting items."
+ },
+ "judge": "claude-opus-5-5",
+ "round": "b"
+}

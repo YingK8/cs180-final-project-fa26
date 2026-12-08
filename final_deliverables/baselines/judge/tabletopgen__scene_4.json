@@ -1,0 +1,15 @@
+{
+ "scene": "b005",
+ "CwT": null,
+ "OQR": 6,
+ "LCR": 6,
+ "PP": 6,
+ "reasons": {
+  "CwT": "No prompt given.",
+  "OQR": "Desk lamp, alarm clock, open book, pen, eye-drop bottle, phone and figurine are well-formed and clear.",
+  "LCR": "A believable bedside or reading corner, with the lamp and clock at the back and the book, pen and phone in front.",
+  "PP": "Everything is supported on the table; the pen tucked at the edge of the book looks plausible."
+ },
+ "judge": "claude-opus-5-5",
+ "round": "b"
+}

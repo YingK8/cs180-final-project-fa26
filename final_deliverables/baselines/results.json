@@ -61,12 +61,12 @@
    "dss": 94.57364341085271,
    "ss": null,
    "fell_off_table": null,
-   "judged_scenes": 0,
+   "judged_scenes": 18,
    "CwT": null,
-   "OQR": null,
-   "LCR": null,
-   "PP": null,
-   "Avg": null
+   "OQR": 5.777777777777778,
+   "LCR": 5.166666666666667,
+   "PP": 6.0,
+   "Avg": 5.648148148148148
   }
  },
  "timing": {

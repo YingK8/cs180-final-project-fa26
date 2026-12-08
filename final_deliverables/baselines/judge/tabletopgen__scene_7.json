@@ -1,0 +1,15 @@
+{
+ "scene": "b011",
+ "CwT": null,
+ "OQR": 5,
+ "LCR": 3,
+ "PP": 6,
+ "reasons": {
+  "CwT": "No prompt given.",
+  "OQR": "Newspaper, sunglasses, potted plant, iced drink and book are recognisable but small and low in detail.",
+  "LCR": "Five tiny items scattered across a very large patio table leave most of the surface empty and look sparse.",
+  "PP": "All objects lie flat or stand upright on the slats with no visible physics problems."
+ },
+ "judge": "claude-opus-5-5",
+ "round": "b"
+}

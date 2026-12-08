@@ -1,0 +1,15 @@
+{
+ "scene": "b007",
+ "CwT": null,
+ "OQR": 6,
+ "LCR": 5,
+ "PP": 6,
+ "reasons": {
+  "CwT": "No prompt given.",
+  "OQR": "Tea caddy, clay teapot, cup, gourd ornament, kettle and remote are clean and recognisable.",
+  "LCR": "Coherent tea-table grouping with teapot and cup together, though objects are spread in a thin line and the remote is a slightly odd addition.",
+  "PP": "All objects sit upright on the surface with no visible floating or intersections."
+ },
+ "judge": "claude-opus-5-5",
+ "round": "b"
+}

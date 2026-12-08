@@ -1,0 +1,15 @@
+{
+ "scene": "b006",
+ "CwT": null,
+ "OQR": 6,
+ "LCR": 5,
+ "PP": 6,
+ "reasons": {
+  "CwT": "No prompt given.",
+  "OQR": "Desk lamp, open planner, pen, glass and alarm clock are all well-formed and clearly recognisable.",
+  "LCR": "Sensible study-desk arrangement with lamp at back and notebook centred, though the table is sparsely used and the clock sits right at the edge.",
+  "PP": "Everything rests flat on the desk; the alarm clock is very close to the right edge but appears supported."
+ },
+ "judge": "claude-opus-5-5",
+ "round": "b"
+}

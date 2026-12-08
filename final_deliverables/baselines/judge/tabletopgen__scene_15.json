@@ -1,0 +1,15 @@
+{
+ "scene": "b004",
+ "CwT": null,
+ "OQR": 5,
+ "LCR": 5,
+ "PP": 6,
+ "reasons": {
+  "CwT": "No prompt given.",
+  "OQR": "The speaker, microphone, turntable, projector, glasses and headphones are recognisable, though fairly low in detail.",
+  "LCR": "A loosely themed media table; items are spaced in a rough grid, without much purposeful grouping.",
+  "PP": "Objects rest stably on the surface with no visible collisions."
+ },
+ "judge": "claude-opus-5-5",
+ "round": "b"
+}
