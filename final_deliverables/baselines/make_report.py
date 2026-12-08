@@ -136,9 +136,10 @@ def main():
     for folder, r in results.items():
         trained = 'none: training-free' if folder == 'tabletopgen' else 'n/a'
         runtime = 'n/a'  # real data and TabletopGen's released scenes were not generated here
-        if ours and folder.startswith('all_data'):
-            trained = training[0]['minutes'].split(' training')[0]
-            runtime = f"{ours['phase1_scene'] + ours['phase2_scene'] * folder.endswith('two_phase'):.2f}"
+        tag = folder.split('_phase1')[0].split('_two_phase')[0]
+        if tag in times:
+            trained = next(t['minutes'] for t in training if t.get('tag') == tag).split(' training')[0]
+            runtime = f"{times[tag]['phase1_scene'] + times[tag]['phase2_scene'] * folder.endswith('two_phase'):.2f}"
         table += (f"| {r['label']} | {r['scenes']} | {r['objects_per_scene']:.1f} | {r['objects_per_m2']:.1f} | {r['table_covered_percent']:.1f} | " + ' | '.join(fmt(r[k]) for k in JUDGE_KEYS + ['Avg'])
                   + f" | {fmt(r['col_o'])} | {fmt(r['col_s'], 1)} | {fmt(r['dss'], 1)} | {fmt(r['ss'], 1)} | {trained} | {runtime} |\n")
     for name, cwt, oqr, lcr, pp, avg, col_o, col_s in PUBLISHED_TEXT:

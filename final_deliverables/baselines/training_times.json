@@ -1,4 +1,22 @@
 [
- {"model": "StackTableModel, all 4 datasets (runs/no_dataset_label)", "data": "TO-Scene + InternScenes scans + InternScenes generated + MesaTask: 35,337 training tables", "steps": 15000, "minutes": "35.6 min training (0.143 s / step); 61.4 min whole Kaggle run with evaluation"},
- {"model": "TabletopGen", "data": "none: training-free (pretrained Seedream, GroundedSAM-2, Hunyuan3D, GPT)", "steps": "n/a", "minutes": "n/a"}
+ {
+  "model": "StackTableModel, all 4 datasets (runs/no_dataset_label)",
+  "data": "TO-Scene + InternScenes scans + InternScenes generated + MesaTask: 35,337 training tables",
+  "steps": 15000,
+  "minutes": "35.6 min training (0.143 s / step); 61.4 min whole Kaggle run with evaluation",
+  "tag": "all_data"
+ },
+ {
+  "tag": "mesatask_only",
+  "model": "StackTableModel, MesaTask only (runs/mesatask_only)",
+  "data": "MesaTask: 11,163 training tables",
+  "steps": 15000,
+  "minutes": "36.8 min training (0.147 s / step); 78.8 min whole Kaggle run with evaluation"
+ },
+ {
+  "model": "TabletopGen",
+  "data": "none: training-free (pretrained Seedream, GroundedSAM-2, Hunyuan3D, GPT)",
+  "steps": "n/a",
+  "minutes": "n/a"
+ }
 ]

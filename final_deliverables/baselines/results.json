@@ -57,6 +57,44 @@
    "objects_per_m2": 20.472488773610774,
    "table_covered_percent": 33.11338367077639
   },
+  "mesatask_only_phase1": {
+   "label": "Ours, phase 1 only (retrained on MesaTask only)",
+   "scenes": 30,
+   "objects_per_scene": 16.4,
+   "stacked_per_scene": 2.3666666666666667,
+   "col_o": 0.07090522335145355,
+   "col_s": 10.0,
+   "dss": 99.39024390243902,
+   "ss": 98.78048780487805,
+   "fell_off_table": null,
+   "judged_scenes": 0,
+   "CwT": null,
+   "OQR": null,
+   "LCR": null,
+   "PP": null,
+   "Avg": null,
+   "objects_per_m2": 17.577577598126947,
+   "table_covered_percent": 27.115516271850765
+  },
+  "mesatask_only_two_phase": {
+   "label": "Ours, two-phase (retrained on MesaTask only)",
+   "scenes": 30,
+   "objects_per_scene": 16.4,
+   "stacked_per_scene": 2.3666666666666667,
+   "col_o": 0.0,
+   "col_s": 0.0,
+   "dss": 100.0,
+   "ss": 98.17073170731707,
+   "fell_off_table": 0,
+   "judged_scenes": 0,
+   "CwT": null,
+   "OQR": null,
+   "LCR": null,
+   "PP": null,
+   "Avg": null,
+   "objects_per_m2": 17.577577598126947,
+   "table_covered_percent": 27.115516166496793
+  },
   "tabletopgen": {
    "label": "TabletopGen, 18 released gallery scenes",
    "scenes": 18,
@@ -85,6 +123,14 @@
    "phase1_object": 0.6637485768000474,
    "phase2_scene": 7.341851584699422,
    "phase2_object": 0.39685684241618496
+  },
+  "mesatask_only": {
+   "scenes": 30,
+   "objects": 492,
+   "phase1_scene": 11.723405438933211,
+   "phase1_object": 0.7148417950569032,
+   "phase2_scene": 5.335651783366969,
+   "phase2_object": 0.3253446209370103
   }
  },
  "training": [
@@ -92,7 +138,15 @@
    "model": "StackTableModel, all 4 datasets (runs/no_dataset_label)",
    "data": "TO-Scene + InternScenes scans + InternScenes generated + MesaTask: 35,337 training tables",
    "steps": 15000,
-   "minutes": "35.6 min training (0.143 s / step); 61.4 min whole Kaggle run with evaluation"
+   "minutes": "35.6 min training (0.143 s / step); 61.4 min whole Kaggle run with evaluation",
+   "tag": "all_data"
+  },
+  {
+   "tag": "mesatask_only",
+   "model": "StackTableModel, MesaTask only (runs/mesatask_only)",
+   "data": "MesaTask: 11,163 training tables",
+   "steps": 15000,
+   "minutes": "36.8 min training (0.147 s / step); 78.8 min whole Kaggle run with evaluation"
   },
   {
    "model": "TabletopGen",

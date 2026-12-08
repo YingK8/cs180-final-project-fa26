@@ -3,11 +3,13 @@
 | Model | Training data | Steps | Training time (Kaggle T4) |
 |---|---|---|---|
 | StackTableModel, all 4 datasets (runs/no_dataset_label) | TO-Scene + InternScenes scans + InternScenes generated + MesaTask: 35,337 training tables | 15000 | 35.6 min training (0.143 s / step); 61.4 min whole Kaggle run with evaluation |
+| StackTableModel, MesaTask only (runs/mesatask_only) | MesaTask: 11,163 training tables | 15000 | 36.8 min training (0.147 s / step); 78.8 min whole Kaggle run with evaluation |
 | TabletopGen | none: training-free (pretrained Seedream, GroundedSAM-2, Hunyuan3D, GPT) | n/a | n/a |
 
 | Weights | Scenes | Objects | Phase 1 s / scene | Phase 1 s / object | Phase 2 s / scene | Phase 2 s / object | Both s / scene |
 |---|---|---|---|---|---|---|---|
 | all data | 30 | 555 | 12.28 | 0.664 | 7.342 | 0.3969 | 19.62 |
+| mesatask only | 30 | 492 | 11.72 | 0.715 | 5.336 | 0.3253 | 17.06 |
 
 Notes
 

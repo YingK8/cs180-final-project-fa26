@@ -144,4 +144,6 @@ def main(local_out=None):
 
 
 if __name__ == '__main__':
+    if sys.argv[1:2] == ['local'] and sys.argv[3:]:
+        TAG = sys.argv[3]                                      # local <folder> <tag>: another set of phase-1 scenes
     pack(sys.argv[2]) if sys.argv[1:2] == ['pack'] else main(sys.argv[2] if sys.argv[1:2] == ['local'] else None)
