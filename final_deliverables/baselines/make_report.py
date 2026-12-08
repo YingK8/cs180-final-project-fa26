@@ -10,6 +10,7 @@ HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[1]
 PROMPTS = json.loads((HERE / 'prompts.json').read_text())
 JUDGE_KEYS = ['CwT', 'OQR', 'LCR', 'PP']
+BOLD = __import__('re').compile(r'\*\*(.+?)\*\*')
 REFERENCE_NOTE = 'The reference row is real data, not a method. For each prompt it takes one held-out MesaTask table of the same table type: a different table size and different objects from the prompt. It shows what real tables score with this judge and this physics check. Its CwT is what a table gets when it was not made for the prompt.'
 # folder of scenes/ and renders/ -> (row label, scores file, phase key)
 METHODS = {
@@ -32,6 +33,29 @@ def pct(a, b):
 
 def fmt(v, digits=2):
     return 'n/a' if v is None else f'{v:.{digits}f}'
+
+
+def bold_best(md):
+    """The markdown table with the best value of every column that has an arrow in bold. Rows that are not a
+    method (the real-data reference) do not compete. Ties are all bold."""
+    lines = md.rstrip('\n').split('\n')
+    rows = [[c.strip() for c in l.strip('|').split('|')] for l in lines]
+    for column, name in enumerate(rows[0]):
+        if name[-1] not in '\u2191\u2193':
+            continue
+        values = {}
+        for r, row in enumerate(rows[2:], 2):
+            try:
+                if 'reference' not in row[0]:
+                    values[r] = float(row[column])
+            except ValueError:
+                pass
+        if values:
+            best = (max if name[-1] == '\u2191' else min)(values.values())
+            for r, v in values.items():
+                if v == best:
+                    rows[r][column] = f'**{rows[r][column]}**'
+    return '\n'.join('| ' + ' | '.join(row) + ' |' for row in rows) + '\n'
 
 
 def judge_means(folder):
@@ -114,6 +138,7 @@ def main():
                   + f" | {fmt(r['col_o'])} | {fmt(r['col_s'], 1)} | {fmt(r['dss'], 1)} | {fmt(r['ss'], 1)} | {trained} | {runtime} |\n")
     for name, cwt, oqr, lcr, pp, avg, col_o, col_s in PUBLISHED_TEXT:
         table += f'| {name} | 30 | n/a | {cwt:.2f} | {oqr:.2f} | {lcr:.2f} | {pp:.2f} | {avg:.2f} | {col_o:.2f} | {col_s:.1f} | n/a | n/a | {'none: training-free' if name.startswith('TabletopGen') else 'not stated'} | not stated |\n'
+    table = bold_best(table)
     notes = (HERE / 'results_notes.md').read_text()
     (HERE / 'results.md').write_text('# Text-driven comparison in the style of TabletopGen Table 2\n\n↑ higher is better, ↓ lower is better. CwT, OQR, LCR, PP and Avg are judge scores from 1 to 7. Col_O, Col_S, DSS and SS are percentages.\n\n' + table + '\n' + notes)
 
@@ -130,7 +155,7 @@ def main():
     def md_table_html(md):
         lines = [l for l in md.strip().split('\n') if l.startswith('|')]
         rows = [[c.strip() for c in l.strip('|').split('|')] for l in lines if not set(l) <= set('|- ')]
-        return '<table>' + ''.join('<tr>' + ''.join(f'<{"th" if i == 0 else "td"}>{html.escape(c)}</{"th" if i == 0 else "td"}>' for c in row) + '</tr>'
+        return '<table>' + ''.join('<tr>' + ''.join(f'<{"th" if i == 0 else "td"}>{BOLD.sub(r"<b>\\1</b>", html.escape(c))}</{"th" if i == 0 else "td"}>' for c in row) + '</tr>'
                                    for i, row in enumerate(rows)) + '</table>'
 
     def cell(folder, pid, kind='gif'):

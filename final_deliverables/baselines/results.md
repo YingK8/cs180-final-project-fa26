@@ -3,14 +3,14 @@
 ↑ higher is better, ↓ lower is better. CwT, OQR, LCR, PP and Avg are judge scores from 1 to 7. Col_O, Col_S, DSS and SS are percentages.
 
 | Method | Scenes | Objects / scene | CwT ↑ | OQR ↑ | LCR ↑ | PP ↑ | Avg ↑ | Col_O % ↓ | Col_S % ↓ | DSS % ↑ | SS % ↑ | Training time (Kaggle T4) | Runtime s / scene ↓ |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Real MesaTask-10K tables of the same table type (reference; not made for the prompts) | 30 | 9.0 | 2.43 | 4.60 | 4.17 | 5.33 | 4.13 | 7.90 | 80.0 | 72.3 | 100.0 | n/a | n/a |
-| Ours, phase 1 only (trained on all 4 datasets, generation masked to MesaTask) | 30 | 8.1 | 2.20 | 4.13 | 3.30 | 4.37 | 3.50 | 3.95 | 56.7 | 87.2 | 100.0 | 35.6 min | 2.78 |
-| Ours, two-phase (trained on all 4 datasets, generation masked to MesaTask) | 30 | 8.1 | 2.30 | 4.17 | 3.13 | 4.63 | 3.56 | 0.00 | 0.0 | 99.6 | 98.4 | 35.6 min | 70.27 |
-| TabletopGen, 18 released gallery scenes | 18 | 7.2 | n/a | 5.78 | 5.17 | 6.00 | 5.65 | 0.00 | 0.0 | 94.6 | n/a | none: training-free | n/a |
-| TabletopGen (published) | 30 | n/a | 6.63 | 6.10 | 6.07 | 6.27 | 6.27 | 0.20 | 6.7 | n/a | n/a | none: training-free | not stated |
+| Ours, phase 1 only (trained on all 4 datasets, generation masked to MesaTask) | 30 | 8.1 | 2.20 | 4.13 | 3.30 | 4.37 | 3.50 | 3.95 | 56.7 | 87.2 | **100.0** | 35.6 min | **2.78** |
+| Ours, two-phase (trained on all 4 datasets, generation masked to MesaTask) | 30 | 8.1 | 2.30 | 4.17 | 3.13 | 4.63 | 3.56 | **0.00** | **0.0** | **99.6** | 98.4 | 35.6 min | 70.27 |
+| TabletopGen, 18 released gallery scenes | 18 | 7.2 | n/a | 5.78 | 5.17 | 6.00 | 5.65 | **0.00** | **0.0** | 94.6 | n/a | none: training-free | n/a |
+| TabletopGen (published) | 30 | n/a | **6.63** | **6.10** | **6.07** | **6.27** | **6.27** | 0.20 | 6.7 | n/a | n/a | none: training-free | not stated |
 | MesaTask (published) | 30 | n/a | 3.63 | 4.23 | 4.07 | 4.57 | 4.12 | 4.95 | 63.3 | n/a | n/a | not stated | not stated |
-| Holodeck-table (published) | 30 | n/a | 3.57 | 4.17 | 3.90 | 4.70 | 4.08 | 0.00 | 0.0 | n/a | n/a | not stated | not stated |
+| Holodeck-table (published) | 30 | n/a | 3.57 | 4.17 | 3.90 | 4.70 | 4.08 | **0.00** | **0.0** | n/a | n/a | not stated | not stated |
 
 ## What each column is
 
