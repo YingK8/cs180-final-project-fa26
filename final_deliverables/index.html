@@ -42,6 +42,7 @@ Full tables and every scene: <a href="baselines/report.html">comparison with Tab
 <h2>One table filled for a minute</h2>
 <p>The same model on a 1.8 × 0.9 m dining table, with no limit on the number of objects: for 60 s it keeps proposing objects, and an object is kept only if it meets no kept object and lies on its support.
 51 objects fit (3 stacked), covering 43% of the table. After phase 2 no pair collides and all 51 stay put. The model was trained on tables of at most 40 objects.</p>
+<figure style="max-width: 640px"><img src="baselines/renders/dense_combined__p13.gif"><figcaption>Both phases in one clip: the build, then the settle</figcaption></figure>
 <div class="row" style="grid-template-columns: repeat(2, 1fr)">
 <figure><img src="baselines/renders/dense_phase1__p13.gif"><figcaption>Phase 1: 51 objects in 60.5 s (M1 Pro CPU)</figcaption></figure>
 <figure><img src="baselines/renders/dense_two_phase__p13.gif"><figcaption>Phase 2: real models settled in MuJoCo, 7.1 s</figcaption></figure>
