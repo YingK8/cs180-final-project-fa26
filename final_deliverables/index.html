@@ -39,6 +39,13 @@ Full tables and every scene: <a href="baselines/report.html">comparison with Tab
 <figure><img src="baselines/renders/all_data_two_phase__p18.gif"><figcaption>Phase 2: real models settled in MuJoCo, 3.6 s</figcaption></figure>
 </div>
 
+<h2>One table filled for a minute</h2>
+<p>The same model on a 1.8 × 0.9 m dining table, with no limit on the number of objects: for 60 s it keeps proposing objects, and an object is kept only if it meets no kept object and lies on its support.
+51 objects fit (3 stacked), covering 43% of the table. After phase 2 no pair collides and all 51 stay put. The model was trained on tables of at most 40 objects.</p>
+<div class="row" style="grid-template-columns: repeat(2, 1fr)">
+<figure><img src="baselines/renders/dense_phase1__p13.gif"><figcaption>Phase 1: 51 objects in 60.5 s (M1 Pro CPU)</figcaption></figure>
+<figure><img src="baselines/renders/dense_two_phase__p13.gif"><figcaption>Phase 2: real models settled in MuJoCo, 8.3 s</figcaption></figure>
+</div>
 <h2>Phase 2 demos</h2>
 <div class="grid"><figure><img src="demos/compare.gif"><figcaption>A generated scene as boxes, the same scene with real models, and a TabletopGen scene</figcaption></figure><figure><img src="demos/v5.gif"><figcaption>An earlier model’s scene as boxes and with real models</figcaption></figure><figure><img src="demos/tower_build.gif"><figcaption>A tower built one drop at a time by the learned placer</figcaption></figure><figure><img src="demos/tower_build_t1-0-5-15.gif"><figcaption>Another tower build</figcaption></figure><figure><img src="demos/tower_build_t1-4-1-9.gif"><figcaption>Another tower build</figcaption></figure><figure><img src="demos/arch_v4_build.gif"><figcaption>arch v4 (planner build)</figcaption></figure><figure><img src="demos/cat_sitting_v1_build.gif"><figcaption>cat sitting v1 (planner build)</figcaption></figure><figure><img src="demos/height_realsize_v1_build.gif"><figcaption>height realsize v1 (planner build)</figcaption></figure><figure><img src="demos/height_v3_build.gif"><figcaption>height v3 (planner build)</figcaption></figure><figure><img src="demos/hiding_spot_v6_build.gif"><figcaption>hiding spot v6 (planner build)</figcaption></figure><figure><img src="demos/stick_bug_parts_v18_build.gif"><figcaption>stick bug parts v18 (planner build)</figcaption></figure><figure><img src="demos/stick_bug_parts_v19_build.gif"><figcaption>stick bug parts v19 (planner build)</figcaption></figure><figure><img src="demos/stick_bug_v10_build.gif"><figcaption>stick bug v10 (planner build)</figcaption></figure><figure><img src="demos/tower_s3_build.gif"><figcaption>tower s3 (planner build)</figcaption></figure></div>
 <h2>More</h2>
