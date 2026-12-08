@@ -1,0 +1,45 @@
+<!doctype html><meta charset="utf-8"><title>Tabletop stacking: main results</title>
+<style>
+body { font: 16px/1.5 system-ui, sans-serif; max-width: 1200px; margin: 2rem auto; padding: 0 1rem; color: #222; }
+.row, .grid { display: grid; gap: 12px; } .row { grid-template-columns: repeat(3, 1fr); } .grid { grid-template-columns: repeat(4, 1fr); }
+figure { margin: 0; } img { width: 100%; border: 1px solid #ddd; } figcaption { font-size: 13px; color: #555; }
+</style>
+<h1>Tabletop stacking: main results</h1>
+<p>A 9.4M-parameter model places and stacks objects on a table one at a time (phase 1). Real models then replace the boxes and MuJoCo settles them (phase 2).
+Over 30 prompts the two-phase scenes have no colliding pairs and every object stays put, at 18.5 objects per table.
+Full tables and every scene: <a href="baselines/report.html">comparison with TabletopGen</a>, <a href="stacking/report.html">how the model works</a>.</p>
+<h2>Four scenes, start to finish</h2>
+<p>The four of the 30 prompt scenes with the most stacked objects. The model is given only the table type and size, not the objects named in the prompt.</p>
+<h3>A bathroom counter with shampoo bottles, a razor, a folded towel and a tissue box.</h3>
+<p>20 objects, 10 of them resting on another object. After 5 s of physics all 20 stay put and no pair collides.</p>
+<div class="row">
+<figure><img src="baselines/renders/heatmaps/all_data_phase1__p24.gif"><figcaption>Where the model would put each object, given the ones before it</figcaption></figure>
+<figure><img src="baselines/renders/all_data_phase1__p24.gif"><figcaption>Phase 1: generated in 12.0 s</figcaption></figure>
+<figure><img src="baselines/renders/all_data_two_phase__p24.gif"><figcaption>Phase 2: real models settled in MuJoCo, 9.9 s</figcaption></figure>
+</div>
+<h3>A living-room coffee table with a tray holding a teapot and two cups.</h3>
+<p>17 objects, 5 of them resting on another object. After 5 s of physics all 17 stay put and no pair collides.</p>
+<div class="row">
+<figure><img src="baselines/renders/heatmaps/all_data_phase1__p03.gif"><figcaption>Where the model would put each object, given the ones before it</figcaption></figure>
+<figure><img src="baselines/renders/all_data_phase1__p03.gif"><figcaption>Phase 1: generated in 12.3 s</figcaption></figure>
+<figure><img src="baselines/renders/all_data_two_phase__p03.gif"><figcaption>Phase 2: real models settled in MuJoCo, 3.2 s</figcaption></figure>
+</div>
+<h3>A kitchen counter with a coffee machine, cups stacked on saucers and a sugar jar.</h3>
+<p>25 objects, 4 of them resting on another object. After 5 s of physics all 25 stay put and no pair collides.</p>
+<div class="row">
+<figure><img src="baselines/renders/heatmaps/all_data_phase1__p19.gif"><figcaption>Where the model would put each object, given the ones before it</figcaption></figure>
+<figure><img src="baselines/renders/all_data_phase1__p19.gif"><figcaption>Phase 1: generated in 12.1 s</figcaption></figure>
+<figure><img src="baselines/renders/all_data_two_phase__p19.gif"><figcaption>Phase 2: real models settled in MuJoCo, 9.4 s</figcaption></figure>
+</div>
+<h3>A dining table after dinner with stacked plates, used glasses and a napkin holder.</h3>
+<p>21 objects, 4 of them resting on another object. After 5 s of physics all 21 stay put and no pair collides.</p>
+<div class="row">
+<figure><img src="baselines/renders/heatmaps/all_data_phase1__p18.gif"><figcaption>Where the model would put each object, given the ones before it</figcaption></figure>
+<figure><img src="baselines/renders/all_data_phase1__p18.gif"><figcaption>Phase 1: generated in 12.0 s</figcaption></figure>
+<figure><img src="baselines/renders/all_data_two_phase__p18.gif"><figcaption>Phase 2: real models settled in MuJoCo, 3.6 s</figcaption></figure>
+</div>
+
+<h2>Phase 2 demos</h2>
+<div class="grid"><figure><img src="demos/compare.gif"><figcaption>A generated scene as boxes, the same scene with real models, and a TabletopGen scene</figcaption></figure><figure><img src="demos/v5.gif"><figcaption>An earlier model’s scene as boxes and with real models</figcaption></figure><figure><img src="demos/tower_build.gif"><figcaption>A tower built one drop at a time by the learned placer</figcaption></figure><figure><img src="demos/tower_build_t1-0-5-15.gif"><figcaption>Another tower build</figcaption></figure><figure><img src="demos/tower_build_t1-4-1-9.gif"><figcaption>Another tower build</figcaption></figure><figure><img src="demos/arch_v4_build.gif"><figcaption>arch v4 (planner build)</figcaption></figure><figure><img src="demos/cat_sitting_v1_build.gif"><figcaption>cat sitting v1 (planner build)</figcaption></figure><figure><img src="demos/height_realsize_v1_build.gif"><figcaption>height realsize v1 (planner build)</figcaption></figure><figure><img src="demos/height_v3_build.gif"><figcaption>height v3 (planner build)</figcaption></figure><figure><img src="demos/hiding_spot_v6_build.gif"><figcaption>hiding spot v6 (planner build)</figcaption></figure><figure><img src="demos/stick_bug_parts_v18_build.gif"><figcaption>stick bug parts v18 (planner build)</figcaption></figure><figure><img src="demos/stick_bug_parts_v19_build.gif"><figcaption>stick bug parts v19 (planner build)</figcaption></figure><figure><img src="demos/stick_bug_v10_build.gif"><figcaption>stick bug v10 (planner build)</figcaption></figure><figure><img src="demos/tower_s3_build.gif"><figcaption>tower s3 (planner build)</figcaption></figure></div>
+<h2>More</h2>
+<p>Scenes generated for each training dataset are in <code>stack_model_gifs/</code>.</p>
