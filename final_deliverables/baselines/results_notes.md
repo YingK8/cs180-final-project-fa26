@@ -5,7 +5,17 @@
 - **DSS**: share of objects that move less than 3 cm and turn less than 30 degrees in 5 s of simulation.
 - **SS**: share of objects whose centre, seen from above, lies inside what they rest on (the table outline, or the box of the supporting object).
 - **Training time**: on one Kaggle T4, training steps only (`timing.md`).
-- **Runtime**: seconds to generate one scene, CPU only (`timing.md`). Phase 1 is measured on an Apple M1 Pro; the two-phase row adds phase 2 (matching and placing the models, repair, the 5 s settle), which ran on a Kaggle CPU session. The TabletopGen paper states no generation time for itself, MesaTask or Holodeck-table.
+- **Runtime**: seconds to generate one scene, CPU only (`timing.md`). Phase 1 is measured on an Apple M1 Pro; the two-phase row adds phase 2 (matching and placing the models, repair, the 5 s settle), on the same machine. Phase 1 now always generates 40 objects and keeps those that fit, so it takes longer than before. The TabletopGen paper states no generation time for itself, MesaTask or Holodeck-table.
+
+- **Objects / m²** and **Table covered %**: how full the tables are (`packing_density.md`). No better direction; the real MesaTask tables are the reference.
+
+## Current state of our rows (2026-12-08)
+
+- **No stop.** The model may not choose to stop: it fills all 40 object slots. Each object is kept, in the order generated, if its box touches no kept box, a table object lies wholly on the table, and a stacked object's support was kept. This gives 18.5 objects per table, up from 8.1.
+- **MesaTask classes only.** The model may only pick classes MesaTask has a size for, so no object is drawn as a grey box.
+- **Models.** Every MesaTask model is turned upright by the one fixed rotation MesaTask's own loader uses; 12 models per class.
+- **Judge scores of our rows are empty.** Our scenes were regenerated and have not been judged again. The reference row and TabletopGen's row keep their earlier judge scores, given on the earlier pictures (beige table).
+- **Everything in our rows ran on one Apple M1 Pro**, phase 2 included.
 
 ## The reference row
 

@@ -9,6 +9,7 @@ Input: the kernel mesatask-mesh-library (library.json, meshes.zip). The repo fil
 
   python transfer_two_phase.py pack <folder>   writes <folder>/transfer_two_phase.py and kernel-metadata.json
   kaggle kernels push -p <folder>
+  python transfer_two_phase.py local <folder>  the same run on this machine (needs .kaggle-outputs/mesatask-mesh-library)
 
 Output in /kaggle/working: scenes/<prompt id>.json, scores.json, all_data_two_phase__<prompt id>.gif and .png,
 pool.json (asset id -> class, MesaTask uid).
@@ -59,10 +60,10 @@ def pack(folder):
     print(f'{len(payload) / 1e6:.2f} MB of payload in', folder)
 
 
-def build_pool(repo, library, meshes_zip, classes):
+def build_pool(repo, library, meshes_zip, classes, meshes):
     """The MesaTask models of these classes as Tim's 'scans' pool. A model's longest side is set to the longest side
     of its median size in MesaTask's layouts (library.json); the transfer then scales it by 0.5 to 2."""
-    meshes, pool, entries = Path('/kaggle/tmp/meshes'), {}, []
+    pool, entries = {}, []
     meshes.mkdir(parents=True, exist_ok=True)
     with zipfile.ZipFile(meshes_zip) as archive:
         for class_name in sorted(classes & set(library)):
@@ -97,20 +98,25 @@ def model_mesh(sim, asset_id, scale):
                                                                 image=Image.fromarray(visual.texture)))
 
 
-def main():
-    repo, out = Path('/kaggle/tmp/repo'), Path('/kaggle/working')
-    with tarfile.open(fileobj=io.BytesIO(base64.b64decode(PAYLOAD)), mode='r:gz') as archive:
-        archive.extractall(repo)
-    subprocess.run([sys.executable, '-m', 'pip', 'install', '-q', 'mujoco', 'trimesh'], check=True)
-    gpu = shutil.which('nvidia-smi')                           # as in render_scenes.py: without a GPU, draw in software
-    if not gpu:
-        subprocess.run(['apt-get', 'install', '-y', '-qq', 'libosmesa6'], check=True)
-    os.environ['MUJOCO_GL'] = 'egl' if gpu else 'osmesa'
+def main(local_out=None):
+    """On Kaggle, or with local_out on this machine: this checkout, the mesh library in .kaggle-outputs, no installs."""
+    if local_out:
+        repo, out = Path(__file__).resolve().parents[3], Path(local_out).resolve()
+        inputs, meshes = repo / '.kaggle-outputs/mesatask-mesh-library', out / 'meshes'
+        out.mkdir(parents=True, exist_ok=True)
+    else:
+        repo, out, inputs, meshes = Path('/kaggle/tmp/repo'), Path('/kaggle/working'), Path('/kaggle/input'), Path('/kaggle/tmp/meshes')
+        with tarfile.open(fileobj=io.BytesIO(base64.b64decode(PAYLOAD)), mode='r:gz') as archive:
+            archive.extractall(repo)
+        subprocess.run([sys.executable, '-m', 'pip', 'install', '-q', 'mujoco', 'trimesh'], check=True)
+        gpu = shutil.which('nvidia-smi')                       # as in render_scenes.py: without a GPU, draw in software
+        if not gpu:
+            subprocess.run(['apt-get', 'install', '-y', '-qq', 'libosmesa6'], check=True)
+        os.environ['MUJOCO_GL'] = 'egl' if gpu else 'osmesa'
     baselines = repo / 'final_deliverables/baselines'
     phase1 = [json.loads(p.read_text()) for p in sorted((repo / SCENES.format(tag=TAG)).glob('*.json'))]
-    inputs = Path('/kaggle/input')
     pool = build_pool(repo, json.loads(next(inputs.rglob('library.json')).read_text()), next(inputs.rglob('meshes.zip')),
-                      {c for d in phase1 for c in d['classes']})
+                      {c for d in phase1 for c in d['classes']}, meshes)
     (out / 'pool.json').write_text(json.dumps(pool, indent=1))
 
     subprocess.run([sys.executable, '-W', 'ignore', str(baselines / 'run_baselines.py'), 'settle', TAG, 'scans'], cwd=repo, check=True)
@@ -123,6 +129,7 @@ def main():
     source = (repo / 'kevin_experiments/stacking/render_3d/render_scenes.py').read_text()
     draw = {'__name__': 'render_scenes'}
     exec(source[:source.rindex('\nmain()')], draw)             # its functions and its pip installs, not its main()
+    draw['OUTPUT_DIR'] = out
     sys.path.insert(0, str(repo / 'tim_experiments/stack_datagen'))
     from stackgen import sim
     for path in settled:
@@ -137,4 +144,4 @@ def main():
 
 
 if __name__ == '__main__':
-    pack(sys.argv[2]) if sys.argv[1:2] == ['pack'] else main()
+    pack(sys.argv[2]) if sys.argv[1:2] == ['pack'] else main(sys.argv[2] if sys.argv[1:2] == ['local'] else None)

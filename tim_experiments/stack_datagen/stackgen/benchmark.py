@@ -192,11 +192,15 @@ def load_generator(device=None, source='MesaTask', table_type='unknown', weights
     names = list(scales['class_names'])
     if list(bank['class_names']) != names or list(bank['source_names']) != g['SOURCE_NAMES']:
         raise ValueError('v5_scales.pt and stack_table_scales.pt disagree on class or source names')
+    # Only classes with a real size from this source: otherwise real_size_of_class silently takes another dataset's
+    # size (a TV on a MesaTask table), for a class the MesaTask model library cannot draw.
+    from_source = bank['size_bank_sources'] == g['SOURCE_NAMES'].index(source)
+    has_size_from_source = torch.bincount(bank['size_bank_boxes'][from_source, 6].long(), minlength=len(names)) > 0
     g.update(CLASS_NAMES=names, CLASS_COUNT=len(names), STOP=len(names),
              XY_SCALE=scales['XY_SCALE'], Z_MEAN=scales['Z_MEAN'], Z_STD=scales['Z_STD'],
              LOG_SIZE_MEAN=scales['LOG_SIZE_MEAN'].to(device), LOG_SIZE_STD=scales['LOG_SIZE_STD'].to(device),
              size_bank_boxes=bank['size_bank_boxes'].to(device), size_bank_sources=bank['size_bank_sources'].to(device),
-             class_can_be_placed=bank['class_can_be_placed'].to(device))
+             class_can_be_placed=(bank['class_can_be_placed'] & torch.cat([has_size_from_source, torch.ones(1, dtype=torch.bool)])).to(device))
     exec(_between(pose, 'def box_to_pose', 'size_bank_boxes = ') + _between(pose, 'def real_size_of_class', '\0'), g)
     exec(net, g)
     exec(gen, g)

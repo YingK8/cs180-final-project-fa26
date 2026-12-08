@@ -6,6 +6,8 @@ import html
 import json
 from pathlib import Path
 
+import physics_and_density as density
+
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[1]
 PROMPTS = json.loads((HERE / 'prompts.json').read_text())
@@ -119,13 +121,16 @@ def main():
         phys = tabletopgen_physics() if folder == 'tabletopgen' else physics(scores_file, phase)
         if phys is None:
             continue
-        results[folder] = dict(label=label, **phys, **judge_means(folder))
+        scene_rows = density.tabletopgen_rows() if folder == 'tabletopgen' else density.our_rows(folder)
+        results[folder] = dict(label=label, **phys, **judge_means(folder),
+                               objects_per_m2=sum(r['objects'] / r['table_m2'] for r in scene_rows) / len(scene_rows),
+                               table_covered_percent=100 * sum(r['covered'] for r in scene_rows) / len(scene_rows))
     times = timing()
     training = json.loads((HERE / 'training_times.json').read_text())
     (HERE / 'results.json').write_text(json.dumps(dict(methods=results, timing=times, training=training,
                                                         published_text_driven=PUBLISHED_TEXT), indent=1))
 
-    head = '| Method | Scenes | Objects / scene | Consistency with text ↑ | Object quality and recognizability ↑ | Layout coherence and realism ↑ | Physical plausibility ↑ | Average judge score ↑ | Object pairs that collide % ↓ | Scenes with a collision % ↓ | Objects that stay put in 5 s of simulation % ↑ | Objects centred over their support % ↑ | Training time (Kaggle T4) | Generation time, seconds per scene ↓ |\n|---|---|---|---|---|---|---|---|---|---|---|---|---|---|\n'
+    head = '| Method | Scenes | Objects / scene | Objects / m² | Table covered % | Consistency with text ↑ | Object quality and recognizability ↑ | Layout coherence and realism ↑ | Physical plausibility ↑ | Average judge score ↑ | Object pairs that collide % ↓ | Scenes with a collision % ↓ | Objects that stay put in 5 s of simulation % ↑ | Objects centred over their support % ↑ | Training time (Kaggle T4) | Generation time, seconds per scene ↓ |\n|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|\n'
     table = head
     ours = times.get('all_data')
     for folder, r in results.items():
@@ -134,10 +139,10 @@ def main():
         if ours and folder.startswith('all_data'):
             trained = training[0]['minutes'].split(' training')[0]
             runtime = f"{ours['phase1_scene'] + ours['phase2_scene'] * folder.endswith('two_phase'):.2f}"
-        table += (f"| {r['label']} | {r['scenes']} | {r['objects_per_scene']:.1f} | " + ' | '.join(fmt(r[k]) for k in JUDGE_KEYS + ['Avg'])
+        table += (f"| {r['label']} | {r['scenes']} | {r['objects_per_scene']:.1f} | {r['objects_per_m2']:.1f} | {r['table_covered_percent']:.1f} | " + ' | '.join(fmt(r[k]) for k in JUDGE_KEYS + ['Avg'])
                   + f" | {fmt(r['col_o'])} | {fmt(r['col_s'], 1)} | {fmt(r['dss'], 1)} | {fmt(r['ss'], 1)} | {trained} | {runtime} |\n")
     for name, cwt, oqr, lcr, pp, avg, col_o, col_s in PUBLISHED_TEXT:
-        table += f'| {name} | 30 | n/a | {cwt:.2f} | {oqr:.2f} | {lcr:.2f} | {pp:.2f} | {avg:.2f} | {col_o:.2f} | {col_s:.1f} | n/a | n/a | {'none: training-free' if name.startswith('TabletopGen') else 'not stated'} | not stated |\n'
+        table += f'| {name} | 30 | n/a | n/a | n/a | {cwt:.2f} | {oqr:.2f} | {lcr:.2f} | {pp:.2f} | {avg:.2f} | {col_o:.2f} | {col_s:.1f} | n/a | n/a | {'none: training-free' if name.startswith('TabletopGen') else 'not stated'} | not stated |\n'
     table = bold_best(table)
     notes = (HERE / 'results_notes.md').read_text()
     (HERE / 'results.md').write_text('# Text-driven comparison in the style of TabletopGen Table 2\n\n↑ higher is better, ↓ lower is better. The first five score columns are judge scores from 1 to 7. Under the pictures they are abbreviated: CwT consistency with text, OQR object quality and recognizability, LCR layout coherence and realism, PP physical plausibility. In the paper, the two collision columns are called Col_O and Col_S, and the two stability columns DSS and SS.\n\n' + table + '\n' + notes)
@@ -158,6 +163,8 @@ def main():
         return '<table>' + ''.join('<tr>' + ''.join(f'<{"th" if i == 0 else "td"}>{BOLD.sub(r"<b>\\1</b>", html.escape(c))}</{"th" if i == 0 else "td"}>' for c in row) + '</tr>'
                                    for i, row in enumerate(rows)) + '</table>'
 
+    scene_seconds = {p.stem: json.loads(p.read_text()) for p in (HERE / 'scores').glob('*.json')}   # tag -> prompt id -> seconds
+
     def cell(folder, pid, kind='gif'):
         name = f'{folder}__{pid}'
         if not (HERE / 'renders' / f'{name}.{kind}').exists():
@@ -167,7 +174,11 @@ def main():
         if judged.exists():
             j = json.loads(judged.read_text())
             scores = '<br>' + ' '.join(f'{k} {j[k] if j.get(k) is not None else "n/a"}' for k in JUDGE_KEYS)
-        return f'<td><img src="renders/{name}.{kind}">{scores}</td>'
+        seconds = scene_seconds.get(folder.split('_phase1')[0].split('_two_phase')[0], {}).get(pid)
+        took = ''
+        if seconds:
+            took = f"<br>generated in {seconds['phase1_seconds']:.1f} s" + (f" + {seconds['phase2_seconds']:.1f} s physics" if folder.endswith('two_phase') else '')
+        return f'<td><img src="renders/{name}.{kind}">{took}{scores}</td>'
 
     shown = [f for f in METHODS if f not in ('tabletopgen', 'mesatask_reference_phase1') and f in results]   # the reference tables are not the prompts' scenes
     reference = sorted((HERE / 'renders').glob('mesatask_reference_phase1__p??.gif'))

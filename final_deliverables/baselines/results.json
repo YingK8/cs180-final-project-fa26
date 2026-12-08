@@ -15,41 +15,47 @@
    "OQR": 4.6,
    "LCR": 4.166666666666667,
    "PP": 5.333333333333333,
-   "Avg": 4.133333333333333
+   "Avg": 4.133333333333333,
+   "objects_per_m2": 10.888221444583818,
+   "table_covered_percent": 35.74279873885517
   },
   "all_data_phase1": {
    "label": "Ours, phase 1 only (trained on all 4 datasets, generation masked to MesaTask)",
    "scenes": 30,
-   "objects_per_scene": 8.1,
-   "stacked_per_scene": 0.3,
-   "col_o": 3.950617283950617,
-   "col_s": 56.666666666666664,
-   "dss": 87.24279835390946,
-   "ss": 100.0,
+   "objects_per_scene": 18.5,
+   "stacked_per_scene": 1.8333333333333333,
+   "col_o": 0.0382189948404357,
+   "col_s": 6.666666666666667,
+   "dss": 99.63963963963964,
+   "ss": 99.63963963963964,
    "fell_off_table": null,
-   "judged_scenes": 30,
-   "CwT": 2.2,
-   "OQR": 4.133333333333334,
-   "LCR": 3.3,
-   "PP": 4.366666666666666,
-   "Avg": 3.5
+   "judged_scenes": 0,
+   "CwT": null,
+   "OQR": null,
+   "LCR": null,
+   "PP": null,
+   "Avg": null,
+   "objects_per_m2": 20.472488773610774,
+   "table_covered_percent": 33.11338370507888
   },
   "all_data_two_phase": {
    "label": "Ours, two-phase (trained on all 4 datasets, generation masked to MesaTask)",
    "scenes": 30,
-   "objects_per_scene": 8.1,
-   "stacked_per_scene": 0.3,
+   "objects_per_scene": 18.5,
+   "stacked_per_scene": 1.8333333333333333,
    "col_o": 0.0,
    "col_s": 0.0,
-   "dss": 99.58847736625515,
-   "ss": 98.35390946502058,
-   "fell_off_table": 8,
-   "judged_scenes": 30,
-   "CwT": 2.3,
-   "OQR": 4.166666666666667,
-   "LCR": 3.1333333333333333,
-   "PP": 4.633333333333334,
-   "Avg": 3.5583333333333336
+   "dss": 100.0,
+   "ss": 98.91891891891892,
+   "fell_off_table": 0,
+   "judged_scenes": 0,
+   "CwT": null,
+   "OQR": null,
+   "LCR": null,
+   "PP": null,
+   "Avg": null,
+   "objects_per_m2": 20.472488773610774,
+   "table_covered_percent": 33.11338367077639
   },
   "tabletopgen": {
    "label": "TabletopGen, 18 released gallery scenes",
@@ -66,17 +72,19 @@
    "OQR": 6.0,
    "LCR": 4.944444444444445,
    "PP": 6.111111111111111,
-   "Avg": 5.685185185185186
+   "Avg": 5.685185185185186,
+   "objects_per_m2": 13.636660803754989,
+   "table_covered_percent": 21.700851812250882
   }
  },
  "timing": {
   "all_data": {
    "scenes": 30,
-   "objects": 243,
-   "phase1_scene": 2.783338233333052,
-   "phase1_object": 0.3436220041151916,
-   "phase2_scene": 67.48286250250003,
-   "phase2_object": 8.331217592901238
+   "objects": 555,
+   "phase1_scene": 12.279348670800877,
+   "phase1_object": 0.6637485768000474,
+   "phase2_scene": 7.341851584699422,
+   "phase2_object": 0.39685684241618496
   }
  },
  "training": [

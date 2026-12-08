@@ -35,6 +35,24 @@ FRAME_S, FRAMES = 0.1, 50          # phase 2: 50 frames of 0.1 s = benchmark.SET
 # seed = prompt number: the model does not read the text, so one seed would give the same scene for every prompt with the same table
 
 
+def objects_that_fit(g, boxes, supports, trajectories, outline):
+    """Without the stop choice the model fills all MAX_TABLE_OBJECTS slots, far more than a table holds. Keeps, in
+    the order generated, each object that fits: its box meets no kept box, a table object lies wholly on the table,
+    and a stacked object's support was kept. Uses the generator's own overlap and overhang functions."""
+    kept = []
+    for i in range(len(boxes)):
+        lifted = boxes[i:i + 1].clone()
+        lifted[:, 2] += 0.001  # touching is not overlapping, as in generate_table
+        if supports[i] >= 0 and supports[i] not in kept:
+            continue
+        if supports[i] < 0 and g['share_off_support'](boxes[i:i + 1], None, outline).sum() > 0:
+            continue
+        if kept and g['overlap_fraction'](lifted[:, None], boxes[kept][None]).sum() > 0:
+            continue
+        kept.append(i)
+    return boxes[kept], [kept.index(supports[i]) if supports[i] >= 0 else -1 for i in kept], [trajectories[i] for i in kept]
+
+
 def generate(tag, run_dir=None):
     import torch
     from scipy.spatial import ConvexHull
@@ -42,6 +60,7 @@ def generate(tag, run_dir=None):
         M.RUN = Path(run_dir).resolve()
         M.NOTEBOOK = M.RUN / 'notebook.ipynb'
     generate_table, model, g = M.load_generator('cpu', source='MesaTask')   # sizes come from MesaTask objects
+    g['class_can_be_placed'][g['STOP']] = False   # the model may not stop: it places objects up to MAX_TABLE_OBJECTS
     cells = [''.join(c['source']) for c in json.loads(M.NOTEBOOK.read_text())['cells'] if c['cell_type'] == 'code']
     g['ConvexHull'] = ConvexHull
     exec(M._between(M._one(cells, 'def table_outline_of'), 'def table_outline_of', '\n\n\n'), g)
@@ -56,6 +75,7 @@ def generate(tag, run_dir=None):
     for i, p in enumerate(PROMPTS):
         trajectories, t0 = [], time.perf_counter()
         boxes, supports = generate_table(model, i, seed=i, trajectories=trajectories)
+        boxes, supports, trajectories = objects_that_fit(g, boxes, supports, trajectories, g['tables']['table_outlines'][i])
         seconds = time.perf_counter() - t0
         boxes = boxes.numpy()
         (out / f'{p["id"]}.json').write_text(json.dumps(dict(

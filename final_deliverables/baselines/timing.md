@@ -7,7 +7,7 @@
 
 | Weights | Scenes | Objects | Phase 1 s / scene | Phase 1 s / object | Phase 2 s / scene | Phase 2 s / object | Both s / scene |
 |---|---|---|---|---|---|---|---|
-| all data | 30 | 243 | 2.78 | 0.344 | 67.483 | 8.3312 | 70.27 |
+| all data | 30 | 555 | 12.28 | 0.664 | 7.342 | 0.3969 | 19.62 |
 
 Notes
 

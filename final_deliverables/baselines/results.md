@@ -2,15 +2,15 @@
 
 ↑ higher is better, ↓ lower is better. The first five score columns are judge scores from 1 to 7. Under the pictures they are abbreviated: CwT consistency with text, OQR object quality and recognizability, LCR layout coherence and realism, PP physical plausibility. In the paper, the two collision columns are called Col_O and Col_S, and the two stability columns DSS and SS.
 
-| Method | Scenes | Objects / scene | Consistency with text ↑ | Object quality and recognizability ↑ | Layout coherence and realism ↑ | Physical plausibility ↑ | Average judge score ↑ | Object pairs that collide % ↓ | Scenes with a collision % ↓ | Objects that stay put in 5 s of simulation % ↑ | Objects centred over their support % ↑ | Training time (Kaggle T4) | Generation time, seconds per scene ↓ |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Real MesaTask-10K tables of the same table type (reference; not made for the prompts) | 30 | 9.0 | 2.43 | 4.60 | 4.17 | 5.33 | 4.13 | 7.90 | 80.0 | 72.3 | 100.0 | n/a | n/a |
-| Ours, phase 1 only (trained on all 4 datasets, generation masked to MesaTask) | 30 | 8.1 | 2.20 | 4.13 | 3.30 | 4.37 | 3.50 | 3.95 | 56.7 | 87.2 | **100.0** | 35.6 min | **2.78** |
-| Ours, two-phase (trained on all 4 datasets, generation masked to MesaTask) | 30 | 8.1 | 2.30 | 4.17 | 3.13 | 4.63 | 3.56 | **0.00** | **0.0** | **99.6** | 98.4 | 35.6 min | 70.27 |
-| TabletopGen, 18 released gallery scenes | 18 | 7.2 | n/a | 6.00 | 4.94 | 6.11 | 5.69 | **0.00** | **0.0** | 94.6 | n/a | none: training-free | n/a |
-| TabletopGen (published) | 30 | n/a | **6.63** | **6.10** | **6.07** | **6.27** | **6.27** | 0.20 | 6.7 | n/a | n/a | none: training-free | not stated |
-| MesaTask (published) | 30 | n/a | 3.63 | 4.23 | 4.07 | 4.57 | 4.12 | 4.95 | 63.3 | n/a | n/a | not stated | not stated |
-| Holodeck-table (published) | 30 | n/a | 3.57 | 4.17 | 3.90 | 4.70 | 4.08 | **0.00** | **0.0** | n/a | n/a | not stated | not stated |
+| Method | Scenes | Objects / scene | Objects / m² | Table covered % | Consistency with text ↑ | Object quality and recognizability ↑ | Layout coherence and realism ↑ | Physical plausibility ↑ | Average judge score ↑ | Object pairs that collide % ↓ | Scenes with a collision % ↓ | Objects that stay put in 5 s of simulation % ↑ | Objects centred over their support % ↑ | Training time (Kaggle T4) | Generation time, seconds per scene ↓ |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Real MesaTask-10K tables of the same table type (reference; not made for the prompts) | 30 | 9.0 | 10.9 | 35.7 | 2.43 | 4.60 | 4.17 | 5.33 | 4.13 | 7.90 | 80.0 | 72.3 | 100.0 | n/a | n/a |
+| Ours, phase 1 only (trained on all 4 datasets, generation masked to MesaTask) | 30 | 18.5 | 20.5 | 33.1 | n/a | n/a | n/a | n/a | n/a | 0.04 | 6.7 | 99.6 | **99.6** | 35.6 min | **12.28** |
+| Ours, two-phase (trained on all 4 datasets, generation masked to MesaTask) | 30 | 18.5 | 20.5 | 33.1 | n/a | n/a | n/a | n/a | n/a | **0.00** | **0.0** | **100.0** | 98.9 | 35.6 min | 19.62 |
+| TabletopGen, 18 released gallery scenes | 18 | 7.2 | 13.6 | 21.7 | n/a | 6.00 | 4.94 | 6.11 | 5.69 | **0.00** | **0.0** | 94.6 | n/a | none: training-free | n/a |
+| TabletopGen (published) | 30 | n/a | n/a | n/a | **6.63** | **6.10** | **6.07** | **6.27** | **6.27** | 0.20 | 6.7 | n/a | n/a | none: training-free | not stated |
+| MesaTask (published) | 30 | n/a | n/a | n/a | 3.63 | 4.23 | 4.07 | 4.57 | 4.12 | 4.95 | 63.3 | n/a | n/a | not stated | not stated |
+| Holodeck-table (published) | 30 | n/a | n/a | n/a | 3.57 | 4.17 | 3.90 | 4.70 | 4.08 | **0.00** | **0.0** | n/a | n/a | not stated | not stated |
 
 ## What each column is
 
@@ -19,7 +19,17 @@
 - **DSS**: share of objects that move less than 3 cm and turn less than 30 degrees in 5 s of simulation.
 - **SS**: share of objects whose centre, seen from above, lies inside what they rest on (the table outline, or the box of the supporting object).
 - **Training time**: on one Kaggle T4, training steps only (`timing.md`).
-- **Runtime**: seconds to generate one scene, CPU only (`timing.md`). Phase 1 is measured on an Apple M1 Pro; the two-phase row adds phase 2 (matching and placing the models, repair, the 5 s settle), which ran on a Kaggle CPU session. The TabletopGen paper states no generation time for itself, MesaTask or Holodeck-table.
+- **Runtime**: seconds to generate one scene, CPU only (`timing.md`). Phase 1 is measured on an Apple M1 Pro; the two-phase row adds phase 2 (matching and placing the models, repair, the 5 s settle), on the same machine. Phase 1 now always generates 40 objects and keeps those that fit, so it takes longer than before. The TabletopGen paper states no generation time for itself, MesaTask or Holodeck-table.
+
+- **Objects / m²** and **Table covered %**: how full the tables are (`packing_density.md`). No better direction; the real MesaTask tables are the reference.
+
+## Current state of our rows (2026-12-08)
+
+- **No stop.** The model may not choose to stop: it fills all 40 object slots. Each object is kept, in the order generated, if its box touches no kept box, a table object lies wholly on the table, and a stacked object's support was kept. This gives 18.5 objects per table, up from 8.1.
+- **MesaTask classes only.** The model may only pick classes MesaTask has a size for, so no object is drawn as a grey box.
+- **Models.** Every MesaTask model is turned upright by the one fixed rotation MesaTask's own loader uses; 12 models per class.
+- **Judge scores of our rows are empty.** Our scenes were regenerated and have not been judged again. The reference row and TabletopGen's row keep their earlier judge scores, given on the earlier pictures (beige table).
+- **Everything in our rows ran on one Apple M1 Pro**, phase 2 included.
 
 ## The reference row
 

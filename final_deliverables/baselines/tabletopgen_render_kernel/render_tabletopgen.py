@@ -23,7 +23,7 @@ from PIL import Image
 
 OUTPUT_DIR = Path('/kaggle/working')
 WIDTH, HEIGHT, CAMERA_DISTANCE, TURN_FRAMES = 640, 480, 3.2, 36
-TABLE_THICKNESS, TABLE_COLOUR = 0.03, [200, 160, 120, 255]   # as in render_scenes.py
+TABLE_THICKNESS, TABLE_COLOUR = 0.03, [225, 225, 225, 255]   # as in render_scenes.py
 STILL_VIEWS = [('front', -90, 15), ('perspective', -60, 35)]
 
 

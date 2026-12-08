@@ -31,30 +31,33 @@ and rendered.json listing name, title and objects without a model.
 import io, json, math, os, shutil, subprocess, sys, zipfile
 from pathlib import Path
 
-subprocess.run(
-    [sys.executable, '-m', 'pip', 'install', '-q', 'trimesh', 'pyrender',
-     'shapely', 'mapbox-earcut'],
-    check=True,
-)
-# pyrender pins PyOpenGL 3.1.0, whose EGL and OSMesa support fails today.
-subprocess.run(
-    [sys.executable, '-m', 'pip', 'install', '-q', '--no-deps',
-     'PyOpenGL==3.1.7'],
-    check=True,
-)
-if shutil.which('nvidia-smi'):
-    os.environ['PYOPENGL_PLATFORM'] = 'egl'
-else:
-    subprocess.run(['apt-get', 'install', '-y', '-qq', 'libosmesa6'],
-                   check=True)
-    os.environ['PYOPENGL_PLATFORM'] = 'osmesa'
+ON_KAGGLE = Path('/kaggle').exists()
+if ON_KAGGLE:
+    subprocess.run(
+        [sys.executable, '-m', 'pip', 'install', '-q', 'trimesh', 'pyrender',
+         'shapely', 'mapbox-earcut'],
+        check=True,
+    )
+    # pyrender pins PyOpenGL 3.1.0, whose EGL and OSMesa support fails today.
+    subprocess.run(
+        [sys.executable, '-m', 'pip', 'install', '-q', '--no-deps',
+         'PyOpenGL==3.1.7'],
+        check=True,
+    )
+    if shutil.which('nvidia-smi'):
+        os.environ['PYOPENGL_PLATFORM'] = 'egl'
+    else:
+        subprocess.run(['apt-get', 'install', '-y', '-qq', 'libosmesa6'],
+                       check=True)
+        os.environ['PYOPENGL_PLATFORM'] = 'osmesa'
 import numpy as np
 import pyrender
 import shapely
 import trimesh
 from PIL import Image, ImageDraw, ImageFont
 
-INPUT_DIR, OUTPUT_DIR = Path('/kaggle/input'), Path('/kaggle/working')
+# On this machine: python render_scenes.py <folder with meshes.zip, library.json, scenes_to_render.json> <output folder>
+INPUT_DIR, OUTPUT_DIR = (Path('/kaggle/input'), Path('/kaggle/working')) if ON_KAGGLE else map(Path, sys.argv[1:3])
 WIDTH, HEIGHT = 640, 480
 STEP_STRIDE = {'one_by_one': 5, 'together': 2}  # flow steps per frame
 HOLD_FRAMES, TURN_FRAMES = 15, 36
@@ -67,7 +70,7 @@ EXTRA_SCENES = {'stack_MesaTask_6': [5], 'stack_MesaTask_8': [],
                 'stack_MesaTask_37': [13], 'stack_MesaTask_39': [],
                 'stack_MesaTask_64': [], 'stack_MesaTask_95': [4]}
 CAMERA_DISTANCE = 3.2  # in half-lengths of the table
-TABLE_THICKNESS, TABLE_COLOUR = 0.03, [200, 160, 120, 255]
+TABLE_THICKNESS, TABLE_COLOUR = 0.03, [225, 225, 225, 255]
 MISSING_COLOUR = [170, 170, 170, 255]
 
 
@@ -285,7 +288,7 @@ def main():
     names = [scene['name'] for scene in scenes]
     assert len(set(names)) == len(names), 'scene names must be unique'
     print(f'{len(scenes)} scenes, {len(library)} classes with models, '
-          f'{os.environ["PYOPENGL_PLATFORM"]}', flush=True)
+          f'{os.environ.get("PYOPENGL_PLATFORM", "window")}', flush=True)
     rendered = []
     for scene in scenes:
         object_meshes, missing = [], []
