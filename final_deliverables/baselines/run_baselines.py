@@ -2,14 +2,15 @@
 
   phase 1  StackTableModel (kevin_experiments/stacking) picks each object's class, size and support and places it.
   phase 2  the boxes are released in MuJoCo (tim_experiments/stack_datagen/stackgen) and left to settle for 5 s.
+           With a pool, bridge.py's transfer first puts a real model in place of every box (transfer_kernel/).
 
   generate <tag> [run_dir]  phase 1, one scene per prompt            -> scenes/<tag>_phase1/<prompt id>.json
-  settle <tag>              phase 2 and the scores of both phases    -> scenes/<tag>_two_phase/, scores/<tag>.json
+  settle <tag> [pool]       phase 2 and the scores of both phases    -> scenes/<tag>_two_phase/, scores/<tag>.json
   render_file [folders]     scenes (all, or the named folders of scenes/) -> render_kernel/scenes_to_render.json
 
 <tag> names the weights: `all_data` (runs/no_dataset_label, the default run_dir) or `mesatask_only`.
 Scores are stackgen.benchmark.score unchanged (Col_O, Col_S, DSS as in the TabletopGen paper) plus SS below.
-Collision shapes are the generated boxes, not the drawn meshes.
+Collision shapes are the generated boxes, or with a pool the convex pieces of the models that are drawn.
 
 Run from the repo root: MUJOCO_GL=glfw .venv/bin/python final_deliverables/baselines/run_baselines.py <command>
 """
@@ -20,6 +21,7 @@ import time
 from pathlib import Path
 
 import numpy as np
+from scipy.spatial.transform import Rotation
 
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[1]
@@ -78,7 +80,33 @@ def support_stability(xy, yaw, sizes, supports, outline):
     return int(inside)
 
 
-def settle(tag):
+def own_class_models():
+    """With transfer_kernel's pool of MesaTask models: an object takes a model of its own class when the pool has one."""
+    classes = json.loads((B.SCANS / 'mesatask_classes.json').read_text())     # asset id -> class
+    word, match = B.asset_word, B.match
+    B.asset_word = lambda asset_id, category='': classes.get(str(asset_id)) or word(asset_id, category)
+    B.CLASS_WORDS = {c: {c} for c in classes.values()}
+    B.match = lambda *a, **k: match(*a, **dict(k, class_bonus=10.0))
+
+
+def transferred_scene(d, pool):
+    """bridge.py's transfer: a real model for every box, lowered onto its support and nudged clear of its neighbours.
+    What falls in bridge.verdict's settle is re-placed by bridge.repair."""
+    sc = B.load_scene(d)
+    layout = B.place(sc, B.choose_real(sc, pool), 'real')
+    scene = B.build_scene(layout)
+    _, per = B.verdict(scene, layout, tilt=False, stack_tilt=False)
+    scene.close()
+    if not all(per['ok']):
+        layout, _ = B.repair(layout, per, B.get_index(pool))
+    scene = B.build_scene(layout)
+    scene.layout = layout
+    return M.lift_table(scene)
+
+
+def settle(tag, pool=None):
+    if pool and (B.SCANS / 'mesatask_classes.json').exists():
+        own_class_models()
     out = SCENES / f'{tag}_two_phase'
     out.mkdir(parents=True, exist_ok=True)
     SCORES.mkdir(exist_ok=True)
@@ -95,8 +123,9 @@ def settle(tag):
         start = M.score(M.raw_box_scene(sc), objects, stacked, table=0)
         start['support_stable'] = support_stability(sc['boxes'][:, :2], sc['boxes'][:, 7], sc['boxes'][:, 3:6], sc['supports'], sc['outline'])
 
-        scene = M.raw_box_scene(sc)                       # phase 2
-        t0, frames = time.perf_counter(), [scene.poses()[1:]]
+        t0 = time.perf_counter()                          # phase 2
+        scene = transferred_scene(d, pool) if pool else M.raw_box_scene(sc)
+        frames = [scene.poses()[1:]]
         for _ in range(FRAMES):
             scene.step(round(FRAME_S / scene.model.opt.timestep))
             frames.append(scene.poses()[1:])
@@ -106,19 +135,25 @@ def settle(tag):
         frames[:, :, 2] -= M.TABLE_H                      # heights above the table top, as in the boxes
         final = frames[-1]
         settled_boxes = sc['boxes'].copy()
-        settled_boxes[:, :3] = final[:, :3]
-        settled_boxes[:, 7] = 2 * np.arctan2(final[:, 6], final[:, 3])
+        models = {}
+        if pool:                                          # a pose is the model's own frame, not the box centre
+            turned = Rotation.from_quat(final[:, [4, 5, 6, 3]]) * Rotation.from_quat(frames[0][:, [4, 5, 6, 3]]).inv()
+            settled_boxes[:, :3] += final[:, :3] - frames[0][:, :3]
+            settled_boxes[:, 7] += turned.as_euler('zyx')[:, 0]
+            models = dict(models=[dict(asset_id=c.asset_id, scale=c.scale) for c in scene.layout.choices])
+        else:
+            settled_boxes[:, :3] = final[:, :3]
+            settled_boxes[:, 7] = 2 * np.arctan2(final[:, 6], final[:, 3])
 
-        again = M.raw_box_scene(sc)
-        again.set_poses(final_poses)
-        end = M.score(again, objects, stacked, table=0)
+        scene.set_poses(final_poses)
+        end = M.score(scene, objects, stacked, table=0)
         end['support_stable'] = support_stability(settled_boxes[:, :2], settled_boxes[:, 7], sc['boxes'][:, 3:6], sc['supports'], sc['outline'])
-        end['fell_off_table'] = int((final[:, 2] < -0.05).sum())
+        end['fell_off_table'] = int((settled_boxes[:, 2] < -0.05).sum())
 
         d.pop('trajectories', None)
         (out / path.name).write_text(json.dumps(dict(
             d, boxes=settled_boxes.round(5).tolist(), poses=frames.transpose(1, 0, 2).round(4).tolist(),
-            frame_seconds=FRAME_S, phase2_seconds=phase2_seconds)))
+            frame_seconds=FRAME_S, phase2_seconds=phase2_seconds, **models)))
         rows[d['id']] = dict(phase1=start, two_phase=end, phase1_seconds=d.get('phase1_seconds'), phase2_seconds=phase2_seconds)
         print(f'[phase 2] {tag} {d["id"]}: colliding pairs {start["colliding_pairs"]} -> {end["colliding_pairs"]}, '
               f'stayed put {start["settled"]}/{n} -> {end["settled"]}/{n}', flush=True)

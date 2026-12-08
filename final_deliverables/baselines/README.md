@@ -5,7 +5,8 @@ text-driven comparison.
 
 - **Phase 1** (Kevin, `kevin_experiments/stacking/stack_model.ipynb`): the stacking model picks each object's class,
   real size and support (the table or an object already placed), then a flow places it.
-- **Phase 2** (Tim, `tim_experiments/stack_datagen/stackgen`): the boxes are released in MuJoCo and settle for 5 s.
+- **Phase 2** (Tim, `tim_experiments/stack_datagen/stackgen`): `bridge.py` puts a real MesaTask model in place of every box, lowers it
+  onto its support and repairs what falls; the scene then settles in MuJoCo for 5 s.
 
 Open `report.html` for the pictures. Numbers: `results.md` (metrics, with every difference from the paper listed)
 and `timing.md`.
@@ -20,13 +21,16 @@ and `timing.md`.
 | `scenes/` | every scene as JSON (boxes, supports, flow steps or physics frames), ready to draw again |
 | `scores/` | physics scores per prompt |
 | `renders/` | per scene: a GIF, a captioned still, and front and perspective stills without caption |
+| `transfer_kernel/` | phase 2 on Kaggle, where the MesaTask models are: `transfer_two_phase.py` (import the models, transfer, settle, draw) and `pool.json` (the models used) |
 | `render_kernel/`, `tabletopgen_render_kernel/`, `mesatask_reference_kernel/` | the Kaggle kernels used |
 
 ## Run it again
 
 ```
 MUJOCO_GL=glfw .venv/bin/python final_deliverables/baselines/run_baselines.py generate all_data
-MUJOCO_GL=glfw .venv/bin/python final_deliverables/baselines/run_baselines.py settle all_data
+MUJOCO_GL=glfw .venv/bin/python final_deliverables/baselines/run_baselines.py settle all_data          # phase 2 on boxes
+.venv/bin/python final_deliverables/baselines/transfer_kernel/transfer_two_phase.py pack <folder>      # phase 2 with real models:
+kaggle kernels push -p <folder>                                                                        # copy its scenes/, scores.json (two_phase) and pictures back
 MUJOCO_GL=glfw .venv/bin/python final_deliverables/baselines/run_baselines.py render_file
 ```
 

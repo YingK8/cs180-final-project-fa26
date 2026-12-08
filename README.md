@@ -9,7 +9,7 @@ This work focuses on **objects stacked on other objects**.
 [`final_deliverables/baselines`](final_deliverables/baselines) joins the two halves of the project and scores them the way the TabletopGen paper scores its text-driven comparison:
 
 1. **Phase 1, layout and stacking** (Kevin): `kevin_experiments/stacking/stack_model.ipynb` picks each object and places it.
-2. **Phase 2, physics** (Tim): `tim_experiments/stack_datagen/stackgen` releases the scene in MuJoCo and lets it settle.
+2. **Phase 2, physics** (Tim): `tim_experiments/stack_datagen/stackgen` puts a real 3D model in place of every box, then releases the scene in MuJoCo and lets it settle.
 
 Open [`report.html`](final_deliverables/baselines/report.html) for side-by-side scenes with coloured 3D models. Metric table, including TabletopGen's numbers and every difference from its method: [`results.md`](final_deliverables/baselines/results.md). Timing: [`timing.md`](final_deliverables/baselines/timing.md).
 

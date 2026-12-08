@@ -1,0 +1,1314 @@
+{
+ "scan_mt_000": {
+  "class_name": "alarm_clock",
+  "uid": "b2a6c0d78944426a8f9bfadc4f3cedf9"
+ },
+ "scan_mt_001": {
+  "class_name": "alarm_clock",
+  "uid": "2a8c2ca28f044793941c0fd5ce4b2f25"
+ },
+ "scan_mt_002": {
+  "class_name": "alarm_clock",
+  "uid": "ec82ac312c014bb2bdc5f17eddb96318"
+ },
+ "scan_mt_003": {
+  "class_name": "alarm_clock",
+  "uid": "54e9f74c-7eb5-450b-9ad5-da7112b27bf7"
+ },
+ "scan_mt_004": {
+  "class_name": "alarm_clock",
+  "uid": "4c820629af294e50af725ad1f5f01cb0"
+ },
+ "scan_mt_005": {
+  "class_name": "alarm_clock",
+  "uid": "fe530220-cc28-4bc9-a9e6-e04655f2ce9a"
+ },
+ "scan_mt_006": {
+  "class_name": "apple",
+  "uid": "198adfef07ac45c89ec51529b1e01c22"
+ },
+ "scan_mt_007": {
+  "class_name": "apple",
+  "uid": "67d17da7d0944c4da18564fc90028315"
+ },
+ "scan_mt_008": {
+  "class_name": "apple",
+  "uid": "b3ff2dc7dbfa416ebd6d7c6382cc21d3"
+ },
+ "scan_mt_009": {
+  "class_name": "apple",
+  "uid": "c549f5b1029e4254be8035a7d9a66031"
+ },
+ "scan_mt_010": {
+  "class_name": "apple",
+  "uid": "e42b6a497d484cccaca4d19978b8585e"
+ },
+ "scan_mt_011": {
+  "class_name": "apple",
+  "uid": "a044ea148b064d22930b4f62f91df7aa"
+ },
+ "scan_mt_012": {
+  "class_name": "bag",
+  "uid": "95e4c4f98b604e1c9fa7cd0a1779dfbc"
+ },
+ "scan_mt_013": {
+  "class_name": "bag",
+  "uid": "1f29140d59dd4d41b553217771477293"
+ },
+ "scan_mt_014": {
+  "class_name": "bag",
+  "uid": "50b05ab24d94448487b96f064d2c7bca"
+ },
+ "scan_mt_015": {
+  "class_name": "bag",
+  "uid": "86e78cc8f76f4d668e028c4d09e89400"
+ },
+ "scan_mt_016": {
+  "class_name": "bag",
+  "uid": "07e5a1bc68f2433eb8fb3db3582ec3d9"
+ },
+ "scan_mt_017": {
+  "class_name": "bag",
+  "uid": "e4759d1eb99547adb3d78a3dd6a9d07d"
+ },
+ "scan_mt_018": {
+  "class_name": "basket",
+  "uid": "68d14bdb-55b0-45f1-8526-b70574275c31"
+ },
+ "scan_mt_019": {
+  "class_name": "basket",
+  "uid": "cb77191591d341fab3922e8ae67a4ce1"
+ },
+ "scan_mt_021": {
+  "class_name": "basket",
+  "uid": "5e6c92b8c3f84ac58c487f6860d1487e"
+ },
+ "scan_mt_022": {
+  "class_name": "basket",
+  "uid": "dc08b3ed07ad4f6589ac76b522b9835d"
+ },
+ "scan_mt_023": {
+  "class_name": "basket",
+  "uid": "9aa36fcd5a644aca9ed0dc7e21a7abeb"
+ },
+ "scan_mt_024": {
+  "class_name": "blender",
+  "uid": "0fbbacb52bde4dbaae1c7a34b2beb9c4"
+ },
+ "scan_mt_025": {
+  "class_name": "blender",
+  "uid": "5f694f4d74c440abbf25f146c07f03d6"
+ },
+ "scan_mt_026": {
+  "class_name": "blender",
+  "uid": "f2a6a85f75da44a3926ae1c6d72900ee"
+ },
+ "scan_mt_027": {
+  "class_name": "blender",
+  "uid": "28a203c1ca3c41ca8a45ae79b0d8509e"
+ },
+ "scan_mt_028": {
+  "class_name": "blender",
+  "uid": "017fdf401abd42758064c32ab2fea708"
+ },
+ "scan_mt_029": {
+  "class_name": "blender",
+  "uid": "958f85f522c24df485929d1a9f192eb1"
+ },
+ "scan_mt_030": {
+  "class_name": "book",
+  "uid": "a98eb89f0f2343fe96a1c8c8f78c1c0c"
+ },
+ "scan_mt_031": {
+  "class_name": "book",
+  "uid": "196d92f1-10b5-4563-ae7f-0b26b615ce51"
+ },
+ "scan_mt_032": {
+  "class_name": "book",
+  "uid": "57797eab-f04a-4b9d-a64f-d4389354bb5a"
+ },
+ "scan_mt_033": {
+  "class_name": "book",
+  "uid": "1bc34bf1f4c24180a903dab0052025d9"
+ },
+ "scan_mt_034": {
+  "class_name": "book",
+  "uid": "93c7823382044a6489aa8e2cd160ae9f"
+ },
+ "scan_mt_035": {
+  "class_name": "book",
+  "uid": "7ec5c5b138bd4af38f9a9ecb741e5c86"
+ },
+ "scan_mt_036": {
+  "class_name": "book_stack",
+  "uid": "6fc84b3f-99a1-4d77-b83f-324a46cd8682"
+ },
+ "scan_mt_037": {
+  "class_name": "bottle",
+  "uid": "3dbf201ebc554e38aed59e41368561cc"
+ },
+ "scan_mt_038": {
+  "class_name": "bottle",
+  "uid": "8b977d20-e397-4934-8139-904d3f758306"
+ },
+ "scan_mt_039": {
+  "class_name": "bottle",
+  "uid": "a9801b5a-9025-4717-9197-fa9adebdca6f"
+ },
+ "scan_mt_040": {
+  "class_name": "bottle",
+  "uid": "96397a26-3040-4209-8ff8-ff775ca01ac5"
+ },
+ "scan_mt_041": {
+  "class_name": "bottle",
+  "uid": "dbbb7676bc9a4a9494d0b8593bba6147"
+ },
+ "scan_mt_042": {
+  "class_name": "bottle",
+  "uid": "37403192-f04c-436c-a497-343481dbb225"
+ },
+ "scan_mt_043": {
+  "class_name": "bouquet",
+  "uid": "111a5db7-18f8-46fb-b5db-d2032f7551d3"
+ },
+ "scan_mt_044": {
+  "class_name": "bouquet",
+  "uid": "901ae923-bc36-46e4-b4e4-cc4f3ad73616"
+ },
+ "scan_mt_045": {
+  "class_name": "bouquet",
+  "uid": "06bbbb56-6c6c-4ae9-9041-24a0c2f40a95"
+ },
+ "scan_mt_046": {
+  "class_name": "bouquet",
+  "uid": "dfa1be5d-1aaa-48e1-984a-825b77746936"
+ },
+ "scan_mt_047": {
+  "class_name": "bouquet",
+  "uid": "f2ba771e-ef9d-4bec-ad67-1f2eee02181d"
+ },
+ "scan_mt_048": {
+  "class_name": "bouquet",
+  "uid": "cb00fe1d-d6f1-47df-acaa-248eb7867433"
+ },
+ "scan_mt_049": {
+  "class_name": "bowl",
+  "uid": "c1cba6019a714a438cc2aeb72da7ef90"
+ },
+ "scan_mt_050": {
+  "class_name": "bowl",
+  "uid": "0c12fdab-3af8-4827-a605-2a1727e798e0"
+ },
+ "scan_mt_051": {
+  "class_name": "bowl",
+  "uid": "a631631119054c7c831775b730fc392d"
+ },
+ "scan_mt_052": {
+  "class_name": "bowl",
+  "uid": "1012df8d35114e43b5176f366a5943a5"
+ },
+ "scan_mt_053": {
+  "class_name": "bowl",
+  "uid": "d7dd0a08637748e29b995da42cee2154"
+ },
+ "scan_mt_054": {
+  "class_name": "bowl",
+  "uid": "29a9f10274f04aedb1d5103a08ad011a"
+ },
+ "scan_mt_055": {
+  "class_name": "bread",
+  "uid": "5eb2f612-d346-435f-a008-48c80735cefc"
+ },
+ "scan_mt_056": {
+  "class_name": "bread",
+  "uid": "0222b2e45aa64d2198af548ea107a64a"
+ },
+ "scan_mt_057": {
+  "class_name": "bread",
+  "uid": "1074e7670750497780e664cc22d4c67d"
+ },
+ "scan_mt_058": {
+  "class_name": "bread",
+  "uid": "3aa235f727a6456b8170e06a2138798c"
+ },
+ "scan_mt_059": {
+  "class_name": "bread",
+  "uid": "bab2d06e16064619ac4f6ccf976f0d0a"
+ },
+ "scan_mt_060": {
+  "class_name": "bread",
+  "uid": "67af7be4-b212-476d-954a-99851ce3e7f0"
+ },
+ "scan_mt_061": {
+  "class_name": "calculator",
+  "uid": "7342b56116334f0c8289b7ba497050df"
+ },
+ "scan_mt_062": {
+  "class_name": "calculator",
+  "uid": "dc9dd514-eb8e-455f-a986-86555185cfce"
+ },
+ "scan_mt_063": {
+  "class_name": "calculator",
+  "uid": "b4bb8bd7791648fdb36c458fd9a877bf"
+ },
+ "scan_mt_064": {
+  "class_name": "calculator",
+  "uid": "76703d06-7adf-442e-be95-7dde6ce265e6"
+ },
+ "scan_mt_065": {
+  "class_name": "calculator",
+  "uid": "30f72f49962d43dfa9995fae223b4b6b"
+ },
+ "scan_mt_066": {
+  "class_name": "calendar",
+  "uid": "49f40f6f098c41d6b004cad29ab1fa06"
+ },
+ "scan_mt_067": {
+  "class_name": "calendar",
+  "uid": "78186f4073dd417e95c75e98fb0c717a"
+ },
+ "scan_mt_068": {
+  "class_name": "calendar",
+  "uid": "gen_4c6ae53b-5b30-484a-a8ce-dde4a3a52fda"
+ },
+ "scan_mt_069": {
+  "class_name": "candle",
+  "uid": "025dcbac174743d7b910a83f4e5edd44"
+ },
+ "scan_mt_070": {
+  "class_name": "candle",
+  "uid": "c7877495-27c5-425e-9402-1f5e6c190216"
+ },
+ "scan_mt_071": {
+  "class_name": "candle",
+  "uid": "023684a09b844af085910652f7064c6e"
+ },
+ "scan_mt_072": {
+  "class_name": "candle",
+  "uid": "df71272df9a745f8b6ef0e032caf5148"
+ },
+ "scan_mt_073": {
+  "class_name": "candle",
+  "uid": "4c5e1845990045e0a5ad238bafbe353c"
+ },
+ "scan_mt_074": {
+  "class_name": "candle",
+  "uid": "0052d8dd7ad24473a1c887c05cf63f32"
+ },
+ "scan_mt_075": {
+  "class_name": "candleholder",
+  "uid": "cd560a83-cd76-4613-b3a7-584d28871c71"
+ },
+ "scan_mt_076": {
+  "class_name": "card",
+  "uid": "19aa06d78fd843a3938b89766054b4b5"
+ },
+ "scan_mt_077": {
+  "class_name": "card",
+  "uid": "0b300841451e44a69d58e62547aa292c"
+ },
+ "scan_mt_078": {
+  "class_name": "card",
+  "uid": "2e5dbacd0f094c1a87e5e204dfb7fd1e"
+ },
+ "scan_mt_079": {
+  "class_name": "card",
+  "uid": "46cd863778d14ad6b0e1cbd5cb08752c"
+ },
+ "scan_mt_080": {
+  "class_name": "card",
+  "uid": "7efac4d040c54c9ca4df18c85122fa09"
+ },
+ "scan_mt_081": {
+  "class_name": "card",
+  "uid": "6a9a62ac387e4a959f94eeebb68fa35a"
+ },
+ "scan_mt_082": {
+  "class_name": "chopsticks",
+  "uid": "gen_7a361def-854b-4cf8-866a-a6faf0ad86bc"
+ },
+ "scan_mt_083": {
+  "class_name": "chopsticks",
+  "uid": "gen_56dcd949-47e5-4388-b83b-c2caeed5435f"
+ },
+ "scan_mt_084": {
+  "class_name": "chopsticks",
+  "uid": "gen_ae1b5149-bbf1-4ad0-881d-cdba37e99236"
+ },
+ "scan_mt_085": {
+  "class_name": "clip",
+  "uid": "901330d6-d5e1-468d-8365-d5707590a274"
+ },
+ "scan_mt_086": {
+  "class_name": "clock",
+  "uid": "a5f19eda8f00477b9ba487c7335a903a"
+ },
+ "scan_mt_087": {
+  "class_name": "clock",
+  "uid": "29f2859da57b491dbca907164a8014f0"
+ },
+ "scan_mt_088": {
+  "class_name": "clock",
+  "uid": "980d648049bd43329f4662b2f8e7c575"
+ },
+ "scan_mt_089": {
+  "class_name": "clock",
+  "uid": "489266e9e2c44b5fbba13b2d933956f8"
+ },
+ "scan_mt_090": {
+  "class_name": "clock",
+  "uid": "fdf932b04e6c4e0fbd6e274563b94536"
+ },
+ "scan_mt_091": {
+  "class_name": "clock",
+  "uid": "af25637e9deb4c3eaadef9dcbe141801"
+ },
+ "scan_mt_092": {
+  "class_name": "cocktail_glass",
+  "uid": "decad92d-f7cf-4806-b978-1f3ae7d0e36d"
+ },
+ "scan_mt_093": {
+  "class_name": "coffee_maker",
+  "uid": "fd10645b800248cab0dba99d372bc43a"
+ },
+ "scan_mt_094": {
+  "class_name": "coffee_maker",
+  "uid": "9a87c4971eed4fd5aa6e1e3441cd1e70"
+ },
+ "scan_mt_095": {
+  "class_name": "coffee_maker",
+  "uid": "a6e19d641a2642b4b9ddb68b0c5f3c56"
+ },
+ "scan_mt_096": {
+  "class_name": "coffee_maker",
+  "uid": "2442d6cbb5bf42a0a6e9ea7e1a03d295"
+ },
+ "scan_mt_097": {
+  "class_name": "coffee_maker",
+  "uid": "9ccda2fddba846e6ba97eb774b8a09c6"
+ },
+ "scan_mt_098": {
+  "class_name": "coffee_maker",
+  "uid": "b2b3622f96464f23bf3c3c0b10950194"
+ },
+ "scan_mt_099": {
+  "class_name": "computer_equipment",
+  "uid": "c9c8d19a228a44b583fb2d460ace37ef"
+ },
+ "scan_mt_100": {
+  "class_name": "computer_equipment",
+  "uid": "60c36e5b5c334098b823c9ae1838f745"
+ },
+ "scan_mt_101": {
+  "class_name": "computer_equipment",
+  "uid": "46db5a57f9bf4e88bc6aea52b823f20f"
+ },
+ "scan_mt_102": {
+  "class_name": "computer_equipment",
+  "uid": "a89ffa6be8184f0f96afa26f73ae19d2"
+ },
+ "scan_mt_103": {
+  "class_name": "computer_equipment",
+  "uid": "0a9a3c6b65754a7e86333bd653174c0e"
+ },
+ "scan_mt_104": {
+  "class_name": "computer_equipment",
+  "uid": "a1d3863e00b846f9ac7ea24551791e9e"
+ },
+ "scan_mt_105": {
+  "class_name": "computer_keyboard",
+  "uid": "419cadde3c6e4909bd333366b4307de5"
+ },
+ "scan_mt_106": {
+  "class_name": "computer_keyboard",
+  "uid": "2549b323809745aba35c47165767942d"
+ },
+ "scan_mt_107": {
+  "class_name": "computer_keyboard",
+  "uid": "e3467ea791e24a86a1349d25cf98a1c8"
+ },
+ "scan_mt_108": {
+  "class_name": "computer_keyboard",
+  "uid": "1509b394dcfa4451ba7ebdaf7fc7a808"
+ },
+ "scan_mt_109": {
+  "class_name": "computer_keyboard",
+  "uid": "01f400d6d38f4b4e8632c2ee496837ae"
+ },
+ "scan_mt_110": {
+  "class_name": "computer_keyboard",
+  "uid": "b6644ed405f8489091be482d34cb7195"
+ },
+ "scan_mt_111": {
+  "class_name": "container",
+  "uid": "a7fa53ee1b0343b68b05a19c9ca243d6"
+ },
+ "scan_mt_112": {
+  "class_name": "container",
+  "uid": "85ea1614287c4fcfb54e220609e57a4e"
+ },
+ "scan_mt_113": {
+  "class_name": "container",
+  "uid": "f2b3ac42-5530-4bd7-8221-cc353bbcb843"
+ },
+ "scan_mt_114": {
+  "class_name": "container",
+  "uid": "64722dc854254548af4a6e12b18a08bd"
+ },
+ "scan_mt_115": {
+  "class_name": "container",
+  "uid": "f441844c-8bd3-47ab-bc4e-c77cf457fcc0"
+ },
+ "scan_mt_116": {
+  "class_name": "container",
+  "uid": "92b317bd-32d2-4930-8b14-9d413bc8878e"
+ },
+ "scan_mt_117": {
+  "class_name": "container-industrial",
+  "uid": "ebe5ca24-76f5-4583-9e30-44cefac8825d"
+ },
+ "scan_mt_118": {
+  "class_name": "cup",
+  "uid": "b2664bc3168549b1b089c33be6729845"
+ },
+ "scan_mt_119": {
+  "class_name": "cup",
+  "uid": "6f6279de0a744a38bd49f590e3593050"
+ },
+ "scan_mt_120": {
+  "class_name": "cup",
+  "uid": "c1643b57199a4d90ae00202fad07123e"
+ },
+ "scan_mt_121": {
+  "class_name": "cup",
+  "uid": "105dd745-6234-42a6-89aa-c94a5746517d"
+ },
+ "scan_mt_122": {
+  "class_name": "cup",
+  "uid": "f73a98c541a74f3ea90f27262fd3219f"
+ },
+ "scan_mt_123": {
+  "class_name": "cup",
+  "uid": "0e3512ff6cc84215bc7d262f755a5f0d"
+ },
+ "scan_mt_124": {
+  "class_name": "cutting_board",
+  "uid": "140e689537454f9e868d525713a865e2"
+ },
+ "scan_mt_125": {
+  "class_name": "cutting_board",
+  "uid": "fbf1c6fc-4045-44a3-9f45-882d134ccb0c"
+ },
+ "scan_mt_126": {
+  "class_name": "cutting_board",
+  "uid": "8521f9252bb94938aee3af96715663b3"
+ },
+ "scan_mt_127": {
+  "class_name": "cutting_board",
+  "uid": "28186fb8326b42b18cb91ad1ae834709"
+ },
+ "scan_mt_128": {
+  "class_name": "cutting_board",
+  "uid": "f923466c-c37d-4744-b197-6089b2899715"
+ },
+ "scan_mt_129": {
+  "class_name": "cutting_board",
+  "uid": "ffc6729b-53ed-44a6-ab16-f0fa3a1cebf6"
+ },
+ "scan_mt_130": {
+  "class_name": "egg",
+  "uid": "2499bd1d46b24234b2ff15ac65caae65"
+ },
+ "scan_mt_131": {
+  "class_name": "egg",
+  "uid": "d1f33b69324b42ef9cdcf64c0a2560ae"
+ },
+ "scan_mt_132": {
+  "class_name": "egg",
+  "uid": "f2d84c9ebf7d41608742f699acec629e"
+ },
+ "scan_mt_133": {
+  "class_name": "egg",
+  "uid": "e47b5fd1c34a42a69edd03f53d22a466"
+ },
+ "scan_mt_134": {
+  "class_name": "egg",
+  "uid": "4051bb349bc943f49039b79e7116e6e7"
+ },
+ "scan_mt_135": {
+  "class_name": "egg",
+  "uid": "5b822908dfe2494ab32c8a80721d710a"
+ },
+ "scan_mt_136": {
+  "class_name": "faucet",
+  "uid": "dbe13512-c345-4bc7-a1fd-2b6ddbf65bd5"
+ },
+ "scan_mt_137": {
+  "class_name": "faucet",
+  "uid": "4f0c61a3419c44a7bf9cbb44ba435772"
+ },
+ "scan_mt_138": {
+  "class_name": "faucet",
+  "uid": "0786303b90ab413e9123481b528655cc"
+ },
+ "scan_mt_139": {
+  "class_name": "faucet",
+  "uid": "ebb4a803-71d6-4b5f-91dd-e5c0bd63d3e9"
+ },
+ "scan_mt_140": {
+  "class_name": "flowerpot",
+  "uid": "fed5e14eb1574309b7baec4e2fc0424d"
+ },
+ "scan_mt_141": {
+  "class_name": "flowerpot",
+  "uid": "d95bf9b6f89e445ebf0625e26f79663b"
+ },
+ "scan_mt_142": {
+  "class_name": "flowerpot",
+  "uid": "3661b71f9494405da64f0dbdcc1a4ae9"
+ },
+ "scan_mt_143": {
+  "class_name": "flowerpot",
+  "uid": "9cfc1aa03bbb4e35bbd86acb6bb8b31c"
+ },
+ "scan_mt_144": {
+  "class_name": "flowerpot",
+  "uid": "7149d5df5e234471bdc2b41e7d16e29f"
+ },
+ "scan_mt_145": {
+  "class_name": "flowerpot",
+  "uid": "02e777bdc5114b148963ed3def6ad471"
+ },
+ "scan_mt_146": {
+  "class_name": "folder",
+  "uid": "gen_8b10a834-a777-4149-957d-4db0a3ab4d0d"
+ },
+ "scan_mt_147": {
+  "class_name": "folder",
+  "uid": "gen_7234faef-0a01-4ef6-afad-02da841b82e6"
+ },
+ "scan_mt_148": {
+  "class_name": "folder",
+  "uid": "gen_a29c7f71-7eb7-4f75-b1f4-ef2375ca1dda"
+ },
+ "scan_mt_149": {
+  "class_name": "folder",
+  "uid": "gen_8cb081eb-aa89-42d5-b85a-0bfcf403c146"
+ },
+ "scan_mt_150": {
+  "class_name": "fork",
+  "uid": "9b5786095b91479885641838c6a9e8db"
+ },
+ "scan_mt_151": {
+  "class_name": "fork",
+  "uid": "1956b5dba3084eea92ede47f86a2bdf3"
+ },
+ "scan_mt_152": {
+  "class_name": "fork",
+  "uid": "1c8b9162b30d42b2b89e86c64e869f37"
+ },
+ "scan_mt_153": {
+  "class_name": "fork",
+  "uid": "ae486289-2b6c-4dff-ba76-44c38ca48c24"
+ },
+ "scan_mt_154": {
+  "class_name": "fork",
+  "uid": "2520e09a1d6b480ead03aa9ec0db677b"
+ },
+ "scan_mt_155": {
+  "class_name": "fruit",
+  "uid": "0bfc697c50f447668b6f831a16f1f7a0"
+ },
+ "scan_mt_156": {
+  "class_name": "fruit",
+  "uid": "152ca55383b2491e816f5ed5ac127677"
+ },
+ "scan_mt_157": {
+  "class_name": "fruit",
+  "uid": "37992a4f5eb346e6807d8b9cfc168b26"
+ },
+ "scan_mt_158": {
+  "class_name": "fruit",
+  "uid": "5948de6770a5491ea158cd9e921ebce9"
+ },
+ "scan_mt_159": {
+  "class_name": "fruit",
+  "uid": "058451af54264f028c5c297e9d45eaa3"
+ },
+ "scan_mt_160": {
+  "class_name": "fruit",
+  "uid": "1ec46122b8e745639df767581598e1f8"
+ },
+ "scan_mt_161": {
+  "class_name": "fruitvegetable",
+  "uid": "1b0a16e1-bb4c-46a8-982c-2c3576ae0865"
+ },
+ "scan_mt_162": {
+  "class_name": "fruitvegetable",
+  "uid": "08306287-0004-42dd-a9ff-5c694f32a450"
+ },
+ "scan_mt_163": {
+  "class_name": "fruitvegetable",
+  "uid": "080f509f-8e36-4dac-982d-ea5da7fb0497"
+ },
+ "scan_mt_164": {
+  "class_name": "fruitvegetable",
+  "uid": "ec8cbb3a-cc6a-48b9-8281-524692020c73"
+ },
+ "scan_mt_165": {
+  "class_name": "fruitvegetable",
+  "uid": "254710d3-7e99-41ca-a102-6d77bf2675b0"
+ },
+ "scan_mt_166": {
+  "class_name": "fruitvegetable",
+  "uid": "b3b51e53-66ba-4ecc-9aad-fb5e26b687ef"
+ },
+ "scan_mt_167": {
+  "class_name": "glass",
+  "uid": "0f8a868fb5914e81b9e797cb17ad0241"
+ },
+ "scan_mt_168": {
+  "class_name": "glass",
+  "uid": "8894d5da5a494ebf9e42ee37b41e9aa7"
+ },
+ "scan_mt_169": {
+  "class_name": "glass",
+  "uid": "0367336574904207b7386f39f631750f"
+ },
+ "scan_mt_170": {
+  "class_name": "glass",
+  "uid": "9a11723f3e0446c2870187cb7e5a9328"
+ },
+ "scan_mt_171": {
+  "class_name": "glass",
+  "uid": "4db016af96d74ba0a7c9d8687333a057"
+ },
+ "scan_mt_172": {
+  "class_name": "jar",
+  "uid": "65f50a38e11f4122b688da7bbf938746"
+ },
+ "scan_mt_173": {
+  "class_name": "jar",
+  "uid": "de1a80e3caab48d5a82073f12622bc99"
+ },
+ "scan_mt_174": {
+  "class_name": "jar",
+  "uid": "fcb044b33b8c49e2900b9980dc349748"
+ },
+ "scan_mt_176": {
+  "class_name": "jar",
+  "uid": "65a3a31d4a4b4905805606106f960253"
+ },
+ "scan_mt_177": {
+  "class_name": "jar",
+  "uid": "08031ad4a8114659b26022a5ce09603f"
+ },
+ "scan_mt_178": {
+  "class_name": "kettle",
+  "uid": "bb9786cafbd24b3bb2741ca5265f828d"
+ },
+ "scan_mt_179": {
+  "class_name": "kettle",
+  "uid": "ffb5a320b30343ed9095c06813ec2865"
+ },
+ "scan_mt_180": {
+  "class_name": "kettle",
+  "uid": "d6716e323d834f0787334eefc0394efb"
+ },
+ "scan_mt_181": {
+  "class_name": "kettle",
+  "uid": "2b0121761d8c462b8c5a82d4b3144a74"
+ },
+ "scan_mt_182": {
+  "class_name": "kettle",
+  "uid": "1a37d6c4-add5-4624-8249-05c0a8dcf4df"
+ },
+ "scan_mt_183": {
+  "class_name": "kettle",
+  "uid": "6939276f6bd64debaaffbc3a43153e0a"
+ },
+ "scan_mt_184": {
+  "class_name": "lamp",
+  "uid": "fcd7c3427ca74411b4398cec4609c1ba"
+ },
+ "scan_mt_185": {
+  "class_name": "lamp",
+  "uid": "cae69a47d54d4e6c991c64e47521367e"
+ },
+ "scan_mt_186": {
+  "class_name": "lamp",
+  "uid": "2427b7e4cae04f54a241ccb23d5cb845"
+ },
+ "scan_mt_187": {
+  "class_name": "lamp",
+  "uid": "0a46feae77af42c3b37c149b11d35c6a"
+ },
+ "scan_mt_188": {
+  "class_name": "lamp",
+  "uid": "ea636a10b9194e4e8f8f50ed20a491bf"
+ },
+ "scan_mt_189": {
+  "class_name": "lamp",
+  "uid": "b9b3947886f4482fa92ea5a6423248a6"
+ },
+ "scan_mt_190": {
+  "class_name": "laptop",
+  "uid": "3a597e1fd2c14936be0e28e7c3c4d336"
+ },
+ "scan_mt_191": {
+  "class_name": "laptop",
+  "uid": "dc3daa4c867a4582b6aaeeb484ca7bf4"
+ },
+ "scan_mt_192": {
+  "class_name": "laptop",
+  "uid": "e12136221cec4d19b9ca2384ee04a211"
+ },
+ "scan_mt_193": {
+  "class_name": "laptop",
+  "uid": "2ef84b073b224aefa682b55dab151ec6"
+ },
+ "scan_mt_194": {
+  "class_name": "laptop",
+  "uid": "bfcc6fc90f164ea689c1021eee286b0c"
+ },
+ "scan_mt_195": {
+  "class_name": "laptop",
+  "uid": "a86a3018defd44a28bceca44be216723"
+ },
+ "scan_mt_196": {
+  "class_name": "magazine",
+  "uid": "614fa14f19c24de7a3f3923e6f238875"
+ },
+ "scan_mt_197": {
+  "class_name": "mouse",
+  "uid": "0b8aed6a0ceb460db0716c642605be74"
+ },
+ "scan_mt_198": {
+  "class_name": "mouse",
+  "uid": "e3818e10-f7c7-4bdd-8dca-392bfa0aa853"
+ },
+ "scan_mt_199": {
+  "class_name": "mouse",
+  "uid": "e0bc8c1d5c8f4be0af37ea852d42d6d9"
+ },
+ "scan_mt_200": {
+  "class_name": "mouse",
+  "uid": "61287040-27e2-4b4e-af1b-d0ba3b7056d0"
+ },
+ "scan_mt_201": {
+  "class_name": "mouse",
+  "uid": "d2888c226e1d4c91aca6b6049198ca33"
+ },
+ "scan_mt_202": {
+  "class_name": "mouse",
+  "uid": "f8436d7d-800c-4bc1-b1cf-28c72f7315ee"
+ },
+ "scan_mt_203": {
+  "class_name": "mouse_pad",
+  "uid": "5f6ac3f1-15f7-48ad-9a6a-b069d712544f"
+ },
+ "scan_mt_204": {
+  "class_name": "mug",
+  "uid": "29a457de7b9349528f3b14ed610e75e4"
+ },
+ "scan_mt_205": {
+  "class_name": "mug",
+  "uid": "74c14bf22e8f4c0390f9671417630071"
+ },
+ "scan_mt_206": {
+  "class_name": "mug",
+  "uid": "219e9ed4b6724336ba62a62be6263367"
+ },
+ "scan_mt_207": {
+  "class_name": "mug",
+  "uid": "bb9d3d0654044336bb8c4a6003f22a4c"
+ },
+ "scan_mt_208": {
+  "class_name": "mug",
+  "uid": "f78507ccbaa84d07bef15e3ddb9b614e"
+ },
+ "scan_mt_209": {
+  "class_name": "mug",
+  "uid": "641a07aad0c24fb1a5013f74d5c3828c"
+ },
+ "scan_mt_210": {
+  "class_name": "note",
+  "uid": "gen_54937a05-c29d-4227-ab9b-0a516b22fe85"
+ },
+ "scan_mt_211": {
+  "class_name": "note",
+  "uid": "gen_a768fc3c-5913-4c93-a085-7ec48dc1ce57"
+ },
+ "scan_mt_212": {
+  "class_name": "note",
+  "uid": "gen_6faa4f7d-c5b2-48dd-a4e1-5f93c9b1902e"
+ },
+ "scan_mt_213": {
+  "class_name": "note",
+  "uid": "gen_447147e3-7b11-4614-80fe-a5ecff0b1231"
+ },
+ "scan_mt_214": {
+  "class_name": "notebook",
+  "uid": "2490aa1120cf4db5aeff0ea21bab77ed"
+ },
+ "scan_mt_215": {
+  "class_name": "notebook",
+  "uid": "7bfa596d1cfe44d298243636a0b611fc"
+ },
+ "scan_mt_216": {
+  "class_name": "notebook",
+  "uid": "383b21cc-72c5-4e3c-8e74-ee559e26b3f8"
+ },
+ "scan_mt_217": {
+  "class_name": "notebook",
+  "uid": "119d5abe285545559f2a8b25760f7354"
+ },
+ "scan_mt_218": {
+  "class_name": "notebook",
+  "uid": "gen_07009137-0f0d-4994-ab73-c0e6f82f0f39"
+ },
+ "scan_mt_219": {
+  "class_name": "notebook",
+  "uid": "gen_d625b2b5-0204-4f79-8f3f-8515642b3d3b"
+ },
+ "scan_mt_220": {
+  "class_name": "notepad",
+  "uid": "b09de807134b49eeb6e752ac2dc4e853"
+ },
+ "scan_mt_221": {
+  "class_name": "notepad",
+  "uid": "7cd5c7e5be624ca48e072326ed6a1da2"
+ },
+ "scan_mt_222": {
+  "class_name": "notepad",
+  "uid": "c2f58583-d0fd-4a60-b45e-5bfc4321ea1c"
+ },
+ "scan_mt_223": {
+  "class_name": "notepad",
+  "uid": "b7d498a138f343c7910ea169ed1c2a3f"
+ },
+ "scan_mt_224": {
+  "class_name": "notepad",
+  "uid": "32a4f80a37104b8480f5679f08816d59"
+ },
+ "scan_mt_225": {
+  "class_name": "notepad",
+  "uid": "cee4802cafe3483c9d72f27d6f3e06d1"
+ },
+ "scan_mt_226": {
+  "class_name": "pan",
+  "uid": "127e434667c54313b9a9300404f7f8bd"
+ },
+ "scan_mt_227": {
+  "class_name": "pan",
+  "uid": "d97ed83921aa4e17a6bd89cba8a47d20"
+ },
+ "scan_mt_228": {
+  "class_name": "pan",
+  "uid": "1fdc84a7be2c4348b281490c89d76062"
+ },
+ "scan_mt_229": {
+  "class_name": "pan",
+  "uid": "ad93241454534401a44bc18597125e25"
+ },
+ "scan_mt_230": {
+  "class_name": "pen",
+  "uid": "1960e99ce77446979392ef0ecd49d129"
+ },
+ "scan_mt_231": {
+  "class_name": "pen",
+  "uid": "a51ba478-3a52-4f69-a08b-80032e52345f"
+ },
+ "scan_mt_232": {
+  "class_name": "pen",
+  "uid": "51055f66-fd44-4966-85bc-d55cbd06276c"
+ },
+ "scan_mt_233": {
+  "class_name": "pen",
+  "uid": "1e305b5d90244f8ab23721d98150f425"
+ },
+ "scan_mt_234": {
+  "class_name": "pen",
+  "uid": "1f9aed934b2f4ca59eb2f8bf6e4b8290"
+ },
+ "scan_mt_235": {
+  "class_name": "pen",
+  "uid": "0ab2ef32d5664516bb513f04eee43f03"
+ },
+ "scan_mt_236": {
+  "class_name": "pen_holder",
+  "uid": "gen_eccdb0db-bdc5-4acb-bd31-5e8ab87d299f"
+ },
+ "scan_mt_237": {
+  "class_name": "pen_holder",
+  "uid": "gen_b39526dc-726f-4b78-8a36-3b147dc3adb9"
+ },
+ "scan_mt_238": {
+  "class_name": "pen_holder",
+  "uid": "gen_b84d25d8-f85a-46db-82e2-8325f0088628"
+ },
+ "scan_mt_239": {
+  "class_name": "pen_holder",
+  "uid": "gen_39647c11-3911-439b-88a3-f898aeed7493"
+ },
+ "scan_mt_240": {
+  "class_name": "pen_holder",
+  "uid": "gen_7046a1e6-8a82-4b2e-8b15-13ecc9891445"
+ },
+ "scan_mt_241": {
+  "class_name": "pen_holder",
+  "uid": "gen_e314c7c3-110c-423b-b35b-fa812d78f5dc"
+ },
+ "scan_mt_242": {
+  "class_name": "pepper_mill",
+  "uid": "e2e86e27014c4aa7a1fa708db44cebda"
+ },
+ "scan_mt_243": {
+  "class_name": "phone",
+  "uid": "5b28a245e7474f44be3abd9f9fbf2595"
+ },
+ "scan_mt_244": {
+  "class_name": "phone",
+  "uid": "3923dbced4e64a479efcad63ba8e3e03"
+ },
+ "scan_mt_245": {
+  "class_name": "phone",
+  "uid": "663d66bb8cf94964959a7b8323193bf9"
+ },
+ "scan_mt_246": {
+  "class_name": "phone",
+  "uid": "b6cbf2370b274ea9bf7fa37db5f5d199"
+ },
+ "scan_mt_247": {
+  "class_name": "phone",
+  "uid": "0ddd624d21704fea93fd9c48e6ba2bfa"
+ },
+ "scan_mt_248": {
+  "class_name": "pitcher",
+  "uid": "d2421e7c804d45bb9b3a4b1735e71190"
+ },
+ "scan_mt_249": {
+  "class_name": "pitcher",
+  "uid": "3f43441398074576908d66ab5ecf9e14"
+ },
+ "scan_mt_250": {
+  "class_name": "pitcher",
+  "uid": "cb250cd199444c7ab8889b7dff381607"
+ },
+ "scan_mt_251": {
+  "class_name": "pitcher",
+  "uid": "674daf07d6cd4ade8ad8dedd48bb9fe0"
+ },
+ "scan_mt_252": {
+  "class_name": "pitcher",
+  "uid": "8424f938359d45b7aa3e488acd036c80"
+ },
+ "scan_mt_253": {
+  "class_name": "pitcher",
+  "uid": "1ee64d8f45414cb7adf7eab71aa77734"
+ },
+ "scan_mt_254": {
+  "class_name": "plant",
+  "uid": "039478621559470a9bc8b80e62d916c4"
+ },
+ "scan_mt_255": {
+  "class_name": "plant",
+  "uid": "4eed15bb314c40e3850a67e874679ec9"
+ },
+ "scan_mt_256": {
+  "class_name": "plant",
+  "uid": "777fd61f1bb749e1a503d72303620152"
+ },
+ "scan_mt_257": {
+  "class_name": "plant",
+  "uid": "117c1a95-0e0e-4423-afee-4dfe7c12ae56"
+ },
+ "scan_mt_258": {
+  "class_name": "plant",
+  "uid": "722c07fa62004405b426fd41816f74e6"
+ },
+ "scan_mt_259": {
+  "class_name": "plant",
+  "uid": "9543b250-fb90-421f-a230-90a707622840"
+ },
+ "scan_mt_260": {
+  "class_name": "plate",
+  "uid": "6175714452734f86b6b996ac130840a4"
+ },
+ "scan_mt_261": {
+  "class_name": "plate",
+  "uid": "63ae5071ae374ede8b594e87f46400fa"
+ },
+ "scan_mt_262": {
+  "class_name": "plate",
+  "uid": "510b4ecab19346219f38bac48f318eb2"
+ },
+ "scan_mt_263": {
+  "class_name": "plate",
+  "uid": "52a5d2afc33d46458d8e88a2bc64b97a"
+ },
+ "scan_mt_264": {
+  "class_name": "plate",
+  "uid": "d3ef33b71aab46b5801832bcc415fa25"
+ },
+ "scan_mt_265": {
+  "class_name": "plate",
+  "uid": "3880b4452571405e85565cb070d2fda3"
+ },
+ "scan_mt_266": {
+  "class_name": "porcelain_plate",
+  "uid": "dab25925-cb29-4d53-8929-54adc60065be"
+ },
+ "scan_mt_267": {
+  "class_name": "pot",
+  "uid": "79883ced86c14fed9e3987ae555451d9"
+ },
+ "scan_mt_268": {
+  "class_name": "pot",
+  "uid": "0c329028f659473f869334bdc2e2710c"
+ },
+ "scan_mt_269": {
+  "class_name": "pot",
+  "uid": "d173ca0abc914392b6e4b1f3a3dcec60"
+ },
+ "scan_mt_270": {
+  "class_name": "pot",
+  "uid": "a830edb18af94b5996707449b0c9ecbe"
+ },
+ "scan_mt_271": {
+  "class_name": "pot",
+  "uid": "82d7a79c62f94c979f02c2ced6126780"
+ },
+ "scan_mt_272": {
+  "class_name": "pot",
+  "uid": "f22e167461774a51989d8fb0192ca917"
+ },
+ "scan_mt_273": {
+  "class_name": "printer",
+  "uid": "0c5f631d3dbf4a519a852929bfdfa0fa"
+ },
+ "scan_mt_274": {
+  "class_name": "printer",
+  "uid": "7b59dfd095f64c7cb01b41ff16f29bf8"
+ },
+ "scan_mt_275": {
+  "class_name": "printer",
+  "uid": "a839f638e6ff4df1a6ff37c96ba73026"
+ },
+ "scan_mt_276": {
+  "class_name": "printer",
+  "uid": "be0a8f15f9624d11bd424ced2a60d714"
+ },
+ "scan_mt_277": {
+  "class_name": "printer",
+  "uid": "e86f59e5-fddc-41ce-acc1-f1bf53f45637"
+ },
+ "scan_mt_278": {
+  "class_name": "rolled_bath_towel",
+  "uid": "dcda83fe-3261-4606-a29c-c4e6d24701fb"
+ },
+ "scan_mt_279": {
+  "class_name": "scale",
+  "uid": "340298f1355148c19eae099ca49e033b"
+ },
+ "scan_mt_280": {
+  "class_name": "scale",
+  "uid": "270b9ee56cc44f56a7f2c1457eff2aec"
+ },
+ "scan_mt_281": {
+  "class_name": "scale",
+  "uid": "4897afc03ddf41d8954a7c0030aec534"
+ },
+ "scan_mt_282": {
+  "class_name": "scale",
+  "uid": "deee2ca3da0548368b435605718933dc"
+ },
+ "scan_mt_283": {
+  "class_name": "screen",
+  "uid": "e8b7da8075684114b8dd611907818c35"
+ },
+ "scan_mt_284": {
+  "class_name": "stapler",
+  "uid": "0adcf1771a3c4b5c922c47dd09d149b0"
+ },
+ "scan_mt_285": {
+  "class_name": "stapler",
+  "uid": "d2c345be5c084b4e8c92b48f7be69315"
+ },
+ "scan_mt_286": {
+  "class_name": "stationery",
+  "uid": "13004577-ea68-4065-b383-369aae112ec8"
+ },
+ "scan_mt_287": {
+  "class_name": "stationery",
+  "uid": "a33b80cd-aaa9-4b95-b554-af370a80d6c3"
+ },
+ "scan_mt_288": {
+  "class_name": "stationery",
+  "uid": "1f757df1-67a4-4eeb-b9df-865c36d57d7c"
+ },
+ "scan_mt_289": {
+  "class_name": "stationery",
+  "uid": "f4c84c46-f160-4ebc-b53b-b245d8b0d48a"
+ },
+ "scan_mt_290": {
+  "class_name": "stationery",
+  "uid": "4f5e5ac6-880f-4a3b-943d-54c70a15fd71"
+ },
+ "scan_mt_291": {
+  "class_name": "stationery",
+  "uid": "4fc0ddad-ab8a-4408-aefb-30c65a5532d6"
+ },
+ "scan_mt_292": {
+  "class_name": "sweetsdessert",
+  "uid": "44d0921d-5a2c-4062-9c54-91d7cf89444a"
+ },
+ "scan_mt_293": {
+  "class_name": "sweetsdessert",
+  "uid": "60104368-4254-49a4-8745-f78b8273c638"
+ },
+ "scan_mt_294": {
+  "class_name": "sweetsdessert",
+  "uid": "7f5a29f5-3b69-47fc-bf31-b3e47fa09d91"
+ },
+ "scan_mt_295": {
+  "class_name": "sweetsdessert",
+  "uid": "d166f814-f240-4034-99d9-c73cef0c6c7f"
+ },
+ "scan_mt_296": {
+  "class_name": "sweetsdessert",
+  "uid": "8e900188-2cb9-49f4-9e33-068cf51a048c"
+ },
+ "scan_mt_297": {
+  "class_name": "sweetsdessert",
+  "uid": "cfd175e8-ee57-40f7-ac77-c130d116e9ef"
+ },
+ "scan_mt_298": {
+  "class_name": "teacup",
+  "uid": "275967704e5348689ab6b42fde76c775"
+ },
+ "scan_mt_299": {
+  "class_name": "teacup",
+  "uid": "d625cd83a87644a6b69e36c62308c86c"
+ },
+ "scan_mt_300": {
+  "class_name": "teacup",
+  "uid": "e0193e9675ae49a99fbd56ed3b40450a"
+ },
+ "scan_mt_301": {
+  "class_name": "teapot",
+  "uid": "0096c90044a24a4ab0eb62670da2e4d8"
+ },
+ "scan_mt_302": {
+  "class_name": "teapot",
+  "uid": "467d3b2a411646ee9725539e6a0d0818"
+ },
+ "scan_mt_303": {
+  "class_name": "teapot",
+  "uid": "3c7df9c9fd7c42d08e89a827df28ed5a"
+ },
+ "scan_mt_304": {
+  "class_name": "teapot",
+  "uid": "36cde9f57ffb40a9bd716961ff1f7171"
+ },
+ "scan_mt_305": {
+  "class_name": "teapot",
+  "uid": "03d34765519a4121ac645f35ad742340"
+ },
+ "scan_mt_306": {
+  "class_name": "teapot",
+  "uid": "057932f264fe4f84b070fc3d9104fde8"
+ },
+ "scan_mt_307": {
+  "class_name": "tray",
+  "uid": "9d0653ff-1a9d-46d6-91d0-f0d5739698e1"
+ },
+ "scan_mt_308": {
+  "class_name": "tray",
+  "uid": "a230b0ccb6a240899cc745216b1f692a"
+ },
+ "scan_mt_309": {
+  "class_name": "tray",
+  "uid": "e21bb2b8-3d5c-4c31-ac1f-3811ff003fba"
+ },
+ "scan_mt_310": {
+  "class_name": "tray",
+  "uid": "87da4f1a-4947-4201-a8be-ae1946bc6b6e"
+ },
+ "scan_mt_311": {
+  "class_name": "tray",
+  "uid": "37c3f1eefbab44bcbc8dc19e66c676f8"
+ },
+ "scan_mt_312": {
+  "class_name": "tray",
+  "uid": "7f233bc4e7c24407874aa76d4ff6e721"
+ },
+ "scan_mt_313": {
+  "class_name": "utensil",
+  "uid": "92a0f8acb58b488abda1d77fdfe7bf96"
+ },
+ "scan_mt_314": {
+  "class_name": "utensil",
+  "uid": "2d47c47f620a4b85911e1312531f43f4"
+ },
+ "scan_mt_315": {
+  "class_name": "utensil",
+  "uid": "e3d89b92dbe14b788beed9e08f879940"
+ },
+ "scan_mt_316": {
+  "class_name": "utensil",
+  "uid": "e6823583dbca4d219ac303e96cd797fa"
+ },
+ "scan_mt_317": {
+  "class_name": "utensil",
+  "uid": "5c414f51718b49d4b748d3d15f5056af"
+ },
+ "scan_mt_318": {
+  "class_name": "utensil",
+  "uid": "c012065e395745828c3039eb0ffa787e"
+ },
+ "scan_mt_319": {
+  "class_name": "vase",
+  "uid": "e020e38f00124aa79442f9f257520584"
+ },
+ "scan_mt_320": {
+  "class_name": "vase",
+  "uid": "8b069184d4eb42f3ad0ff9f4df4245bc"
+ },
+ "scan_mt_321": {
+  "class_name": "vase",
+  "uid": "6398237e37b54583be7701bce55c1c7b"
+ },
+ "scan_mt_322": {
+  "class_name": "vase",
+  "uid": "8339bfbe122e43c29c7b2dc6d37f934f"
+ },
+ "scan_mt_323": {
+  "class_name": "vase",
+  "uid": "f887f2d257ad41b6abad9641745b85a0"
+ },
+ "scan_mt_324": {
+  "class_name": "vase",
+  "uid": "df61f250f09e458486d8cb2513c0a109"
+ },
+ "scan_mt_325": {
+  "class_name": "wicker_basket",
+  "uid": "7302438e-83d7-4224-ab6f-3c2c51bfb518"
+ },
+ "scan_mt_326": {
+  "class_name": "wineglass",
+  "uid": "018dab01b31949318128504332f649d9"
+ },
+ "scan_mt_327": {
+  "class_name": "writing_instrument",
+  "uid": "2d090a51da824b8a9f3550f5e2f105e0"
+ },
+ "scan_mt_328": {
+  "class_name": "writing_instrument",
+  "uid": "fff3197a-5f6d-4c9d-8c93-dfdbebc02525"
+ },
+ "scan_mt_329": {
+  "class_name": "writing_instrument",
+  "uid": "3472b26905214ce1b611f3ed1ab32313"
+ }
+}
