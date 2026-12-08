@@ -13,8 +13,8 @@ JUDGE_KEYS = ['CwT', 'OQR', 'LCR', 'PP']
 # folder of scenes/ and renders/ -> (row label, scores file, phase key)
 METHODS = {
     'mesatask_reference_phase1': ('MesaTask-10K held-out tables (real data, reference)', 'mesatask_reference', 'phase1'),
-    'all_data_phase1': ('Ours, phase 1 only (weights trained on all 4 datasets)', 'all_data', 'phase1'),
-    'all_data_two_phase': ('Ours, two-phase (weights trained on all 4 datasets)', 'all_data', 'two_phase'),
+    'all_data_phase1': ('Ours, phase 1 only (trained on all 4 datasets, generation masked to MesaTask)', 'all_data', 'phase1'),
+    'all_data_two_phase': ('Ours, two-phase (trained on all 4 datasets, generation masked to MesaTask)', 'all_data', 'two_phase'),
     'mesatask_only_phase1': ('Ours, phase 1 only (retrained on MesaTask only)', 'mesatask_only', 'phase1'),
     'mesatask_only_two_phase': ('Ours, two-phase (retrained on MesaTask only)', 'mesatask_only', 'two_phase'),
     'tabletopgen': ('TabletopGen, 18 released gallery scenes', None, None),

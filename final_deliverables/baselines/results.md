@@ -3,8 +3,8 @@
 | Method | Scenes | Objects / scene | CwT | OQR | LCR | PP | Avg | Col_O % | Col_S % | DSS % | SS % |
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | MesaTask-10K held-out tables (real data, reference) | 30 | 9.0 | 2.43 | 4.60 | 4.17 | 5.33 | 4.13 | 7.90 | 80.0 | 72.3 | 100.0 |
-| Ours, phase 1 only (weights trained on all 4 datasets) | 30 | 8.1 | 2.20 | 4.13 | 3.30 | 4.37 | 3.50 | 3.95 | 56.7 | 87.2 | 100.0 |
-| Ours, two-phase (weights trained on all 4 datasets) | 30 | 8.1 | 2.13 | 4.00 | 3.00 | 4.03 | 3.29 | 0.00 | 0.0 | 100.0 | 94.2 |
+| Ours, phase 1 only (trained on all 4 datasets, generation masked to MesaTask) | 30 | 8.1 | 2.20 | 4.13 | 3.30 | 4.37 | 3.50 | 3.95 | 56.7 | 87.2 | 100.0 |
+| Ours, two-phase (trained on all 4 datasets, generation masked to MesaTask) | 30 | 8.1 | 2.13 | 4.00 | 3.00 | 4.03 | 3.29 | 0.00 | 0.0 | 100.0 | 94.2 |
 | TabletopGen, 18 released gallery scenes | 18 | 7.2 | n/a | 5.78 | 5.17 | 6.00 | 5.65 | 0.00 | 0.0 | 94.6 | n/a |
 | TabletopGen (published) | 30 | n/a | 6.63 | 6.10 | 6.07 | 6.27 | 6.27 | 0.20 | 6.7 | n/a | n/a |
 | MesaTask (published) | 30 | n/a | 3.63 | 4.23 | 4.07 | 4.57 | 4.12 | 4.95 | 63.3 | n/a | n/a |
@@ -32,3 +32,4 @@ The paper leaves several things unstated. Each choice made here is listed so the
 9. **Drawing.** Our objects are MesaTask models picked by class and stretched into the generated box, so OQR partly measures that stretch. TabletopGen's objects are its own generated meshes.
 10. **One scene per prompt**, seed = prompt number, no picking.
 11. **Judge repeatability.** 12 scenes (48 scores) were judged a second time by a fresh judge: mean absolute difference 0.35 points, 31 of 48 scores identical, none more than 1 point apart (`judge/repeat_check.json`). Differences between rows smaller than about 0.3 should not be read as real.
+12. **Training data.** TabletopGen trains nothing; the paper's trained text-driven baseline is MesaTask, trained on MesaTask-10K. Our rows "masked to MesaTask" use the weights trained on all four datasets, with generation restricted to MesaTask: MesaTask table types and object sizes drawn from MesaTask objects only. A retrain on MesaTask tables alone (same notebook, one line changed) was pushed to Kaggle as `kevinseriousying/stack-model-mesatask-only`; its rows appear in the table only if that run has finished.

@@ -18,7 +18,7 @@
    "Avg": 4.133333333333333
   },
   "all_data_phase1": {
-   "label": "Ours, phase 1 only (weights trained on all 4 datasets)",
+   "label": "Ours, phase 1 only (trained on all 4 datasets, generation masked to MesaTask)",
    "scenes": 30,
    "objects_per_scene": 8.1,
    "stacked_per_scene": 0.3,
@@ -35,7 +35,7 @@
    "Avg": 3.5
   },
   "all_data_two_phase": {
-   "label": "Ours, two-phase (weights trained on all 4 datasets)",
+   "label": "Ours, two-phase (trained on all 4 datasets, generation masked to MesaTask)",
    "scenes": 30,
    "objects_per_scene": 8.1,
    "stacked_per_scene": 0.3,
