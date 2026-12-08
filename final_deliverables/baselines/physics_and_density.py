@@ -62,9 +62,9 @@ def mujoco():
         page += (f"<tr><td class='prompt'><b>{r['id']}</b> {html.escape(prompt)}<br>colliding pairs {r['colliding_pairs_before']} to "
                  f"{r['colliding_pairs_after']}<br>{r['moved_over_3cm']} of {r['objects']} objects moved over 3 cm (largest "
                  f"{100 * r['largest_move_m']:.0f} cm)<br>{r['fell_off_table']} off the table</td>"
-                 f"<td><img loading='lazy' src='renders/mujoco/{r['id']}_start.png'></td>"
-                 f"<td><img loading='lazy' src='renders/mujoco/{r['id']}_settled.png'></td>"
-                 f"<td><img loading='lazy' src='renders/all_data_two_phase__{r['id']}.gif'></td></tr>")
+                 f"<td><img src='renders/mujoco/{r['id']}_start.png'></td>"
+                 f"<td><img src='renders/mujoco/{r['id']}_settled.png'></td>"
+                 f"<td><img src='renders/all_data_two_phase__{r['id']}.gif'></td></tr>")
     (HERE / 'phase2_section.html').write_text(page + '</table>')
 
 
@@ -118,6 +118,7 @@ def density():
         table += (f"| {name} | {s['scenes']} | {s['table_m2']:.2f} | {s['objects']:.1f} | {s['objects_per_m2']:.1f} | "
                   f"{s['covered_percent']:.1f} | {s['covered_percent_median']:.1f} | {s['covered_percent_max']:.1f} |\n")
     notes = '''
+- Density has no better or worse direction: it says how full the tables are. The real MesaTask tables are the reference.
 - **Objects / m2** is the mean over scenes of each scene's objects divided by its table area, so small tables weigh in fully.
 - **Table covered** is the summed footprint of the objects that rest on the table, divided by the table area, averaged over scenes. An object's footprint is the smallest rectangle around it seen from above: our generated box, or that rectangle fitted to a TabletopGen mesh. Rectangles overstate round objects, in every row alike.
 - Objects resting on other objects do not add to the covered area. For TabletopGen, which objects are stacked comes from Tim's MuJoCo run of its scenes. In our two-phase row, objects that fell off the table do not count.

@@ -1,6 +1,8 @@
 # Text-driven comparison in the style of TabletopGen Table 2
 
-| Method | Scenes | Objects / scene | CwT | OQR | LCR | PP | Avg | Col_O % | Col_S % | DSS % | SS % | Training time (Kaggle T4) | Runtime s / scene |
+↑ higher is better, ↓ lower is better. CwT, OQR, LCR, PP and Avg are judge scores from 1 to 7. Col_O, Col_S, DSS and SS are percentages.
+
+| Method | Scenes | Objects / scene | CwT ↑ | OQR ↑ | LCR ↑ | PP ↑ | Avg ↑ | Col_O % ↓ | Col_S % ↓ | DSS % ↑ | SS % ↑ | Training time (Kaggle T4) | Runtime s / scene ↓ |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | MesaTask-10K held-out tables (real data, reference) | 30 | 9.0 | 2.43 | 4.60 | 4.17 | 5.33 | 4.13 | 7.90 | 80.0 | 72.3 | 100.0 | n/a | n/a |
 | Ours, phase 1 only (trained on all 4 datasets, generation masked to MesaTask) | 30 | 8.1 | 2.20 | 4.13 | 3.30 | 4.37 | 3.50 | 3.95 | 56.7 | 87.2 | 100.0 | 35.6 min | 2.78 |

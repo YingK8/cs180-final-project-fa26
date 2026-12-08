@@ -7,6 +7,7 @@
 | Ours, two-phase | 30 | 0.97 | 8.1 | 8.6 | 32.4 | 27.8 | 70.2 |
 | TabletopGen, 18 released scenes | 18 | 0.76 | 7.2 | 13.6 | 21.7 | 20.6 | 47.4 |
 
+- Density has no better or worse direction: it says how full the tables are. The real MesaTask tables are the reference.
 - **Objects / m2** is the mean over scenes of each scene's objects divided by its table area, so small tables weigh in fully.
 - **Table covered** is the summed footprint of the objects that rest on the table, divided by the table area, averaged over scenes. An object's footprint is the smallest rectangle around it seen from above: our generated box, or that rectangle fitted to a TabletopGen mesh. Rectangles overstate round objects, in every row alike.
 - Objects resting on other objects do not add to the covered area. For TabletopGen, which objects are stacked comes from Tim's MuJoCo run of its scenes. In our two-phase row, objects that fell off the table do not count.

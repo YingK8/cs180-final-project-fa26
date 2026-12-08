@@ -100,7 +100,7 @@ def main():
     (HERE / 'results.json').write_text(json.dumps(dict(methods=results, timing=times, training=training,
                                                         published_text_driven=PUBLISHED_TEXT), indent=1))
 
-    head = '| Method | Scenes | Objects / scene | CwT | OQR | LCR | PP | Avg | Col_O % | Col_S % | DSS % | SS % | Training time (Kaggle T4) | Runtime s / scene |\n|---|---|---|---|---|---|---|---|---|---|---|---|---|---|\n'
+    head = '| Method | Scenes | Objects / scene | CwT ↑ | OQR ↑ | LCR ↑ | PP ↑ | Avg ↑ | Col_O % ↓ | Col_S % ↓ | DSS % ↑ | SS % ↑ | Training time (Kaggle T4) | Runtime s / scene ↓ |\n|---|---|---|---|---|---|---|---|---|---|---|---|---|---|\n'
     table = head
     ours = times.get('all_data')
     for folder, r in results.items():
@@ -114,7 +114,7 @@ def main():
     for name, cwt, oqr, lcr, pp, avg, col_o, col_s in PUBLISHED_TEXT:
         table += f'| {name} | 30 | n/a | {cwt:.2f} | {oqr:.2f} | {lcr:.2f} | {pp:.2f} | {avg:.2f} | {col_o:.2f} | {col_s:.1f} | n/a | n/a | {'none: training-free' if name.startswith('TabletopGen') else 'not stated'} | not stated |\n'
     notes = (HERE / 'results_notes.md').read_text()
-    (HERE / 'results.md').write_text('# Text-driven comparison in the style of TabletopGen Table 2\n\n' + table + '\n' + notes)
+    (HERE / 'results.md').write_text('# Text-driven comparison in the style of TabletopGen Table 2\n\n↑ higher is better, ↓ lower is better. CwT, OQR, LCR, PP and Avg are judge scores from 1 to 7. Col_O, Col_S, DSS and SS are percentages.\n\n' + table + '\n' + notes)
 
     t = '| Model | Training data | Steps | Training time (Kaggle T4) |\n|---|---|---|---|\n'
     for row in training:
@@ -141,7 +141,7 @@ def main():
         if judged.exists():
             j = json.loads(judged.read_text())
             scores = '<br>' + ' '.join(f'{k} {j[k] if j.get(k) is not None else "n/a"}' for k in JUDGE_KEYS)
-        return f'<td><img loading="lazy" src="renders/{name}.{kind}">{scores}</td>'
+        return f'<td><img src="renders/{name}.{kind}">{scores}</td>'
 
     shown = [f for f in METHODS if f != 'tabletopgen' and f in results]
     grid = '<table><tr><th>Prompt</th>' + ''.join(f'<th>{html.escape(METHODS[f][0])}</th>' for f in shown) + '</tr>'
@@ -154,7 +154,7 @@ def main():
         stills += f"<tr><td class='prompt'><b>{p['id']}</b></td>" + ''.join(cell(f, p['id'], 'png').replace('.png', '_perspective.png') for f in shown) + '</tr>'
     stills += '</table>'
     ttg = sorted((HERE / 'renders').glob('tabletopgen__*.gif'))
-    ttg_html = '<div class="row">' + ''.join(f'<figure><img loading="lazy" src="renders/{p.name}"><figcaption>{p.stem.split("__")[1]}</figcaption></figure>' for p in ttg) + '</div>'
+    ttg_html = '<div class="row">' + ''.join(f'<figure><img src="renders/{p.name}"><figcaption>{p.stem.split("__")[1]}</figcaption></figure>' for p in ttg) + '</div>'
     sections = [s.split('\n\n', 1) for s in (HERE / 'results.md').read_text().split('\n# ')]
     read = lambda name: (HERE / name).read_text() if (HERE / name).exists() else ''   # written by physics_and_density.py
     phase2_html, density_md = read('phase2_section.html'), read('packing_density.md')
@@ -166,7 +166,7 @@ th{{background:#f1f1f1}}td.prompt{{text-align:left;max-width:220px}}td img{{widt
 .row{{display:flex;flex-wrap:wrap;gap:8px}}figure{{margin:0}}figure img{{width:280px}}figcaption{{font-size:12px;text-align:center}}pre{{white-space:pre-wrap}}</style>
 <h1>Two-phase tabletop pipeline: baselines in the style of TabletopGen</h1>
 <p>Phase 1: the stacking model picks each object's class, size and support and places it with a flow. Phase 2: the boxes are released in MuJoCo and settle for 5 s. Objects are drawn as coloured MesaTask models stretched into their boxes. Full definitions and deviations from the paper: results.md.</p>
-<h2>Metrics</h2>{md_table_html(table)}
+<h2>Metrics</h2><p>↑ higher is better, ↓ lower is better. CwT, OQR, LCR, PP and Avg are judge scores from 1 to 7. Col_O, Col_S, DSS and SS are percentages.</p>{md_table_html(table)}
 {density_html}
 {phase2_html}
 <h2>How a scene is made, and side by side</h2>
