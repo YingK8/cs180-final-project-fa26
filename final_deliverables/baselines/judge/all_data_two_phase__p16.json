@@ -1,15 +1,15 @@
 {
- "scene": "a019",
- "CwT": 3,
+ "scene": "c000",
+ "CwT": 4,
  "OQR": 4,
  "LCR": 4,
- "PP": 3,
+ "PP": 5,
  "reasons": {
-  "CwT": "There are bowls, a cup and a small bowl of cereal, but no milk carton and no plate of fruit.",
-  "OQR": "The bowls and plate are recognisable, but the garish texture repeats on every bowl and the tray on the right is unclear.",
-  "LCR": "The pieces are spread out loosely, with no clear place settings or grouping.",
-  "PP": "One object shows below the table and another sits off to the side away from it, and one bowl looks tilted."
+  "CwT": "Cereal bowls, a plate and cup-like vessels are present, but there is no clear milk carton or fruit, and a large clay pot does not belong.",
+  "OQR": "The cereal bowls and plate are clear, but the colourful patterned balls and the dark pots are hard to identify.",
+  "LCR": "The bowls sit around a central plate in a plausible way, but the large pot and the odd balls clutter the arrangement.",
+  "PP": "Most objects rest on the table; the patterned ball leans against the blue cup, which looks slightly unstable."
  },
  "judge": "claude-opus-5-5",
- "round": "a"
+ "round": "c"
 }

@@ -1,0 +1,15 @@
+{
+ "scene": "c030",
+ "CwT": null,
+ "OQR": 4,
+ "LCR": 3,
+ "PP": 6,
+ "reasons": {
+  "CwT": "No prompt given.",
+  "OQR": "Banana, plate and sunglasses are recognisable, but the framed item is a blurry flat texture and the small grey object is unidentifiable.",
+  "LCR": "Only five small items sit in the back-left area of a large table, with no clear grouping or purpose, leaving most of the table empty.",
+  "PP": "All items rest flat on the table with no visible interpenetration, though the sunglasses look slightly splayed."
+ },
+ "judge": "claude-opus-5-5",
+ "round": "c"
+}

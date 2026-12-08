@@ -1,15 +1,15 @@
 {
- "scene": "a075",
+ "scene": "c027",
  "CwT": 2,
- "OQR": 5,
+ "OQR": 4,
  "LCR": 3,
  "PP": 6,
  "reasons": {
-  "CwT": "No tray holding a teapot and cups; there is a flat black square, a grey pot, a single small mug, two stemmed glasses and a plant.",
-  "OQR": "Glasses, plant, jar-like pot and mug are clear and recognisable.",
-  "LCR": "Unrelated items are spread in a loose row with nothing grouped on a tray; the layout does not read as a tea setting.",
-  "PP": "All objects stand upright on the table with stable support."
+  "CwT": "No tray or clear teapot; there are a dark jar, wine and martini glasses and a plant instead of a tea set.",
+  "OQR": "Glasses and plant are recognisable, but the dark jar and the flat black object are ambiguous.",
+  "LCR": "A few unrelated items are scattered with no tray grouping and much empty space.",
+  "PP": "All objects stand upright on the table with no visible overlap."
  },
  "judge": "claude-opus-5-5",
- "round": "a"
+ "round": "c"
 }

@@ -187,6 +187,7 @@ def main():
     sections = [s.split('\n\n', 1) for s in (HERE / 'results.md').read_text().split('\n# ')]
     read = lambda name: (HERE / name).read_text() if (HERE / name).exists() else ''   # written by physics_and_density.py
     phase2_html, density_md = read('phase2_section.html'), read('packing_density.md')
+    matched_html = read('matched_section.html')                                    # written by matched_tabletopgen.py
     density_html = ('<h2>Packing density</h2>' + md_table_html(density_md) + '<pre>' + html.escape(density_md.split('|\n\n')[-1]) + '</pre>') if density_md else ''
     page = f'''<!doctype html><meta charset="utf-8"><title>Two-phase tabletop pipeline: baselines</title>
 <style>body{{font:15px/1.45 system-ui,sans-serif;margin:24px auto;max-width:1500px;padding:0 16px;color:#111}}
@@ -196,6 +197,7 @@ th{{background:#f1f1f1}}td.prompt{{text-align:left;max-width:220px}}td img{{widt
 <h1>Two-phase tabletop pipeline: baselines in the style of TabletopGen</h1>
 <p>Phase 1: the stacking model picks each object's class, size and support and places it with a flow. Phase 2: a real MesaTask model takes the place of every box, is lowered onto its support, and the scene settles in MuJoCo for 5 s. Phase-1 pictures draw MesaTask models stretched into the boxes; two-phase pictures draw the models the physics used. Full definitions and deviations from the paper: results.md.</p>
 <h2>Metrics</h2><p>↑ higher is better, ↓ lower is better. The first five score columns are judge scores from 1 to 7. Under the pictures they are abbreviated: CwT consistency with text, OQR object quality and recognizability, LCR layout coherence and realism, PP physical plausibility. In the paper, the two collision columns are called Col_O and Col_S, and the two stability columns DSS and SS.</p>{md_table_html(table)}
+{matched_html}
 {density_html}
 {phase2_html}
 <h2>How a scene is made, and side by side</h2>

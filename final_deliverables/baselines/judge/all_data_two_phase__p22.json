@@ -1,15 +1,15 @@
 {
- "scene": "a070",
+ "scene": "c016",
  "CwT": 1,
- "OQR": 1,
+ "OQR": 4,
  "LCR": 1,
- "PP": 3,
+ "PP": 4,
  "reasons": {
-  "CwT": "No spray bottles, bucket or cloths; only one large grey box is visible.",
-  "OQR": "A featureless grey block cannot be recognised as any real object.",
-  "LCR": "One oversized block fills the middle of the table, with nothing that forms a utility setup.",
-  "PP": "The block stands on the table, but a dark object behind it seems partly hidden inside or against it."
+  "CwT": "One huge carved wooden box and a hidden lamp; no spray bottles, bucket or folded cloths.",
+  "OQR": "The box is recognisable but oversized for the table.",
+  "LCR": "One giant box covering most of the table, with a lamp hidden behind it, is not a plausible arrangement.",
+  "PP": "The box stands on its narrow edge, and the lamp behind it seems crowded against it."
  },
  "judge": "claude-opus-5-5",
- "round": "a"
+ "round": "c"
 }

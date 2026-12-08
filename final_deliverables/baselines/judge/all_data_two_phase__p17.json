@@ -1,15 +1,15 @@
 {
- "scene": "a009",
+ "scene": "c024",
  "CwT": 2,
  "OQR": 4,
  "LCR": 3,
- "PP": 5,
+ "PP": 6,
  "reasons": {
-  "CwT": "A kitchen counter, but with two coffee makers, a wicker basket and a jar; no spice jars, mixing bowl, oil bottle or pot.",
-  "OQR": "The objects are recognisable, but the small coffee maker is badly out of scale with the large one.",
-  "LCR": "Four objects stand in one line on a long counter, which is sparse, and two coffee makers is a strange choice.",
-  "PP": "Most objects stand stable; the jar on the right appears to lie on its side."
+  "CwT": "Only a coffee maker, an appliance, a basket and a small pot are present; spice jars, mixing bowl and oil bottle are missing.",
+  "OQR": "Objects are recognisable but low-detail, and the boxy appliance is hard to identify.",
+  "LCR": "Four objects spaced in a single line leave most of the counter empty.",
+  "PP": "All objects rest upright on the counter with no visible intersections."
  },
  "judge": "claude-opus-5-5",
- "round": "a"
+ "round": "c"
 }

@@ -1,15 +1,15 @@
 {
- "scene": "a008",
+ "scene": "c007",
  "CwT": 3,
- "OQR": 5,
+ "OQR": 4,
  "LCR": 4,
- "PP": 3,
+ "PP": 6,
  "reasons": {
-  "CwT": "It is a dining table with plates and a platter, but there is no bread basket or wine bottle and many unrequested items.",
-  "OQR": "Plates, pitcher, jar, cup and fruit are well formed and recognisable.",
-  "LCR": "Plates are placed at random rather than at seats, and small items are scattered without clear grouping.",
-  "PP": "One apple has fallen below the table and another sits at the edge of the table."
+  "CwT": "There are plates and a possible serving bowl, but the bread basket and the wine bottle are missing, and some objects (kettle, plant) do not belong.",
+  "OQR": "The plates, pitcher and kettle are recognisable, but several small objects are vague blobs.",
+  "LCR": "The objects are spread loosely with no clear place settings or grouping.",
+  "PP": "All objects rest on the table with no visible overlaps."
  },
  "judge": "claude-opus-5-5",
- "round": "a"
+ "round": "c"
 }

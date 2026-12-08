@@ -25,6 +25,16 @@ for glb in sorted(gallery.rglob('*.glb')):
         rectangle = trimesh.bounds.oriented_bounds_2D(seen_from_above[hull.vertices])[1]
         nodes.append(dict(name=str(node), footprint_m2=float(rectangle[0] * rectangle[1]), hull_m2=float(hull.volume),
                           height_m=float(np.ptp(points[:, 1])), bottom_m=float(points[:, 1].min())))
+    # the table top's outline, as render_tabletopgen.py finds it: x right, y back, centred, in metres
+    named = [k for k, n in enumerate(nodes) if n['name'].lower().startswith('table')]
+    table = named[0] if len(named) == 1 else max(range(len(nodes)), key=lambda k: nodes[k]['hull_m2'])
+    top = float(np.median([n['bottom_m'] for k, n in enumerate(nodes) if k != table]))
+    transform, geometry = loaded.graph[list(loaded.graph.nodes_geometry)[table]]
+    points = trimesh.transform_points(loaded.geometry[geometry].vertices, transform)
+    surface = points[np.abs(points[:, 1] - top) < 0.05][:, [0, 2]] * [1, -1]
+    outline = surface[ConvexHull(surface).vertices]
+    outline -= (outline.min(0) + outline.max(0)) / 2
+    nodes[table]['table_outline'] = outline.round(4).tolist()
     scenes[glb.stem] = nodes
     print(glb.stem, len(nodes), flush=True)
 Path('/kaggle/working/tabletopgen_footprints.json').write_text(json.dumps(scenes))

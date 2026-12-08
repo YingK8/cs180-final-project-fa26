@@ -1,15 +1,15 @@
 {
- "scene": "a020",
- "CwT": 2,
+ "scene": "c029",
+ "CwT": 4,
  "OQR": 4,
  "LCR": 3,
- "PP": 1,
+ "PP": 3,
  "reasons": {
-  "CwT": "The kettle, toaster, utensil jar and stack of plates are missing; the scene has a coffee maker, a pizza board, grinders and a pan instead.",
-  "OQR": "The coffee maker, pan and grinders are recognisable, but many small items are unclear.",
-  "LCR": "Items are lined up in a narrow strip on the counter, and several objects are scattered away from the table.",
-  "PP": "Several objects float in the air far from the counter, including a flower pot and a pineapple."
+  "CwT": "Kitchen counter with a toaster-like appliance, a jug and a canister, but only one plate instead of a stack and no clear utensil jar.",
+  "OQR": "Pan, blender and pepper mill are recognisable, but the wire-frame toaster and some small items are unclear.",
+  "LCR": "Many items are crammed in one row on a narrow counter with little logical grouping.",
+  "PP": "The cutting board and plate stand tilted on edge, and in the front view two items appear below the counter, having fallen off."
  },
  "judge": "claude-opus-5-5",
- "round": "a"
+ "round": "c"
 }

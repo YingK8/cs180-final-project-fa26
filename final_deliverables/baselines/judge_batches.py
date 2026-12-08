@@ -35,7 +35,7 @@ def pack(work_dir, round_name):
             method, prompt_id = key[scene].split('__')
             for view in ('front', 'perspective'):
                 shutil.copy(HERE / 'renders' / f'{key[scene]}_{view}.png', folder / f'{scene}_{view}.png')
-            rows.append(dict(scene=scene, prompt=None if method == 'tabletopgen' else PROMPTS[prompt_id]))
+            rows.append(dict(scene=scene, prompt=PROMPTS.get(prompt_id)))
         (folder / 'scenes.json').write_text(json.dumps(rows, indent=1))
     print(len(ids), 'scenes in', -(-len(ids) // BATCH), 'batches')
 

@@ -1,15 +1,15 @@
 {
- "scene": "a068",
+ "scene": "c026",
  "CwT": 2,
  "OQR": 5,
  "LCR": 4,
  "PP": 5,
  "reasons": {
-  "CwT": "This is a computer desk (monitor, keyboard, mouse, mug); only pens loosely match, with no scissors, glue, coloured paper or marker box.",
-  "OQR": "Monitor, keyboard, mouse and mug are recognisable; the large blue panel and wooden object are unclear.",
-  "LCR": "Monitor behind keyboard with mouse to the side is a sensible desk layout, but the big blue panel crowds one end.",
-  "PP": "Mostly stable, but the wooden object presses against the monitor and the tall panels stand on thin edges."
+  "CwT": "Scene reads as an office desk with a keyboard, mouse, binder and wooden box; scissors and coloured paper are missing.",
+  "OQR": "Keyboard, mouse, binder, plant and wooden box are well formed and recognisable.",
+  "LCR": "Items are spread sensibly over the surface, but the arrangement fits an office rather than a craft table.",
+  "PP": "Objects appear supported, though the upright binder and folders stand without clear support."
  },
  "judge": "claude-opus-5-5",
- "round": "a"
+ "round": "c"
 }

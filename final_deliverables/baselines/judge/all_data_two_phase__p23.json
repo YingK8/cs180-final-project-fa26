@@ -1,15 +1,15 @@
 {
- "scene": "a071",
+ "scene": "c013",
  "CwT": 1,
- "OQR": 3,
+ "OQR": 5,
  "LCR": 1,
- "PP": 5,
+ "PP": 6,
  "reasons": {
-  "CwT": "None of the requested tools or storage boxes appear; only a table lamp.",
-  "OQR": "Recognisable as a lamp, but the shade sits squashed directly on the base with no neck.",
-  "LCR": "A single lamp at one end leaves the bench almost empty.",
-  "PP": "The lamp stands on its feet on the table, close to the edge but supported."
+  "CwT": "Only a banker's desk lamp; no drill, tape measure, pliers or storage boxes.",
+  "OQR": "The single lamp is well formed and easy to recognise.",
+  "LCR": "An almost empty table with one lamp in a corner is not a coherent workbench layout.",
+  "PP": "The lamp stands stably on its base on the table."
  },
  "judge": "claude-opus-5-5",
- "round": "a"
+ "round": "c"
 }

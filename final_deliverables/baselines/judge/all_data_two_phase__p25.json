@@ -1,15 +1,15 @@
 {
- "scene": "a010",
+ "scene": "c020",
  "CwT": 2,
  "OQR": 3,
  "LCR": 3,
  "PP": 3,
  "reasons": {
-  "CwT": "A computer desk with a keyboard, monitor and stationery; no model cars and almost no tools.",
-  "OQR": "Keyboard, notebook and mouse are recognisable, but the monitor is a bare panel with no stand and the large black object is unidentifiable.",
-  "LCR": "The monitor is off to one side, away from the keyboard, and a very large object takes up the right end.",
-  "PP": "The monitor panel tilts with no visible support and the papers pass into the large black object."
+  "CwT": "No model cars are visible; only a mat, a tilted panel, a fan-like box and a few small tools.",
+  "OQR": "The large mat and dark tilted panel are hard to identify; small items are tiny and vague.",
+  "LCR": "An oversized mat covers half the desk and the other items are crammed at one end.",
+  "PP": "The mat hangs well past the left edge of the table and the dark panel leans at an odd angle."
  },
  "judge": "claude-opus-5-5",
- "round": "a"
+ "round": "c"
 }

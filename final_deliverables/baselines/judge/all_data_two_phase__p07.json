@@ -1,15 +1,15 @@
 {
- "scene": "a059",
- "CwT": 2,
- "OQR": 4,
- "LCR": 2,
- "PP": 3,
+ "scene": "c005",
+ "CwT": 1,
+ "OQR": 3,
+ "LCR": 1,
+ "PP": 1,
  "reasons": {
-  "CwT": "There is no mirror and no jewellery box; at most the small red bottle could be a perfume, and a big tray, a vase and a plant dominate.",
-  "OQR": "The vase and potted plant are recognisable, but the plant is low quality and the tray is oversized.",
-  "LCR": "A giant tray covers most of the table with a vase off to one side, which does not read as a dressing table.",
-  "PP": "The tray is deeper than the table and hangs off both the front and back edges."
+  "CwT": "There is no mirror or jewellery box; a large tray, a potted plant and one small bottle do not make a dressing table.",
+  "OQR": "The tray and plant are recognisable, but the object under the tray cannot be identified.",
+  "LCR": "A huge tilted tray takes over the table, and the rest is nearly empty.",
+  "PP": "The tray is tipped at a steep angle on a small object and hangs past the table edge."
  },
  "judge": "claude-opus-5-5",
- "round": "a"
+ "round": "c"
 }

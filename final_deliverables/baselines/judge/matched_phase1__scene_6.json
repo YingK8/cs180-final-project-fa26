@@ -1,0 +1,15 @@
+{
+ "scene": "c005",
+ "CwT": null,
+ "OQR": 5,
+ "LCR": 4,
+ "PP": 4,
+ "reasons": {
+  "CwT": "No prompt given.",
+  "OQR": "Laptop, desk lamp, mug and pens are recognizable; the sticky notes, the mat and the small item at the right are low detail.",
+  "LCR": "A believable work desk, but the laptop is pushed to the far left edge, everything is crowded to one side, and the right half is mostly empty.",
+  "PP": "The laptop sits right at the table edge and appears to press into the lamp base, and the red pen lies at the very edge."
+ },
+ "judge": "claude-opus-5-5",
+ "round": "c"
+}

@@ -1,7 +1,7 @@
 {
  "methods": {
   "mesatask_reference_phase1": {
-   "label": "MesaTask-10K held-out tables (real data, reference)",
+   "label": "Real MesaTask-10K tables of the same table type (reference; not made for the prompts)",
    "scenes": 30,
    "objects_per_scene": 9.033333333333333,
    "stacked_per_scene": 1.2,
@@ -41,15 +41,15 @@
    "stacked_per_scene": 0.3,
    "col_o": 0.0,
    "col_s": 0.0,
-   "dss": 100.0,
-   "ss": 94.23868312757202,
-   "fell_off_table": 15,
+   "dss": 99.58847736625515,
+   "ss": 98.35390946502058,
+   "fell_off_table": 8,
    "judged_scenes": 30,
-   "CwT": 2.1333333333333333,
-   "OQR": 4.0,
-   "LCR": 3.0,
-   "PP": 4.033333333333333,
-   "Avg": 3.2916666666666665
+   "CwT": 2.3,
+   "OQR": 4.166666666666667,
+   "LCR": 3.1333333333333333,
+   "PP": 4.633333333333334,
+   "Avg": 3.5583333333333336
   },
   "tabletopgen": {
    "label": "TabletopGen, 18 released gallery scenes",
@@ -63,10 +63,10 @@
    "fell_off_table": null,
    "judged_scenes": 18,
    "CwT": null,
-   "OQR": 5.777777777777778,
-   "LCR": 5.166666666666667,
-   "PP": 6.0,
-   "Avg": 5.648148148148148
+   "OQR": 6.0,
+   "LCR": 4.944444444444445,
+   "PP": 6.111111111111111,
+   "Avg": 5.685185185185186
   }
  },
  "timing": {
@@ -75,8 +75,8 @@
    "objects": 243,
    "phase1_scene": 2.783338233333052,
    "phase1_object": 0.3436220041151916,
-   "phase2_scene": 0.10350847650067105,
-   "phase2_object": 0.012778824259342104
+   "phase2_scene": 67.48286250250003,
+   "phase2_object": 8.331217592901238
   }
  },
  "training": [

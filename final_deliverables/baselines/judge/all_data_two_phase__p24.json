@@ -1,15 +1,15 @@
 {
- "scene": "a021",
+ "scene": "c022",
  "CwT": 2,
- "OQR": 6,
+ "OQR": 5,
  "LCR": 3,
- "PP": 3,
+ "PP": 5,
  "reasons": {
-  "CwT": "Only one bottle fits a bathroom; the razor, towel and tissue box are missing, and the basket, casserole and plant belong elsewhere.",
-  "OQR": "The basket, casserole, potted plant and bottle are all well formed and easy to recognise.",
-  "LCR": "Only a few unrelated objects stand in a row, and most of the counter is empty.",
-  "PP": "The bottle sits on top of the basket handle, an unstable perch that looks almost like floating."
+  "CwT": "Only a pump bottle matches; no razor, folded towel or tissue box, and a cooking pot is unrelated.",
+  "OQR": "Pump bottle, wicker basket, pot and small plant are well formed and recognisable.",
+  "LCR": "A Dutch oven on a bathroom counter and a bottle perched on a basket is not a plausible arrangement.",
+  "PP": "The bottle sits stably on the basket and other items rest on the surface."
  },
  "judge": "claude-opus-5-5",
- "round": "a"
+ "round": "c"
 }

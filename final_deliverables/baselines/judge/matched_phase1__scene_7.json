@@ -1,0 +1,15 @@
+{
+ "scene": "c013",
+ "CwT": null,
+ "OQR": 5,
+ "LCR": 5,
+ "PP": 5,
+ "reasons": {
+  "CwT": "No prompt given.",
+  "OQR": "Trays, potted plants, candles, books and bottle are recognisable, though some textures are low-detail and the tall candlestick is crude.",
+  "LCR": "Decorative trays with candles and plants form a plausible styled arrangement, though items are somewhat randomly distributed across the table.",
+  "PP": "Mostly well supported, but the tall candlestick appears pressed against or into the book stack and the plant sits awkwardly on the magazine edge."
+ },
+ "judge": "claude-opus-5-5",
+ "round": "c"
+}

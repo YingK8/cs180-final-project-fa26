@@ -1,0 +1,15 @@
+{
+ "scene": "c004",
+ "CwT": null,
+ "OQR": 2,
+ "LCR": 3,
+ "PP": 4,
+ "reasons": {
+  "CwT": "No prompt given.",
+  "OQR": "Low-quality meshes: blotchy box-like blocks, a jagged broken silver object on a stand that cannot be identified, and a crude small bottle; only the plant and plate read clearly.",
+  "LCR": "An incoherent mix of a plant, plate, boxes and an unknown gadget with no clear purpose, crowded toward the back while the front is empty.",
+  "PP": "Items appear to rest on the table, but the plant pot and boxes sit very tightly together and the silver object's thin stand looks unstable."
+ },
+ "judge": "claude-opus-5-5",
+ "round": "c"
+}

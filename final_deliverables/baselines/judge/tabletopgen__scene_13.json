@@ -1,15 +1,15 @@
 {
- "scene": "b014",
+ "scene": "c021",
  "CwT": null,
  "OQR": 6,
- "LCR": 5,
+ "LCR": 6,
  "PP": 6,
  "reasons": {
   "CwT": "No prompt given.",
-  "OQR": "Toaster, blueberry bowl, cutting board with carrot and cucumber, cutlery, milk bottle and ketchup are all recognisable and well-formed.",
-  "LCR": "A sensible kitchen/breakfast prep grouping, though the spoon and fork are loosely placed and the arrangement is a single row along the back.",
-  "PP": "Objects rest properly on the table and the cutting board, and nothing floats or clips."
+  "OQR": "Toaster, blueberry bowl, cutting board with carrot and cucumber, milk, ketchup and cutlery look realistic.",
+  "LCR": "Sensible kitchen prep layout with the board central, cutlery beside it and appliances and bottles at the back.",
+  "PP": "The vegetables rest on the board and everything else is supported; no visible clipping."
  },
  "judge": "claude-opus-5-5",
- "round": "b"
+ "round": "c"
 }

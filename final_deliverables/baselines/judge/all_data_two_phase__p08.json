@@ -1,15 +1,15 @@
 {
- "scene": "a074",
- "CwT": 3,
- "OQR": 4,
- "LCR": 3,
- "PP": 5,
+ "scene": "c004",
+ "CwT": 4,
+ "OQR": 5,
+ "LCR": 4,
+ "PP": 6,
  "reasons": {
-  "CwT": "Lamp is present, but there is no pile of textbooks (only one spiral notebook) and no pencil case; loose pens and a mouse appear instead.",
-  "OQR": "Lamp, notebook, mouse and pens are recognisable, but the lamp base and some small items are blurry and ill-formed.",
-  "LCR": "Small items are scattered sparsely across a large desk with no clear grouping or work area.",
-  "PP": "Items lie flat on the desk and the lamp stands on its base; nothing obviously floats or intersects."
+  "CwT": "A lamp and a short stack of books are present, but the pile is thin and there is no pencil case; loose pens and a mouse replace it.",
+  "OQR": "The lamp, pens, crayon, mouse and book stack are recognisable.",
+  "LCR": "The book and lamp are placed sensibly, but the pens are scattered at random angles over a mostly empty desk.",
+  "PP": "The objects lie flat and stable; a pen resting on the book is plausible."
  },
  "judge": "claude-opus-5-5",
- "round": "a"
+ "round": "c"
 }

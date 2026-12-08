@@ -1,15 +1,15 @@
 {
- "scene": "b002",
+ "scene": "c017",
  "CwT": null,
  "OQR": 6,
  "LCR": 6,
- "PP": 6,
+ "PP": 7,
  "reasons": {
   "CwT": "No prompt given.",
-  "OQR": "Mug, notebook, closed laptop, phone, pencil, sticky note and potted plant are all clean and recognisable.",
-  "LCR": "A natural study-desk arrangement, with the laptop at the back, the notebook and phone within reach and the plant in a corner.",
-  "PP": "All items lie flat on the desk, with no penetration or floating."
+  "OQR": "Mug, notebook, closed laptop, phone, pen, sticky notes and plant are well-formed and recognisable.",
+  "LCR": "A believable office desk with laptop central, mug and notebook to one side and plant at the corner, reasonably spaced.",
+  "PP": "Everything lies flat and stable on the desk with no floating or penetration."
  },
  "judge": "claude-opus-5-5",
- "round": "b"
+ "round": "c"
 }

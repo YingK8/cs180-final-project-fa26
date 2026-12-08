@@ -1,15 +1,15 @@
 {
- "scene": "b005",
+ "scene": "c000",
  "CwT": null,
  "OQR": 6,
- "LCR": 6,
+ "LCR": 5,
  "PP": 6,
  "reasons": {
   "CwT": "No prompt given.",
-  "OQR": "Desk lamp, alarm clock, open book, pen, eye-drop bottle, phone and figurine are well-formed and clear.",
-  "LCR": "A believable bedside or reading corner, with the lamp and clock at the back and the book, pen and phone in front.",
-  "PP": "Everything is supported on the table; the pen tucked at the edge of the book looks plausible."
+  "OQR": "Lamp, alarm clock, open book, cordless phone and small bottle are well formed and recognizable; the teal figurine is a little vague.",
+  "LCR": "A plausible bedside/corner-desk arrangement with the lamp and clock at the back and the book in front, though the far corner is unused and the set is sparse.",
+  "PP": "All objects rest flat and upright on the table with no visible overlap or floating."
  },
  "judge": "claude-opus-5-5",
- "round": "b"
+ "round": "c"
 }

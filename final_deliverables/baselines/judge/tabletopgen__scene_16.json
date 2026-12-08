@@ -1,15 +1,15 @@
 {
- "scene": "b008",
+ "scene": "c003",
  "CwT": null,
  "OQR": 6,
- "LCR": 5,
+ "LCR": 4,
  "PP": 6,
  "reasons": {
   "CwT": "No prompt given.",
-  "OQR": "Soap on a dish, comb, pump bottle and cup are well-formed and easy to identify.",
-  "LCR": "Plausible bathroom-stool arrangement in a neat row, but only four items and rather linear placement.",
-  "PP": "Soap rests on its dish and all items stand stably on the stool."
+  "OQR": "Soap on a dish, pump bottle, cup and comb are well formed and recognizable.",
+  "LCR": "A plausible bathroom-vanity grouping in a neat row, but it is sparse, with only four items and the front half of the surface empty.",
+  "PP": "Soap sits on its dish, the comb lies flat, and the bottle and cup stand upright with nothing floating."
  },
  "judge": "claude-opus-5-5",
- "round": "b"
+ "round": "c"
 }

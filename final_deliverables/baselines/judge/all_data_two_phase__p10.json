@@ -1,15 +1,15 @@
 {
- "scene": "a035",
+ "scene": "c008",
  "CwT": 2,
- "OQR": 3,
+ "OQR": 5,
  "LCR": 3,
- "PP": 4,
+ "PP": 6,
  "reasons": {
-  "CwT": "There is a small bottle that could be a cosmetic, but there is no hairbrush, tissue box or recognisable mirror, and a food bowl is present.",
-  "OQR": "The dark flat box has a muddy texture and the round object is an unidentifiable sparse particle shell.",
-  "LCR": "Four unrelated items are spread out on a mostly empty table.",
-  "PP": "The particle sphere floats and overlaps the edge of the flat box."
+  "CwT": "There is only one cosmetic item; the hairbrush, tissue box and mirror are missing, and a pitcher, book and bowl are added.",
+  "OQR": "The pitcher, book, bowl and lipstick are clearly formed.",
+  "LCR": "There are a few unrelated items in a row, with much empty space.",
+  "PP": "All objects sit stably on the surface."
  },
  "judge": "claude-opus-5-5",
- "round": "a"
+ "round": "c"
 }

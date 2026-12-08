@@ -1,15 +1,15 @@
 {
- "scene": "a076",
- "CwT": 2,
+ "scene": "c028",
+ "CwT": 3,
  "OQR": 5,
- "LCR": 4,
- "PP": 3,
+ "LCR": 5,
+ "PP": 5,
  "reasons": {
-  "CwT": "No printer and no stack of paper; a laptop, pens, sticky notes and a notebook dominate, with only a pen cup as an organiser.",
-  "OQR": "Laptop, pens, sticky notes, notebook and pen cup are recognisable and well formed.",
-  "LCR": "A plausible desk with stationery around a central laptop, though the laptop faces the back edge and pens are scattered.",
-  "PP": "A dark round object hangs below the front edge of the table in the front view, outside the table's support."
+  "CwT": "Desk, pen holder and notebooks fit, but there is no printer and no clear stack of paper.",
+  "OQR": "Laptop, notebooks, pens and pen cup are clean and recognisable.",
+  "LCR": "A plausible work desk with the laptop centred and stationery around it, though pens are scattered.",
+  "PP": "Mostly stable, but the laptop rests on a smaller object beneath it and the green object at the back edge is unclear."
  },
  "judge": "claude-opus-5-5",
- "round": "a"
+ "round": "c"
 }

@@ -1,15 +1,15 @@
 {
- "scene": "b015",
+ "scene": "c029",
  "CwT": null,
- "OQR": 5,
+ "OQR": 6,
  "LCR": 4,
  "PP": 6,
  "reasons": {
   "CwT": "No prompt given.",
-  "OQR": "Lamp, thermos, speaker, phone and alarm clock are recognisable, but the small doll is crude and hard to read from the perspective view.",
-  "LCR": "Desk items are scattered along the back with a large empty front area, and the doll sits oddly apart; it reads as only partly organised.",
-  "PP": "All objects stand upright on the desk surface with no visible floating or overlap."
+  "OQR": "Desk lamp, thermos, humidifier, lantern, alarm clock, phone and doll figurine are clean and recognisable.",
+  "LCR": "Plausible desk/nightstand items, but they are spread thinly in a loose line with little grouping and much empty space.",
+  "PP": "Everything stands upright on the table with no visible penetration or floating."
  },
  "judge": "claude-opus-5-5",
- "round": "b"
+ "round": "c"
 }

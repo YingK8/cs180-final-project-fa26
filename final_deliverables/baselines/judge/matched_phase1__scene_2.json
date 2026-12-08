@@ -1,0 +1,15 @@
+{
+ "scene": "c009",
+ "CwT": null,
+ "OQR": 5,
+ "LCR": 4,
+ "PP": 5,
+ "reasons": {
+  "CwT": "No prompt given.",
+  "OQR": "The lidded dish, mossy pot, glass, garlic and nut bowl are recognisable, though the mossy pot looks rough and ambiguous.",
+  "LCR": "An odd mix of decorative and food items clustered together with no clear purpose, and the rear half of the table is empty.",
+  "PP": "Objects appear grounded, but the lidded dish and the mossy pot sit very close and may touch."
+ },
+ "judge": "claude-opus-5-5",
+ "round": "c"
+}

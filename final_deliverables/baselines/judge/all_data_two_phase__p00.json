@@ -1,15 +1,15 @@
 {
- "scene": "a049",
+ "scene": "c025",
  "CwT": 5,
  "OQR": 5,
  "LCR": 4,
  "PP": 4,
  "reasons": {
-  "CwT": "Laptop, desk lamp, a small mug and books are present, but the books are scattered singly rather than in a stack, and a backpack and plant are extra.",
-  "OQR": "The laptop, lamp, plant and notebooks are clearly recognisable; the mug is tiny and the backpack is somewhat blobby.",
-  "LCR": "Reasonable desk grouping with lamp behind the laptop, but the laptop screen faces away from the front and items are spread loosely.",
-  "PP": "The backpack sits right on the back edge with its strap looping into the air, looking partly unsupported."
+  "CwT": "Laptop, desk lamp, mug and books are present, but the books are spread out rather than stacked and a bag is added.",
+  "OQR": "Laptop, lamp, books and bag are clearly recognisable.",
+  "LCR": "Desk items are reasonably grouped, though the bag sits awkwardly on the desk and the books are scattered.",
+  "PP": "The mug lies toppled on its side and the bag appears to lean on the book in an unstable pose."
  },
  "judge": "claude-opus-5-5",
- "round": "a"
+ "round": "c"
 }

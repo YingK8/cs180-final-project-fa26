@@ -1,15 +1,15 @@
 {
- "scene": "a044",
+ "scene": "c002",
  "CwT": 4,
  "OQR": 5,
  "LCR": 3,
  "PP": 4,
  "reasons": {
-  "CwT": "There are plates, a bowl, a glass and a spoon, but no clear place settings for two, only one glass and one utensil, and two potted plants plus a large pie dish were not requested.",
-  "OQR": "The plates, the pie dish, the plants and the glass are well-formed and recognisable.",
-  "LCR": "The items are scattered with no clear place setting for each diner, and the spoon sits alone at the corner.",
-  "PP": "A dark object shows beneath the table in the front view, which suggests something passes through the table."
+  "CwT": "Plates, bowls, a cup and a spoon are present, but it is not set for two, glasses are missing, and potted plants and a large basket are extra.",
+  "OQR": "Most objects are well-formed and recognisable, though the red pot is crude.",
+  "LCR": "Items are scattered with no two place settings, and the large basket and plants crowd the centre.",
+  "PP": "The large basket rests tilted on top of a bowl and seems to overlap it."
  },
  "judge": "claude-opus-5-5",
- "round": "a"
+ "round": "c"
 }

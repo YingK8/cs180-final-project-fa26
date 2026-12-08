@@ -1,0 +1,15 @@
+{
+ "scene": "c026",
+ "CwT": null,
+ "OQR": 4,
+ "LCR": 4,
+ "PP": 5,
+ "reasons": {
+  "CwT": "No prompt given.",
+  "OQR": "The large potted plant reads well, but the orange pot is crumpled and distorted and the leaves are low-detail.",
+  "LCR": "Three plants grouped in a row is plausible, but the scene is sparse and the potless aloe looks out of place.",
+  "PP": "The pots rest on the table, but the aloe sits on the bare surface without a pot or soil."
+ },
+ "judge": "claude-opus-5-5",
+ "round": "c"
+}

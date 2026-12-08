@@ -1,6 +1,6 @@
 {
  "summary": {
-  "MesaTask-10K held-out tables (real data)": {
+  "Real MesaTask-10K tables (reference, not a method)": {
    "scenes": 30,
    "table_m2": 0.962239408312984,
    "objects": 9.033333333333333,
@@ -23,8 +23,8 @@
    "table_m2": 0.9653662582851132,
    "objects": 8.1,
    "objects_per_m2": 8.560612173472334,
-   "covered_percent": 32.362439074539914,
-   "covered_percent_median": 27.834488345162136,
+   "covered_percent": 31.949536419079166,
+   "covered_percent_median": 26.07892612658855,
    "covered_percent_max": 70.23765873839638
   },
   "TabletopGen, 18 released scenes": {
@@ -38,7 +38,7 @@
   }
  },
  "per_scene": {
-  "MesaTask-10K held-out tables (real data)": [
+  "Real MesaTask-10K tables (reference, not a method)": [
    {
     "table_m2": 0.49750948014332774,
     "objects": 8,
@@ -419,7 +419,7 @@
     "table_m2": 0.6594142892957926,
     "objects": 3,
     "on_table": 2,
-    "covered": 0.6984592349247695
+    "covered": 0.5702939807410076
    },
    {
     "table_m2": 0.7192969313263902,
@@ -442,8 +442,8 @@
    {
     "table_m2": 0.9790427181497812,
     "objects": 17,
-    "on_table": 16,
-    "covered": 0.28183346332574083
+    "on_table": 17,
+    "covered": 0.31127957376153653
    },
    {
     "table_m2": 0.4498683550613096,
@@ -472,20 +472,20 @@
    {
     "table_m2": 0.7192969313263902,
     "objects": 4,
-    "on_table": 3,
-    "covered": 0.3018975760115729
+    "on_table": 4,
+    "covered": 0.3598013403487807
    },
    {
     "table_m2": 0.95937504991889,
     "objects": 11,
-    "on_table": 9,
-    "covered": 0.5407687015040279
+    "on_table": 11,
+    "covered": 0.6599139721775396
    },
    {
     "table_m2": 1.6184176026285897,
     "objects": 16,
     "on_table": 14,
-    "covered": 0.3231984125422536
+    "covered": 0.2462769802754486
    },
    {
     "table_m2": 1.4378907345235348,
@@ -497,13 +497,13 @@
     "table_m2": 1.4378907345235348,
     "objects": 21,
     "on_table": 15,
-    "covered": 0.5369619945814894
+    "covered": 0.30266255032529166
    },
    {
     "table_m2": 0.95937504991889,
     "objects": 11,
-    "on_table": 9,
-    "covered": 0.5916101320833657
+    "on_table": 11,
+    "covered": 0.668897945651447
    },
    {
     "table_m2": 1.4378907345235348,
@@ -574,8 +574,8 @@
    {
     "table_m2": 0.7192969313263902,
     "objects": 11,
-    "on_table": 10,
-    "covered": 0.3868430239051558
+    "on_table": 11,
+    "covered": 0.4185753989590998
    },
    {
     "table_m2": 1.3499999642372131,

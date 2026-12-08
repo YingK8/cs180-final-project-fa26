@@ -1,15 +1,15 @@
 {
- "scene": "a066",
- "CwT": 1,
- "OQR": 5,
+ "scene": "c018",
+ "CwT": 2,
+ "OQR": 4,
  "LCR": 3,
- "PP": 6,
+ "PP": 3,
  "reasons": {
-  "CwT": "No board-game boxes and no glasses; only a bowl, a jar and a potted plant.",
-  "OQR": "Bowl, jar and plant are well-formed and recognisable, the plant foliage is a little rough.",
-  "LCR": "Three objects in a single row leave most of the table empty and do not form a coffee-table scene.",
-  "PP": "All objects rest upright on the table with no visible overlap or floating."
+  "CwT": "No board-game boxes and only one mug-like glass; a bowl, jar and plant appear instead.",
+  "OQR": "Mug, jar and bowl are recognisable but plain; the plant is a rough low-poly blob.",
+  "LCR": "Objects cluster at one end with a toppled plant at the other, not a coffee-table arrangement.",
+  "PP": "The potted plant lies toppled on its side and the mug appears to press into the bowl."
  },
  "judge": "claude-opus-5-5",
- "round": "a"
+ "round": "c"
 }

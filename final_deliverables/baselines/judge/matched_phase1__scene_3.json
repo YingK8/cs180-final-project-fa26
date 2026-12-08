@@ -1,0 +1,15 @@
+{
+ "scene": "c025",
+ "CwT": null,
+ "OQR": 5,
+ "LCR": 4,
+ "PP": 4,
+ "reasons": {
+  "CwT": "No prompt given.",
+  "OQR": "Most objects (glasses, tray, mug, books, jar) are recognisable, but the aloe has no pot and the large white container is ambiguous.",
+  "LCR": "A loose mix of drinkware, books, a clock and a tray; groupings are partly sensible but the potless plant and the scattered glasses look random.",
+  "PP": "The aloe appears to grow straight out of the table and the white container seems to overlap the tray rim."
+ },
+ "judge": "claude-opus-5-5",
+ "round": "c"
+}

@@ -1,0 +1,15 @@
+{
+ "scene": "c034",
+ "CwT": null,
+ "OQR": 4,
+ "LCR": 2,
+ "PP": 5,
+ "reasons": {
+  "CwT": "No prompt given.",
+  "OQR": "The monitor, mug, bowl and mouse are recognisable, but the monitor is grossly oversized compared with the table and the other items.",
+  "LCR": "A huge monitor faces away from the front edge, dominates the table and hides most objects behind it, so the layout makes little sense.",
+  "PP": "The objects appear to rest on the table on stable bases with no clear floating, though some small items sit close behind the stand."
+ },
+ "judge": "claude-opus-5-5",
+ "round": "c"
+}

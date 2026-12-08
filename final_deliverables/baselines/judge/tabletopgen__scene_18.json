@@ -1,15 +1,15 @@
 {
- "scene": "b006",
+ "scene": "c001",
  "CwT": null,
  "OQR": 6,
- "LCR": 5,
+ "LCR": 4,
  "PP": 6,
  "reasons": {
   "CwT": "No prompt given.",
-  "OQR": "Desk lamp, open planner, pen, glass and alarm clock are all well-formed and clearly recognisable.",
-  "LCR": "Sensible study-desk arrangement with lamp at back and notebook centred, though the table is sparsely used and the clock sits right at the edge.",
-  "PP": "Everything rests flat on the desk; the alarm clock is very close to the right edge but appears supported."
+  "OQR": "Desk lamp, alarm clock, notebook, pen and cup are clean and clearly recognizable.",
+  "LCR": "A sensible desk setup, but there are only five items on a large table, much of it is empty, and the clock sits isolated in a corner.",
+  "PP": "Everything sits stably on the surface; the clock is near the edge but fully supported."
  },
  "judge": "claude-opus-5-5",
- "round": "b"
+ "round": "c"
 }

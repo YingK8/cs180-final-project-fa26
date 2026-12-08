@@ -1,15 +1,15 @@
 {
- "scene": "a078",
+ "scene": "c014",
  "CwT": 2,
- "OQR": 3,
+ "OQR": 4,
  "LCR": 3,
- "PP": 5,
+ "PP": 6,
  "reasons": {
-  "CwT": "No recognisable coffee machine or cups on saucers; only a jar that could be a sugar jar, plus an unrelated bucket, pan and colourful bowl.",
-  "OQR": "Several objects are ambiguous (white ring device, flat grey slab, bucket-like bowl) and hard to identify.",
-  "LCR": "Objects are strung out in a sparse line with no meaningful grouping of related items.",
-  "PP": "Everything rests on the counter without visible floating or intersection, though the ring object stands on edge oddly."
+  "CwT": "Has a jar and a pitcher but no coffee machine and no cups stacked on saucers; adds a basket, a pot and a bowl of nuts.",
+  "OQR": "Most objects are recognisable but low in detail.",
+  "LCR": "Unrelated items are spread thinly across the counter with no clear coffee-station grouping.",
+  "PP": "All objects sit upright on the surface without visible overlaps."
  },
  "judge": "claude-opus-5-5",
- "round": "a"
+ "round": "c"
 }

@@ -1,0 +1,15 @@
+{
+ "scene": "c018",
+ "CwT": null,
+ "OQR": 3,
+ "LCR": 2,
+ "PP": 3,
+ "reasons": {
+  "CwT": "No prompt given.",
+  "OQR": "Two untextured grey swing-top containers that are hard to identify, with odd wire clasps dangling below them.",
+  "LCR": "Only two oversized identical objects fill the board, so there is no meaningful arrangement.",
+  "PP": "The containers balance on their rounded sides and the clasp wires appear to poke into the table."
+ },
+ "judge": "claude-opus-5-5",
+ "round": "c"
+}

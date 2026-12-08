@@ -1,15 +1,15 @@
 {
- "scene": "b001",
+ "scene": "c016",
  "CwT": null,
- "OQR": 5,
+ "OQR": 6,
  "LCR": 5,
  "PP": 6,
  "reasons": {
   "CwT": "No prompt given.",
-  "OQR": "The toy cars, open toolbox, magnifier and paint bottles are recognisable; the screwdriver is thin and hard to make out.",
-  "LCR": "A plausible model-hobby table with the paints grouped, but the objects are scattered fairly evenly with no clear work area.",
-  "PP": "Objects sit stably on the surface and the open toolbox lid looks natural."
+  "OQR": "Toy cars, open toolbox, paint bottles, magnifier and brush are crisp and easily recognisable.",
+  "LCR": "A model-car hobby workspace with paints grouped together is coherent, though items are spread out with sizable gaps.",
+  "PP": "Objects rest stably on the table; the toolbox lid opens plausibly and nothing floats or intersects."
  },
  "judge": "claude-opus-5-5",
- "round": "b"
+ "round": "c"
 }

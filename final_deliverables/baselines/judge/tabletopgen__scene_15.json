@@ -1,15 +1,15 @@
 {
- "scene": "b004",
+ "scene": "c023",
  "CwT": null,
- "OQR": 5,
- "LCR": 5,
+ "OQR": 6,
+ "LCR": 4,
  "PP": 6,
  "reasons": {
   "CwT": "No prompt given.",
-  "OQR": "The speaker, microphone, turntable, projector, glasses and headphones are recognisable, though fairly low in detail.",
-  "LCR": "A loosely themed media table; items are spaced in a rough grid, without much purposeful grouping.",
-  "PP": "Objects rest stably on the surface with no visible collisions."
+  "OQR": "Speaker, microphone, turntable, projector, 3D glasses and headphones are clearly recognisable.",
+  "LCR": "Media items share a theme but are scattered thinly across a large mostly empty table.",
+  "PP": "All objects rest stably on the surface with no intersections."
  },
  "judge": "claude-opus-5-5",
- "round": "b"
+ "round": "c"
 }

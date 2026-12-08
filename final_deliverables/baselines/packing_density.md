@@ -4,7 +4,7 @@
 |---|---|---|---|---|---|---|---|
 | Real MesaTask-10K tables (reference, not a method) | 30 | 0.96 | 9.0 | 10.9 | 35.7 | 37.7 | 103.0 |
 | Ours, phase 1 | 30 | 0.97 | 8.1 | 8.6 | 33.7 | 29.3 | 74.4 |
-| Ours, two-phase | 30 | 0.97 | 8.1 | 8.6 | 32.4 | 27.8 | 70.2 |
+| Ours, two-phase | 30 | 0.97 | 8.1 | 8.6 | 31.9 | 26.1 | 70.2 |
 | TabletopGen, 18 released scenes | 18 | 0.76 | 7.2 | 13.6 | 21.7 | 20.6 | 47.4 |
 
 - Density has no better or worse direction: it says how full the tables are. The real MesaTask tables are the reference.

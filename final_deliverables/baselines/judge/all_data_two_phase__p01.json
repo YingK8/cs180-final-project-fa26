@@ -1,15 +1,15 @@
 {
- "scene": "a060",
+ "scene": "c001",
  "CwT": 2,
  "OQR": 3,
  "LCR": 2,
- "PP": 5,
+ "PP": 3,
  "reasons": {
-  "CwT": "Shows a PC tower, a stapler and a small grey block instead of the requested monitor, keyboard, mouse and pen holder.",
-  "OQR": "The tower and stapler can be recognised, but the tower is far too large and the other items are tiny, unclear specks.",
-  "LCR": "A huge tower sits at one end and a few tiny items are scattered over a mostly empty desk, so there is no usable desk arrangement.",
-  "PP": "Objects rest on the surface with no clear floating, but something dark seems to be partly hidden under or behind the tower."
+  "CwT": "A computer tower stands in place of a monitor; there is no visible keyboard or pen holder, and the desk is almost empty.",
+  "OQR": "The tower is recognisable, but the small red block and the dark object are hard to identify.",
+  "LCR": "One large tower sits at one end and the rest of the desk is bare, so it does not read as a usable study desk.",
+  "PP": "A flat black object appears to pass under or through the tower base."
  },
  "judge": "claude-opus-5-5",
- "round": "a"
+ "round": "c"
 }

@@ -1,15 +1,15 @@
 {
- "scene": "b003",
+ "scene": "c028",
  "CwT": null,
  "OQR": 6,
  "LCR": 5,
  "PP": 6,
  "reasons": {
   "CwT": "No prompt given.",
-  "OQR": "Teapot, cups, tea caddy, figurine and remote are well-modelled and easy to identify.",
-  "LCR": "The tea set is grouped sensibly in the centre, but the table is rather sparse and the remote sits a little apart.",
-  "PP": "Every object stands upright and supported on the table top."
+  "OQR": "Teapot, cups, tea caddy, figurine and remote are well-formed and clearly recognisable.",
+  "LCR": "The tea set is grouped sensibly around the pot, but the table is large and mostly empty and the remote is an odd addition.",
+  "PP": "All items sit stably on the surface with no intersections or floating."
  },
  "judge": "claude-opus-5-5",
- "round": "b"
+ "round": "c"
 }

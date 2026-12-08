@@ -1,0 +1,15 @@
+{
+ "scene": "c008",
+ "CwT": null,
+ "OQR": 3,
+ "LCR": 3,
+ "PP": 3,
+ "reasons": {
+  "CwT": "No prompt given.",
+  "OQR": "The stand mixer is recognisable but blobby, and a broken mesh fragment sits beside it; the small cup is fine.",
+  "LCR": "Only two objects on a long table, so the scene is sparse and most of the surface is unused.",
+  "PP": "A detached piece of the mixer floats in the air next to it."
+ },
+ "judge": "claude-opus-5-5",
+ "round": "c"
+}

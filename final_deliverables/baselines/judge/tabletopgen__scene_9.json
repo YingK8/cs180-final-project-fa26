@@ -1,15 +1,15 @@
 {
- "scene": "b012",
+ "scene": "c024",
  "CwT": null,
  "OQR": 6,
  "LCR": 5,
  "PP": 6,
  "reasons": {
   "CwT": "No prompt given.",
-  "OQR": "Vase, figurine, candle, lamp, e-reader, card deck and photo frame are all well-formed and recognisable.",
-  "LCR": "A plausible decorative coffee-table set, but the objects are spread thinly with no clear grouping and the front half of the table is mostly empty.",
-  "PP": "Everything rests upright on the tabletop, with no floating or intersecting objects."
+  "OQR": "Vase, sculpture, candle, e-reader, lamp, photo frame and card are well-formed and easy to recognise.",
+  "LCR": "A plausible decor arrangement with sensible spacing, though fairly sparse with a lot of empty surface.",
+  "PP": "All objects rest upright on the table with no visible intersections or floating."
  },
  "judge": "claude-opus-5-5",
- "round": "b"
+ "round": "c"
 }

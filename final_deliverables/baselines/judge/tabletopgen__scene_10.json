@@ -1,15 +1,15 @@
 {
- "scene": "b013",
+ "scene": "c006",
  "CwT": null,
  "OQR": 6,
  "LCR": 6,
  "PP": 6,
  "reasons": {
   "CwT": "No prompt given.",
-  "OQR": "Desk lamp, mug, succulent, book, glasses and glasses case are clean and easy to identify.",
-  "LCR": "A coherent reading-table setup with the lamp over the mug and the glasses next to their case and the book.",
-  "PP": "All objects sit stably on the table; the glasses lie flat beside the case with no visible interpenetration."
+  "OQR": "Desk lamp, mug, succulent, book, glasses and case are all well-formed and clearly recognisable.",
+  "LCR": "A plausible reading-desk arrangement with the glasses beside their case and the lamp at the side, though a large part of the round table is unused.",
+  "PP": "Everything rests flat on the table with no floating or intersecting objects."
  },
  "judge": "claude-opus-5-5",
- "round": "b"
+ "round": "c"
 }

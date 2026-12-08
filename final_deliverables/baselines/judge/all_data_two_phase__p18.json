@@ -1,15 +1,15 @@
 {
- "scene": "a000",
+ "scene": "c011",
  "CwT": 3,
- "OQR": 4,
- "LCR": 4,
- "PP": 4,
+ "OQR": 5,
+ "LCR": 5,
+ "PP": 6,
  "reasons": {
-  "CwT": "Plates and bowls fit a dining table, but the plates are not stacked, there are no clear used glasses and no napkin holder, and a cooking pot and loose fruit are out of place.",
-  "OQR": "Plates, bowl, pot and chopsticks are recognisable, but a scattered particle cloud near the pot and a few small blobs are unidentifiable.",
-  "LCR": "Dishes are spread in a loose row along the back half, with odd fruit and a leaf scattered around and the front left empty.",
-  "PP": "Most items rest on the table, but an apple sits on the pot rim and the wispy debris around the pot looks like it is floating."
+  "CwT": "It is a dining scene with plates and dishes, but the plates are not stacked and there are no used glasses or napkin holder.",
+  "OQR": "The plates, bowls, teapot, pitcher, pot and chopsticks are well-formed and recognisable.",
+  "LCR": "The tableware is grouped sensibly in the middle of the table, with a stray chopstick near the edge.",
+  "PP": "All items rest stably with no visible intersections."
  },
  "judge": "claude-opus-5-5",
- "round": "a"
+ "round": "c"
 }
