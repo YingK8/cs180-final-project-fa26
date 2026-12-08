@@ -1,0 +1,14 @@
+{
+ "MesaTask: asked for bathroom_vanity": 0.04819277108433735,
+ "MesaTask: asked for coffee_table": 0.1493212669683258,
+ "MesaTask: asked for dining_table": 0.12269938650306748,
+ "MesaTask: asked for dressing_table": 0.044444444444444446,
+ "MesaTask: asked for kitchen_counter": 0.08641975308641975,
+ "MesaTask: asked for office_table": 0.026058631921824105,
+ "TO-Scene: asked for bathroom_vanity": 0.02702702702702703,
+ "TO-Scene: asked for coffee_table": 0.1319796954314721,
+ "TO-Scene: asked for dining_table": 0.06296296296296296,
+ "TO-Scene: asked for dressing_table": 0.010810810810810811,
+ "TO-Scene: asked for kitchen_counter": 0.035555555555555556,
+ "TO-Scene: asked for office_table": 0.015625
+}
