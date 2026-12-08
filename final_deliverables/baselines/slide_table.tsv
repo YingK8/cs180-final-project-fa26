@@ -1,5 +1,5 @@
 Method	Objects / scene	Table covered %	Colliding pairs % ↓	Scenes with a collision % ↓	Objects that stay put % ↑	Judge score (1–7) ↑	Time / scene ↓
 Ours, phase 1	18.5	33.1	0.04	6.7	99.6	n/a	12 s
 Ours, two-phase	18.5	33.1	0.00	0.0	100.0	n/a	18 s
-TabletopGen, 18 released scenes	7.2	21.7	0.00	0.0	94.6	5.69	~20 min (est.)
+TabletopGen, 18 released scenes	7.2	21.7	0.00	0.0	94.6	5.69	~20 GPT calls
 TabletopGen, as published	n/a	n/a	0.20	6.7	n/a	6.27	not stated

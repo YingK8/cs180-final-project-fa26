@@ -34,15 +34,11 @@ def pct(a, b):
 
 
 PER_SECOND_NOTE = ("Each value is the metric of the main table divided by the generation time of one scene. Times are phase 1 (PyTorch) plus, "
-                   "for two-phase rows, phase 2 (MuJoCo), on an Apple M1 Pro CPU: no GPU, no MLX. TabletopGen's time is an estimate, not a measurement: "
-                   "its paper, project page and code repository state no generation time, and it was not run here (it needs paid Seedream, "
-                   "Hunyuan3D and OpenRouter keys and a CUDA machine). The estimate is about 20 minutes for a scene of 7 objects, plausibly "
-                   "10 to 30, from reading its pipeline.py: one Seedream redraw and one Hunyuan3D mesh job per object, three at a time, polled "
-                   "every 15 s (about 7 min at an assumed 2 min per mesh); a rotation search per object on the GPU, 72 rendered angles then "
-                   "8 candidates of 140 optimiser steps each, plus one GPT-4.1 call (about 5 min); about 12 further calls to GPT-4.1, GPT-5, "
-                   "Gemini 2.5 Pro and Seedream for the scene image, segmentation, inpainting, sizes, top view and placement order (about 6 min); "
-                   "local segmentation and assembly (about 2 min). The service latencies are assumed typical values.")
-TABLETOPGEN_ESTIMATED_SECONDS = 1200
+                   "for two-phase rows, phase 2 (MuJoCo), on an Apple M1 Pro CPU: no GPU, no MLX. TabletopGen states no generation time and was not "
+                   "run here, so its row gives the model calls its pipeline.py makes for a scene of 7 objects instead: 20 GPT calls "
+                   "(6 for the scene plus 2 for each object: GPT-4.1 and GPT-5), 1 Gemini 2.5 Pro call, 1 Doubao call, 7 Hunyuan3D mesh jobs "
+                   "and at least 9 Seedream images. Retries add up to 16 more GPT calls.")
+TABLETOPGEN_CALLS = 'about 20 GPT calls and 7 Hunyuan3D meshes per scene'
 
 
 def fmt(v, digits=2):
@@ -149,7 +145,7 @@ def main():
         trained = 'none: training-free' if folder == 'tabletopgen' else 'n/a'
         runtime = 'n/a'  # real data and TabletopGen's released scenes were not generated here
         if folder == 'tabletopgen':
-            runtime = f'about {TABLETOPGEN_ESTIMATED_SECONDS} (estimated from its code, not measured)'
+            runtime = f'not stated: {TABLETOPGEN_CALLS}'
         tag = folder.split('_phase1')[0].split('_two_phase')[0]
         if tag in times:
             trained = next(t['minutes'] for t in training if t.get('tag') == tag).split(' training')[0]
@@ -169,9 +165,8 @@ def main():
         per_second += (f"| {r['label']} | {r['objects_per_scene']:.1f} | {seconds:.2f} | {r['objects_per_scene'] / seconds:.2f} | {r['objects_per_scene'] * r['dss'] / 100 / seconds:.2f} "
                        f"| {60 * (1 - r['col_s'] / 100) / seconds:.2f} | {r['table_covered_percent'] / seconds:.2f} | {fmt(r['Avg'] and r['Avg'] / seconds, 3)} |\n")
     per_second = bold_best(per_second)
-    r, seconds = results['tabletopgen'], TABLETOPGEN_ESTIMATED_SECONDS
-    per_second += (f"| {r['label']} (time estimated from its code, not measured) | {r['objects_per_scene']:.1f} | about {seconds} | {r['objects_per_scene'] / seconds:.3f} "
-                   f"| {r['objects_per_scene'] * r['dss'] / 100 / seconds:.3f} | {60 * (1 - r['col_s'] / 100) / seconds:.2f} | {r['table_covered_percent'] / seconds:.3f} | {r['Avg'] / seconds:.4f} |\n")
+    r = results['tabletopgen']
+    per_second += f"| {r['label']} | {r['objects_per_scene']:.1f} | not stated: {TABLETOPGEN_CALLS} | n/a | n/a | n/a | n/a | n/a |\n"
     (HERE / 'per_second.md').write_text('# Metrics for each second of generation\n\n' + per_second + '\n' + PER_SECOND_NOTE + '\n')
     notes = (HERE / 'results_notes.md').read_text()
     (HERE / 'results.md').write_text('# Text-driven comparison in the style of TabletopGen Table 2\n\n↑ higher is better, ↓ lower is better. The first five score columns are judge scores from 1 to 7. Under the pictures they are abbreviated: CwT consistency with text, OQR object quality and recognizability, LCR layout coherence and realism, PP physical plausibility. In the paper, the two collision columns are called Col_O and Col_S, and the two stability columns DSS and SS.\n\n' + table + '\n' + notes)
