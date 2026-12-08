@@ -9,7 +9,7 @@
 | Ours, two-phase (trained on all 4 datasets, generation masked to MesaTask) | 30 | 18.5 | 20.5 | 33.1 | n/a | n/a | n/a | n/a | n/a | **0.00** | **0.0** | **100.0** | 98.9 | 35.6 min | 19.62 |
 | Ours, phase 1 only (retrained on MesaTask only) | 30 | 16.4 | 17.6 | 27.1 | n/a | n/a | n/a | n/a | n/a | 0.07 | 10.0 | 99.4 | 98.8 | 36.8 min | **11.72** |
 | Ours, two-phase (retrained on MesaTask only) | 30 | 16.4 | 17.6 | 27.1 | n/a | n/a | n/a | n/a | n/a | **0.00** | **0.0** | **100.0** | 98.2 | 36.8 min | 17.06 |
-| TabletopGen, 18 released gallery scenes | 18 | 7.2 | 13.6 | 21.7 | n/a | 6.00 | 4.94 | 6.11 | 5.69 | **0.00** | **0.0** | 94.6 | n/a | none: training-free | n/a |
+| TabletopGen, 18 released gallery scenes | 18 | 7.2 | 13.6 | 21.7 | n/a | 6.00 | 4.94 | 6.11 | 5.69 | **0.00** | **0.0** | 94.6 | n/a | none: training-free | about 1200 (estimated from its code, not measured) |
 | TabletopGen (published) | 30 | n/a | n/a | n/a | **6.63** | **6.10** | **6.07** | **6.27** | **6.27** | 0.20 | 6.7 | n/a | n/a | none: training-free | not stated |
 | MesaTask (published) | 30 | n/a | n/a | n/a | 3.63 | 4.23 | 4.07 | 4.57 | 4.12 | 4.95 | 63.3 | n/a | n/a | not stated | not stated |
 | Holodeck-table (published) | 30 | n/a | n/a | n/a | 3.57 | 4.17 | 3.90 | 4.70 | 4.08 | **0.00** | **0.0** | n/a | n/a | not stated | not stated |
