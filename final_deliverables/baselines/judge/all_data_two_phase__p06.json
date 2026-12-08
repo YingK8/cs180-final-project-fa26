@@ -1,0 +1,15 @@
+{
+ "scene": "a076",
+ "CwT": 2,
+ "OQR": 5,
+ "LCR": 4,
+ "PP": 3,
+ "reasons": {
+  "CwT": "No printer and no stack of paper; a laptop, pens, sticky notes and a notebook dominate, with only a pen cup as an organiser.",
+  "OQR": "Laptop, pens, sticky notes, notebook and pen cup are recognisable and well formed.",
+  "LCR": "A plausible desk with stationery around a central laptop, though the laptop faces the back edge and pens are scattered.",
+  "PP": "A dark round object hangs below the front edge of the table in the front view, outside the table's support."
+ },
+ "judge": "claude-opus-5-5",
+ "round": "a"
+}

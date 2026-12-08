@@ -1,0 +1,128 @@
+{
+ "methods": {
+  "mesatask_reference_phase1": {
+   "label": "MesaTask-10K held-out tables (real data, reference)",
+   "scenes": 30,
+   "objects_per_scene": 9.033333333333333,
+   "stacked_per_scene": 1.2,
+   "col_o": 7.898894154818326,
+   "col_s": 80.0,
+   "dss": 72.32472324723247,
+   "ss": 100.0,
+   "fell_off_table": null,
+   "judged_scenes": 30,
+   "CwT": 2.433333333333333,
+   "OQR": 4.6,
+   "LCR": 4.166666666666667,
+   "PP": 5.333333333333333,
+   "Avg": 4.133333333333333
+  },
+  "all_data_phase1": {
+   "label": "Ours, phase 1 only (weights trained on all 4 datasets)",
+   "scenes": 30,
+   "objects_per_scene": 8.1,
+   "stacked_per_scene": 0.3,
+   "col_o": 3.950617283950617,
+   "col_s": 56.666666666666664,
+   "dss": 87.24279835390946,
+   "ss": 100.0,
+   "fell_off_table": null,
+   "judged_scenes": 30,
+   "CwT": 2.2,
+   "OQR": 4.133333333333334,
+   "LCR": 3.3,
+   "PP": 4.366666666666666,
+   "Avg": 3.5
+  },
+  "all_data_two_phase": {
+   "label": "Ours, two-phase (weights trained on all 4 datasets)",
+   "scenes": 30,
+   "objects_per_scene": 8.1,
+   "stacked_per_scene": 0.3,
+   "col_o": 0.0,
+   "col_s": 0.0,
+   "dss": 100.0,
+   "ss": 94.23868312757202,
+   "fell_off_table": 15,
+   "judged_scenes": 30,
+   "CwT": 2.1333333333333333,
+   "OQR": 4.0,
+   "LCR": 3.0,
+   "PP": 4.033333333333333,
+   "Avg": 3.2916666666666665
+  },
+  "tabletopgen": {
+   "label": "TabletopGen, 18 released gallery scenes",
+   "scenes": 18,
+   "objects_per_scene": 7.166666666666667,
+   "stacked_per_scene": 0.5,
+   "col_o": 0.0,
+   "col_s": 0.0,
+   "dss": 94.57364341085271,
+   "ss": null,
+   "fell_off_table": null,
+   "judged_scenes": 0,
+   "CwT": null,
+   "OQR": null,
+   "LCR": null,
+   "PP": null,
+   "Avg": null
+  }
+ },
+ "timing": {
+  "all_data": {
+   "scenes": 30,
+   "objects": 243,
+   "phase1_scene": 2.783338233333052,
+   "phase1_object": 0.3436220041151916,
+   "phase2_scene": 0.10350847650067105,
+   "phase2_object": 0.012778824259342104
+  }
+ },
+ "training": [
+  {
+   "model": "StackTableModel, all 4 datasets (runs/no_dataset_label)",
+   "data": "TO-Scene + InternScenes scans + InternScenes generated + MesaTask: 35,337 training tables",
+   "steps": 15000,
+   "minutes": "35.6 min training (0.143 s / step); 61.4 min whole Kaggle run with evaluation"
+  },
+  {
+   "model": "TabletopGen",
+   "data": "none: training-free (pretrained Seedream, GroundedSAM-2, Hunyuan3D, GPT)",
+   "steps": "n/a",
+   "minutes": "n/a"
+  }
+ ],
+ "published_text_driven": [
+  [
+   "TabletopGen (published)",
+   6.63,
+   6.1,
+   6.07,
+   6.27,
+   6.27,
+   0.2,
+   6.67
+  ],
+  [
+   "MesaTask (published)",
+   3.63,
+   4.23,
+   4.07,
+   4.57,
+   4.12,
+   4.95,
+   63.33
+  ],
+  [
+   "Holodeck-table (published)",
+   3.57,
+   4.17,
+   3.9,
+   4.7,
+   4.08,
+   0.0,
+   0.0
+  ]
+ ]
+}

@@ -1,0 +1,15 @@
+{
+ "scene": "a021",
+ "CwT": 2,
+ "OQR": 6,
+ "LCR": 3,
+ "PP": 3,
+ "reasons": {
+  "CwT": "Only one bottle fits a bathroom; the razor, towel and tissue box are missing, and the basket, casserole and plant belong elsewhere.",
+  "OQR": "The basket, casserole, potted plant and bottle are all well formed and easy to recognise.",
+  "LCR": "Only a few unrelated objects stand in a row, and most of the counter is empty.",
+  "PP": "The bottle sits on top of the basket handle, an unstable perch that looks almost like floating."
+ },
+ "judge": "claude-opus-5-5",
+ "round": "a"
+}

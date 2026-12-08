@@ -1,0 +1,15 @@
+{
+ "scene": "a006",
+ "CwT": 1,
+ "OQR": 5,
+ "LCR": 4,
+ "PP": 6,
+ "reasons": {
+  "CwT": "A kitchen scene with bowls, fruit, a cutting board and a pot; no workbench, toolbox, hammer, screwdrivers or screws.",
+  "OQR": "Bowls, fruit, cutting board and covered pot are clean and recognisable; the multicoloured dish is a little unclear.",
+  "LCR": "Items are spread along the table with fruit near the board, but the layout is loose and leaves the front half empty.",
+  "PP": "All objects rest flat on the table with no visible floating or interpenetration."
+ },
+ "judge": "claude-opus-5-5",
+ "round": "a"
+}

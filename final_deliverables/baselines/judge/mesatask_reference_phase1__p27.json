@@ -1,0 +1,15 @@
+{
+ "scene": "a025",
+ "CwT": 3,
+ "OQR": 4,
+ "LCR": 4,
+ "PP": 5,
+ "reasons": {
+  "CwT": "There is a spiral sketchbook and maybe a palette-like plate, but no paint tubes or jar of brushes, and a laptop, coffee mug and remote make it look like a generic desk.",
+  "OQR": "Most objects are recognisable, but the black screen panel and the dark flat object on the left are hard to identify.",
+  "LCR": "Objects are grouped plausibly around the sketchbook, but the table is crowded and a remote rests on the sketchbook.",
+  "PP": "Objects rest on the surface without obvious floating, though a remote lies on the sketchbook and items crowd each other closely."
+ },
+ "judge": "claude-opus-5-5",
+ "round": "a"
+}

@@ -1,0 +1,15 @@
+{
+ "scene": "a084",
+ "CwT": 1,
+ "OQR": 5,
+ "LCR": 5,
+ "PP": 6,
+ "reasons": {
+  "CwT": "A kitchen counter with a cooktop, frying pan, tray and kettle; none of the requested spray bottles, bucket or folded cloths are present.",
+  "OQR": "Pan, kettle, cooktop and tray are recognisable, though some small items are hard to identify.",
+  "LCR": "A plausible linear cooking-counter arrangement with sensible spacing.",
+  "PP": "Everything rests flat on the counter with no visible overlaps or floating."
+ },
+ "judge": "claude-opus-5-5",
+ "round": "a"
+}

@@ -1,0 +1,15 @@
+{
+ "scene": "a044",
+ "CwT": 4,
+ "OQR": 5,
+ "LCR": 3,
+ "PP": 4,
+ "reasons": {
+  "CwT": "There are plates, a bowl, a glass and a spoon, but no clear place settings for two, only one glass and one utensil, and two potted plants plus a large pie dish were not requested.",
+  "OQR": "The plates, the pie dish, the plants and the glass are well-formed and recognisable.",
+  "LCR": "The items are scattered with no clear place setting for each diner, and the spoon sits alone at the corner.",
+  "PP": "A dark object shows beneath the table in the front view, which suggests something passes through the table."
+ },
+ "judge": "claude-opus-5-5",
+ "round": "a"
+}

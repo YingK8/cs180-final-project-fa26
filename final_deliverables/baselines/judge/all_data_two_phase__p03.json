@@ -1,0 +1,15 @@
+{
+ "scene": "a075",
+ "CwT": 2,
+ "OQR": 5,
+ "LCR": 3,
+ "PP": 6,
+ "reasons": {
+  "CwT": "No tray holding a teapot and cups; there is a flat black square, a grey pot, a single small mug, two stemmed glasses and a plant.",
+  "OQR": "Glasses, plant, jar-like pot and mug are clear and recognisable.",
+  "LCR": "Unrelated items are spread in a loose row with nothing grouped on a tray; the layout does not read as a tea setting.",
+  "PP": "All objects stand upright on the table with stable support."
+ },
+ "judge": "claude-opus-5-5",
+ "round": "a"
+}

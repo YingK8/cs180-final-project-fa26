@@ -1,0 +1,15 @@
+{
+ "scene": "a018",
+ "CwT": 3,
+ "OQR": 5,
+ "LCR": 6,
+ "PP": 6,
+ "reasons": {
+  "CwT": "A pencil cup works as an organiser and there is a box-like object, but no clear printer or stack of paper; the monitor, keyboard and mouse were not asked for.",
+  "OQR": "The monitor, keyboard, mouse, mug, frame and pencil cup are easy to recognise; the textured box on the right is hard to identify.",
+  "LCR": "A believable desk layout: the screen is centred with the keyboard and mouse in front, and the accessories sit along the back.",
+  "PP": "Everything rests on the desk with no floating or overlapping objects; the thin frame and the box stand upright, though their support looks marginal."
+ },
+ "judge": "claude-opus-5-5",
+ "round": "a"
+}

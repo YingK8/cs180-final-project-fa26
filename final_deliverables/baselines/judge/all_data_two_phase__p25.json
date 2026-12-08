@@ -1,0 +1,15 @@
+{
+ "scene": "a010",
+ "CwT": 2,
+ "OQR": 3,
+ "LCR": 3,
+ "PP": 3,
+ "reasons": {
+  "CwT": "A computer desk with a keyboard, monitor and stationery; no model cars and almost no tools.",
+  "OQR": "Keyboard, notebook and mouse are recognisable, but the monitor is a bare panel with no stand and the large black object is unidentifiable.",
+  "LCR": "The monitor is off to one side, away from the keyboard, and a very large object takes up the right end.",
+  "PP": "The monitor panel tilts with no visible support and the papers pass into the large black object."
+ },
+ "judge": "claude-opus-5-5",
+ "round": "a"
+}

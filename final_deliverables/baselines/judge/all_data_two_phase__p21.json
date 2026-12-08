@@ -1,0 +1,15 @@
+{
+ "scene": "a013",
+ "CwT": 2,
+ "OQR": 4,
+ "LCR": 3,
+ "PP": 5,
+ "reasons": {
+  "CwT": "The faucet and basin-like plate suggest a vanity, but the soap dispenser, toothbrush cup, towels and lotion are all missing.",
+  "OQR": "The faucet and plate are clear, but the dried-flower arrangement is a sparse, broken scatter of particles.",
+  "LCR": "Only three items sit on a large surface, and the faucet stands alone instead of next to a sink.",
+  "PP": "The vase, plate and faucet rest flat, but the flower fragments float loose in the air above the vase."
+ },
+ "judge": "claude-opus-5-5",
+ "round": "a"
+}

@@ -1,0 +1,15 @@
+{
+ "scene": "a082",
+ "CwT": 1,
+ "OQR": 1,
+ "LCR": 1,
+ "PP": 4,
+ "reasons": {
+  "CwT": "Only a giant featureless grey box is visible; no spray bottles, bucket or folded cloths.",
+  "OQR": "The main object is an untextured block that cannot be recognised as anything real.",
+  "LCR": "A single oversized block occupies the table with no sensible arrangement.",
+  "PP": "The block sits on the table, but its absurd scale and a mostly hidden object behind it make the support unclear."
+ },
+ "judge": "claude-opus-5-5",
+ "round": "a"
+}

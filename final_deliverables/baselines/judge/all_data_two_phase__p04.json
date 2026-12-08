@@ -1,0 +1,15 @@
+{
+ "scene": "a089",
+ "CwT": 2,
+ "OQR": 4,
+ "LCR": 3,
+ "PP": 4,
+ "reasons": {
+  "CwT": "A laptop, lamp and stapler; no notebooks, pens, calculator or water bottle are visible.",
+  "OQR": "The laptop, lamp and stapler are recognisable, but the blue blob is unidentifiable.",
+  "LCR": "The lamp is jammed against the laptop screen and the right side is sparse and random.",
+  "PP": "The lamp shade appears to intersect the laptop screen."
+ },
+ "judge": "claude-opus-5-5",
+ "round": "a"
+}

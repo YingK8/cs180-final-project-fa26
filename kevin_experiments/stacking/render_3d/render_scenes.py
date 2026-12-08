@@ -24,6 +24,7 @@ Scene format (a JSON list of these objects):
 Without trajectories or poses the scene is drawn still, then turned.
 
 Output in /kaggle/working: {name}.gif and {name}.png (last frame) per scene,
+{name}_front.png and {name}_perspective.png (final scene, no caption),
 and rendered.json listing name, title and objects without a model.
 """
 
@@ -57,6 +58,9 @@ INPUT_DIR, OUTPUT_DIR = Path('/kaggle/input'), Path('/kaggle/working')
 WIDTH, HEIGHT = 640, 480
 STEP_STRIDE = {'one_by_one': 5, 'together': 2}  # flow steps per frame
 HOLD_FRAMES, TURN_FRAMES = 15, 36
+# Stills of the final scene without a caption (name, azimuth, elevation in
+# degrees), e.g. for an LLM judge that must not see the method's name.
+STILL_VIEWS = [('front', -90, 15), ('perspective', -60, 35)]
 # Also drawn, from any generated_scenes.json: scene name -> objects to draw a
 # close-up of (see close_up).
 EXTRA_SCENES = {'stack_MesaTask_6': [5], 'stack_MesaTask_8': [],
@@ -242,6 +246,12 @@ def render_scene(scene, object_meshes):
             (12, 8), f'{scene["title"]}\n{len(shown)} objects, {stacked} '
             f'stacked   {step_text}', fill=(0, 0, 0), font=font)
         frames.append(frame.quantize(colors=128))
+    for view_name, azimuth, view_elevation in STILL_VIEWS:
+        pose = camera_pose(reach, azimuth, view_elevation, target)
+        view.set_pose(camera, pose)
+        view.set_pose(light, pose)
+        Image.fromarray(renderer.render(view)[0]).save(
+            OUTPUT_DIR / f'{scene["name"]}_{view_name}.png')
     renderer.delete()  # a renderer per scene: one for all kept every mesh
     frames[-1].convert('RGB').save(OUTPUT_DIR / f'{scene["name"]}.png')
     frames[0].save(OUTPUT_DIR / f'{scene["name"]}.gif', save_all=True,

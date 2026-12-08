@@ -1,0 +1,15 @@
+{
+ "scene": "a073",
+ "CwT": 2,
+ "OQR": 4,
+ "LCR": 3,
+ "PP": 2,
+ "reasons": {
+  "CwT": "No mirror or jewellery box; a large tray, jug and potted plant dominate, and only one small bottle might be a perfume.",
+  "OQR": "Tray and jug are recognisable, but the plant pot is lumpy and distorted and the bottle is crude.",
+  "LCR": "An oversized tray fills the narrow table, with a lone bottle squeezed at one end; not a dressing-table arrangement.",
+  "PP": "The tray is deeper than the table and overhangs both the front and back edges by a large amount."
+ },
+ "judge": "claude-opus-5-5",
+ "round": "a"
+}

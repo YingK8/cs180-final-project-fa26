@@ -1,0 +1,15 @@
+{
+ "scene": "a004",
+ "CwT": 1,
+ "OQR": 4,
+ "LCR": 3,
+ "PP": 2,
+ "reasons": {
+  "CwT": "There are no spools, no pin cushion, no scissors and no fabric; instead there is a laptop, books and a vase.",
+  "OQR": "Laptop, book and vase are recognisable, but the scattered thin sticks and the dark spoon-like item are unclear.",
+  "LCR": "Large items are crowded into a row and thin sticks are scattered randomly around the book.",
+  "PP": "A dark object hangs below the front edge of the table, and the papers are propped up against the laptop."
+ },
+ "judge": "claude-opus-5-5",
+ "round": "a"
+}

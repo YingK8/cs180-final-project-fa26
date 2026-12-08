@@ -1,0 +1,15 @@
+{
+ "scene": "a057",
+ "CwT": 2,
+ "OQR": 5,
+ "LCR": 5,
+ "PP": 6,
+ "reasons": {
+  "CwT": "This is a tea or coffee service; there is no bowl of fruit and no candle, and the saucers are not a stack of coasters.",
+  "OQR": "The cups, saucers, plate, sugar bowl and creamer are clean and easy to recognise.",
+  "LCR": "The cups on saucers, with the plate and the sugar and cream set in between, form a plausible table setting.",
+  "PP": "The items rest flat on the table and the spoons sit in the cups; the loose lid lies plausibly beside the bowl."
+ },
+ "judge": "claude-opus-5-5",
+ "round": "a"
+}

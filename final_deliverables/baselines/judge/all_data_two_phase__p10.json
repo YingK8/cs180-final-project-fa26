@@ -1,0 +1,15 @@
+{
+ "scene": "a035",
+ "CwT": 2,
+ "OQR": 3,
+ "LCR": 3,
+ "PP": 4,
+ "reasons": {
+  "CwT": "There is a small bottle that could be a cosmetic, but there is no hairbrush, tissue box or recognisable mirror, and a food bowl is present.",
+  "OQR": "The dark flat box has a muddy texture and the round object is an unidentifiable sparse particle shell.",
+  "LCR": "Four unrelated items are spread out on a mostly empty table.",
+  "PP": "The particle sphere floats and overlaps the edge of the flat box."
+ },
+ "judge": "claude-opus-5-5",
+ "round": "a"
+}

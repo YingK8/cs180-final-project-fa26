@@ -1,0 +1,15 @@
+{
+ "scene": "a054",
+ "CwT": 2,
+ "OQR": 4,
+ "LCR": 4,
+ "PP": 6,
+ "reasons": {
+  "CwT": "Only the pen holder is present; the monitor, keyboard and mouse are missing, and plants, a bowl and a notebook fill the desk instead.",
+  "OQR": "The pen holder, plants and notebook are recognisable, but the blue slab and the bristly brush-like object are hard to identify.",
+  "LCR": "The items sit in a loose cluster with decor at the back, which is plausible but not a tidy desk setup.",
+  "PP": "Everything rests on the table and the notebook lies flat on the slab; no clear intersections or floating."
+ },
+ "judge": "claude-opus-5-5",
+ "round": "a"
+}

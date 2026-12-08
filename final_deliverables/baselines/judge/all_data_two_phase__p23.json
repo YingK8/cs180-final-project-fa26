@@ -1,0 +1,15 @@
+{
+ "scene": "a071",
+ "CwT": 1,
+ "OQR": 3,
+ "LCR": 1,
+ "PP": 5,
+ "reasons": {
+  "CwT": "None of the requested tools or storage boxes appear; only a table lamp.",
+  "OQR": "Recognisable as a lamp, but the shade sits squashed directly on the base with no neck.",
+  "LCR": "A single lamp at one end leaves the bench almost empty.",
+  "PP": "The lamp stands on its feet on the table, close to the edge but supported."
+ },
+ "judge": "claude-opus-5-5",
+ "round": "a"
+}

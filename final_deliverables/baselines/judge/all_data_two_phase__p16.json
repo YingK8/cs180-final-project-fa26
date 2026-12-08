@@ -1,0 +1,15 @@
+{
+ "scene": "a019",
+ "CwT": 3,
+ "OQR": 4,
+ "LCR": 4,
+ "PP": 3,
+ "reasons": {
+  "CwT": "There are bowls, a cup and a small bowl of cereal, but no milk carton and no plate of fruit.",
+  "OQR": "The bowls and plate are recognisable, but the garish texture repeats on every bowl and the tray on the right is unclear.",
+  "LCR": "The pieces are spread out loosely, with no clear place settings or grouping.",
+  "PP": "One object shows below the table and another sits off to the side away from it, and one bowl looks tilted."
+ },
+ "judge": "claude-opus-5-5",
+ "round": "a"
+}

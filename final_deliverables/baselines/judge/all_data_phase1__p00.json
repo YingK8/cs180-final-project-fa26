@@ -1,0 +1,15 @@
+{
+ "scene": "a077",
+ "CwT": 5,
+ "OQR": 5,
+ "LCR": 5,
+ "PP": 4,
+ "reasons": {
+  "CwT": "Laptop, desk lamp and a small mug are present, but the books are laid out singly rather than as a stack, and a bag and plant are added.",
+  "OQR": "Laptop, lamp, plant, books and bag are recognisable; the mug is small and indistinct.",
+  "LCR": "Sensible office layout with the lamp behind the laptop and books nearby, though the laptop faces the back of the desk.",
+  "PP": "The bag at the back appears raised above the surface without clear support, near or past the back edge."
+ },
+ "judge": "claude-opus-5-5",
+ "round": "a"
+}

@@ -1,0 +1,16 @@
+{
+ "id": "kevinseriousying/mesatask-reference-scenes",
+ "title": "MesaTask reference scenes",
+ "code_file": "mesatask-reference-scenes.ipynb",
+ "language": "python",
+ "kernel_type": "notebook",
+ "is_private": true,
+ "enable_gpu": false,
+ "enable_internet": true,
+ "dataset_sources": [],
+ "kernel_sources": [
+  "kevinseriousying/table-data-prep"
+ ],
+ "competition_sources": [],
+ "model_sources": []
+}

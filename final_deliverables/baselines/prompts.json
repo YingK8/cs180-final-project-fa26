@@ -1,0 +1,272 @@
+[
+ {
+  "id": "p00",
+  "category": "office_living",
+  "prompt": "An office desk with a laptop, a desk lamp, a mug and a stack of books.",
+  "table_type": "office_table",
+  "width_m": 1.4,
+  "depth_m": 0.7,
+  "front_end": "claude-opus-5-5 subagent, one call for all 30 prompts"
+ },
+ {
+  "id": "p01",
+  "category": "office_living",
+  "prompt": "A tidy study desk with a monitor, a keyboard, a mouse and a pen holder.",
+  "table_type": "office_table",
+  "width_m": 1.2,
+  "depth_m": 0.6,
+  "front_end": "claude-opus-5-5 subagent, one call for all 30 prompts"
+ },
+ {
+  "id": "p02",
+  "category": "office_living",
+  "prompt": "A coffee table with a few magazines, a remote control and a small potted plant.",
+  "table_type": "coffee_table",
+  "width_m": 1.1,
+  "depth_m": 0.6,
+  "front_end": "claude-opus-5-5 subagent, one call for all 30 prompts"
+ },
+ {
+  "id": "p03",
+  "category": "office_living",
+  "prompt": "A living-room coffee table with a tray holding a teapot and two cups.",
+  "table_type": "coffee_table",
+  "width_m": 1.2,
+  "depth_m": 0.6,
+  "front_end": "claude-opus-5-5 subagent, one call for all 30 prompts"
+ },
+ {
+  "id": "p04",
+  "category": "office_living",
+  "prompt": "A work desk covered with notebooks, pens, a calculator and a water bottle.",
+  "table_type": "office_table",
+  "width_m": 1.4,
+  "depth_m": 0.7,
+  "front_end": "claude-opus-5-5 subagent, one call for all 30 prompts"
+ },
+ {
+  "id": "p05",
+  "category": "office_living",
+  "prompt": "A coffee table with a bowl of fruit, a candle and a stack of coasters.",
+  "table_type": "coffee_table",
+  "width_m": 1.1,
+  "depth_m": 0.6,
+  "front_end": "claude-opus-5-5 subagent, one call for all 30 prompts"
+ },
+ {
+  "id": "p06",
+  "category": "office_living",
+  "prompt": "A home-office desk with a printer, a stack of paper and a desk organiser.",
+  "table_type": "office_table",
+  "width_m": 1.4,
+  "depth_m": 0.7,
+  "front_end": "claude-opus-5-5 subagent, one call for all 30 prompts"
+ },
+ {
+  "id": "p07",
+  "category": "office_living",
+  "prompt": "A bedside-style dressing table with a mirror, perfume bottles and a jewellery box.",
+  "table_type": "dressing_table",
+  "width_m": 1.0,
+  "depth_m": 0.45,
+  "front_end": "claude-opus-5-5 subagent, one call for all 30 prompts"
+ },
+ {
+  "id": "p08",
+  "category": "office_living",
+  "prompt": "A student desk with textbooks stacked in a pile, a lamp and a pencil case.",
+  "table_type": "office_table",
+  "width_m": 1.1,
+  "depth_m": 0.55,
+  "front_end": "claude-opus-5-5 subagent, one call for all 30 prompts"
+ },
+ {
+  "id": "p09",
+  "category": "office_living",
+  "prompt": "A reception desk with a telephone, a vase of flowers and a clipboard.",
+  "table_type": "office_table",
+  "width_m": 1.6,
+  "depth_m": 0.75,
+  "front_end": "claude-opus-5-5 subagent, one call for all 30 prompts"
+ },
+ {
+  "id": "p10",
+  "category": "office_living",
+  "prompt": "A dressing table with cosmetics, a hairbrush, a tissue box and a small mirror.",
+  "table_type": "dressing_table",
+  "width_m": 1.0,
+  "depth_m": 0.45,
+  "front_end": "claude-opus-5-5 subagent, one call for all 30 prompts"
+ },
+ {
+  "id": "p11",
+  "category": "office_living",
+  "prompt": "A coffee table with board-game boxes stacked on top of each other and two glasses.",
+  "table_type": "coffee_table",
+  "width_m": 1.2,
+  "depth_m": 0.6,
+  "front_end": "claude-opus-5-5 subagent, one call for all 30 prompts"
+ },
+ {
+  "id": "p12",
+  "category": "dining_kitchen",
+  "prompt": "A dining table set for two with plates, bowls, cutlery and glasses.",
+  "table_type": "dining_table",
+  "width_m": 1.2,
+  "depth_m": 0.8,
+  "front_end": "claude-opus-5-5 subagent, one call for all 30 prompts"
+ },
+ {
+  "id": "p13",
+  "category": "dining_kitchen",
+  "prompt": "A dining table with a large serving bowl, a bread basket and a bottle of wine.",
+  "table_type": "dining_table",
+  "width_m": 1.8,
+  "depth_m": 0.9,
+  "front_end": "claude-opus-5-5 subagent, one call for all 30 prompts"
+ },
+ {
+  "id": "p14",
+  "category": "dining_kitchen",
+  "prompt": "A kitchen counter with a cutting board, a knife, a few vegetables and a pan.",
+  "table_type": "kitchen_counter",
+  "width_m": 2.4,
+  "depth_m": 0.6,
+  "front_end": "claude-opus-5-5 subagent, one call for all 30 prompts"
+ },
+ {
+  "id": "p15",
+  "category": "dining_kitchen",
+  "prompt": "A kitchen counter with a kettle, a toaster, a jar of utensils and a stack of plates.",
+  "table_type": "kitchen_counter",
+  "width_m": 2.4,
+  "depth_m": 0.6,
+  "front_end": "claude-opus-5-5 subagent, one call for all 30 prompts"
+ },
+ {
+  "id": "p16",
+  "category": "dining_kitchen",
+  "prompt": "A breakfast table with cereal bowls, a milk carton, mugs and a plate of fruit.",
+  "table_type": "dining_table",
+  "width_m": 1.2,
+  "depth_m": 0.8,
+  "front_end": "claude-opus-5-5 subagent, one call for all 30 prompts"
+ },
+ {
+  "id": "p17",
+  "category": "dining_kitchen",
+  "prompt": "A kitchen counter with spice jars, a mixing bowl, a bottle of oil and a pot.",
+  "table_type": "kitchen_counter",
+  "width_m": 2.4,
+  "depth_m": 0.6,
+  "front_end": "claude-opus-5-5 subagent, one call for all 30 prompts"
+ },
+ {
+  "id": "p18",
+  "category": "dining_kitchen",
+  "prompt": "A dining table after dinner with stacked plates, used glasses and a napkin holder.",
+  "table_type": "dining_table",
+  "width_m": 1.6,
+  "depth_m": 0.9,
+  "front_end": "claude-opus-5-5 subagent, one call for all 30 prompts"
+ },
+ {
+  "id": "p19",
+  "category": "dining_kitchen",
+  "prompt": "A kitchen counter with a coffee machine, cups stacked on saucers and a sugar jar.",
+  "table_type": "kitchen_counter",
+  "width_m": 1.8,
+  "depth_m": 0.6,
+  "front_end": "claude-opus-5-5 subagent, one call for all 30 prompts"
+ },
+ {
+  "id": "p20",
+  "category": "workbench_utility",
+  "prompt": "A workbench with a toolbox, a hammer, screwdrivers and a box of screws.",
+  "table_type": "unknown",
+  "width_m": 1.8,
+  "depth_m": 0.7,
+  "front_end": "claude-opus-5-5 subagent, one call for all 30 prompts"
+ },
+ {
+  "id": "p21",
+  "category": "workbench_utility",
+  "prompt": "A bathroom vanity with a soap dispenser, a toothbrush cup, towels and a lotion bottle.",
+  "table_type": "bathroom_vanity",
+  "width_m": 1.2,
+  "depth_m": 0.55,
+  "front_end": "claude-opus-5-5 subagent, one call for all 30 prompts"
+ },
+ {
+  "id": "p22",
+  "category": "workbench_utility",
+  "prompt": "A utility table with cleaning spray bottles, a bucket and a pile of folded cloths.",
+  "table_type": "unknown",
+  "width_m": 1.2,
+  "depth_m": 0.6,
+  "front_end": "claude-opus-5-5 subagent, one call for all 30 prompts"
+ },
+ {
+  "id": "p23",
+  "category": "workbench_utility",
+  "prompt": "A garage workbench with a power drill, a tape measure, pliers and stacked storage boxes.",
+  "table_type": "unknown",
+  "width_m": 1.8,
+  "depth_m": 0.7,
+  "front_end": "claude-opus-5-5 subagent, one call for all 30 prompts"
+ },
+ {
+  "id": "p24",
+  "category": "workbench_utility",
+  "prompt": "A bathroom counter with shampoo bottles, a razor, a folded towel and a tissue box.",
+  "table_type": "bathroom_vanity",
+  "width_m": 1.5,
+  "depth_m": 0.55,
+  "front_end": "claude-opus-5-5 subagent, one call for all 30 prompts"
+ },
+ {
+  "id": "p25",
+  "category": "crafting_hobby",
+  "prompt": "A hobby desk with some model cars and tools.",
+  "table_type": "office_table",
+  "width_m": 1.2,
+  "depth_m": 0.6,
+  "front_end": "claude-opus-5-5 subagent, one call for all 30 prompts"
+ },
+ {
+  "id": "p26",
+  "category": "crafting_hobby",
+  "prompt": "A craft table with scissors, glue, coloured paper and a box of markers.",
+  "table_type": "office_table",
+  "width_m": 1.5,
+  "depth_m": 0.75,
+  "front_end": "claude-opus-5-5 subagent, one call for all 30 prompts"
+ },
+ {
+  "id": "p27",
+  "category": "crafting_hobby",
+  "prompt": "A painting desk with paint tubes, brushes in a jar, a palette and a sketchbook.",
+  "table_type": "office_table",
+  "width_m": 1.2,
+  "depth_m": 0.7,
+  "front_end": "claude-opus-5-5 subagent, one call for all 30 prompts"
+ },
+ {
+  "id": "p28",
+  "category": "crafting_hobby",
+  "prompt": "A sewing table with spools of thread, a pin cushion, scissors and folded fabric.",
+  "table_type": "office_table",
+  "width_m": 1.2,
+  "depth_m": 0.6,
+  "front_end": "claude-opus-5-5 subagent, one call for all 30 prompts"
+ },
+ {
+  "id": "p29",
+  "category": "crafting_hobby",
+  "prompt": "A gaming table with a stack of card decks, dice, a notebook and a drink can.",
+  "table_type": "dining_table",
+  "width_m": 1.5,
+  "depth_m": 0.9,
+  "front_end": "claude-opus-5-5 subagent, one call for all 30 prompts"
+ }
+]

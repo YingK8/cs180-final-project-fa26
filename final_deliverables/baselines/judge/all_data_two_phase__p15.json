@@ -1,0 +1,15 @@
+{
+ "scene": "a020",
+ "CwT": 2,
+ "OQR": 4,
+ "LCR": 3,
+ "PP": 1,
+ "reasons": {
+  "CwT": "The kettle, toaster, utensil jar and stack of plates are missing; the scene has a coffee maker, a pizza board, grinders and a pan instead.",
+  "OQR": "The coffee maker, pan and grinders are recognisable, but many small items are unclear.",
+  "LCR": "Items are lined up in a narrow strip on the counter, and several objects are scattered away from the table.",
+  "PP": "Several objects float in the air far from the counter, including a flower pot and a pineapple."
+ },
+ "judge": "claude-opus-5-5",
+ "round": "a"
+}

@@ -1,6 +1,6 @@
 """One set of physics scores for our table scenes and for TabletopGen's released scenes. See BENCHMARK.md.
 
-  generate     Kevin's trained stack_table_model (runs/t_weighted_strong) -> scene JSON, on this machine
+  generate     Kevin's trained stack_table_model (runs/no_dataset_label) -> scene JSON, on this machine
   ours         score scene JSONs twice: the boxes as generated, and real objects put in their place (bridge.py)
   tabletopgen  import TabletopGen's released GLB scenes (one asset per object) and score them
   table        results/benchmark/benchmark.md and benchmark.json: our rows, their scenes, their published numbers
@@ -44,7 +44,7 @@ TABLE_H = 0.70           # our table top is lifted to this height. bridge.py's t
                          # an object pushed off its edge would drop 2.5 cm and still count as settled
 SUPPORT_PROBE_S = 0.15   # scenes without support labels: what an object rests on this long after release
 
-RUN = REPO / 'kevin_experiments/stack_up/runs/t_weighted_strong'
+RUN = REPO / 'kevin_experiments/stacking/runs/no_dataset_label'
 NOTEBOOK = RUN / 'notebook.ipynb'                      # the exact notebook that trained the weights
 SIZE_BANK = REPO / '.kaggle-outputs/table_ar_v5_scales/v5_scales.pt'   # v5 size bank and 8 held-out outlines
 BENCH = DATA / 'benchmark'

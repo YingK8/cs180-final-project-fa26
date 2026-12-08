@@ -1,0 +1,15 @@
+{
+ "scene": "a027",
+ "CwT": 3,
+ "OQR": 5,
+ "LCR": 3,
+ "PP": 2,
+ "reasons": {
+  "CwT": "There are many bowls and an empty plate, but no milk carton, no clear mugs and no fruit.",
+  "OQR": "The bowls, plate and glass are recognisable, though the textures look odd.",
+  "LCR": "Too many redundant bowls are crammed together with no clear place settings.",
+  "PP": "Several bowls intersect each other and the plates, for example the purple bowl in the back and the glass dish on the right."
+ },
+ "judge": "claude-opus-5-5",
+ "round": "a"
+}

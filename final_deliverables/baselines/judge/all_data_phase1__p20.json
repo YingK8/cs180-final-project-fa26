@@ -1,0 +1,15 @@
+{
+ "scene": "a024",
+ "CwT": 1,
+ "OQR": 4,
+ "LCR": 1,
+ "PP": 5,
+ "reasons": {
+  "CwT": "Only a single desk lamp is present; no toolbox, hammer, screwdrivers or screws.",
+  "OQR": "The lone lamp is recognisable but thin and crudely formed.",
+  "LCR": "A long table that is almost completely empty, with one object at the edge.",
+  "PP": "The lamp appears to stand on the table, though its thin base gives questionable support."
+ },
+ "judge": "claude-opus-5-5",
+ "round": "a"
+}

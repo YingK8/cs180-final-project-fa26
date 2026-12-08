@@ -1,0 +1,15 @@
+{
+ "scene": "a046",
+ "CwT": 3,
+ "OQR": 4,
+ "LCR": 5,
+ "PP": 4,
+ "reasons": {
+  "CwT": "Glasses are present, but there are no stacked plates or napkin holder, and a kettle, a vase and pastries make it look like a tea tray rather than an after-dinner table.",
+  "OQR": "The kettle, vase and pastries are recognisable, but the glasses have spiky, distorted geometry.",
+  "LCR": "The items are grouped neatly on a tray with a sensible arrangement.",
+  "PP": "The glasses touch or overlap each other, and one pastry sits off the plate near the tray edge."
+ },
+ "judge": "claude-opus-5-5",
+ "round": "a"
+}

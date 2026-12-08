@@ -1,0 +1,15 @@
+{
+ "scene": "a043",
+ "CwT": 2,
+ "OQR": 3,
+ "LCR": 3,
+ "PP": 4,
+ "reasons": {
+  "CwT": "There is only one small bottle that could be a cosmetic; the hairbrush, tissue box and mirror are missing, and a bowl of nuts is unrelated.",
+  "OQR": "The dome object is a broken, sparse point-like mesh, and the dark slab cannot be identified.",
+  "LCR": "Four items are spread in a line on a mostly empty table, with no dressing-table grouping.",
+  "PP": "The broken dome object overlaps the edge of the slab; the other items rest normally."
+ },
+ "judge": "claude-opus-5-5",
+ "round": "a"
+}

@@ -1,0 +1,15 @@
+{
+ "scene": "a002",
+ "CwT": 3,
+ "OQR": 5,
+ "LCR": 3,
+ "PP": 6,
+ "reasons": {
+  "CwT": "There are shampoo bottles and a rolled towel, but no razor and no tissue box, and an unrequested plant has been added.",
+  "OQR": "Bottles, towel and potted plant are well formed and recognisable.",
+  "LCR": "Only two small clusters sit at the far corners and most of the counter is empty.",
+  "PP": "All items stand stably on the surface with no visible overlaps."
+ },
+ "judge": "claude-opus-5-5",
+ "round": "a"
+}

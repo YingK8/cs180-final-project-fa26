@@ -1,0 +1,15 @@
+{
+ "scene": "a056",
+ "CwT": 2,
+ "OQR": 5,
+ "LCR": 4,
+ "PP": 6,
+ "reasons": {
+  "CwT": "It is a kitchen counter, but the cutting board, knife, vegetables and pan are all missing; there is a blender, a coffee machine, a scale and a candle instead.",
+  "OQR": "The blender, espresso machine and scale are well formed; the small glasses and items in the middle are hard to make out.",
+  "LCR": "The appliances are lined up along the counter at reasonable spacing, but a candle next to the scale is odd.",
+  "PP": "All objects stand upright on the counter with no visible floating or overlap."
+ },
+ "judge": "claude-opus-5-5",
+ "round": "a"
+}

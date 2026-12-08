@@ -1,0 +1,15 @@
+{
+ "scene": "a079",
+ "CwT": 2,
+ "OQR": 5,
+ "LCR": 4,
+ "PP": 6,
+ "reasons": {
+  "CwT": "No board-game boxes and no glasses; instead a cup on saucer, a cereal bowl, rolled towels and a vase.",
+  "OQR": "Cup, bowl, rolled towels and vase are well-formed and recognisable.",
+  "LCR": "Drink items are grouped together and towels piled sensibly, but much of the table is empty and the mix is odd for a coffee table.",
+  "PP": "Towel rolls stack stably and all items sit firmly on the surface."
+ },
+ "judge": "claude-opus-5-5",
+ "round": "a"
+}

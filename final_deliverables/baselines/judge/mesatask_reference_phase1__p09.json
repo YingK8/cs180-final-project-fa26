@@ -1,0 +1,15 @@
+{
+ "scene": "a028",
+ "CwT": 3,
+ "OQR": 6,
+ "LCR": 6,
+ "PP": 4,
+ "reasons": {
+  "CwT": "This is a convincing desk, but there is no telephone, the vase of flowers is only a small potted plant, and a paper stack replaces the clipboard.",
+  "OQR": "The monitor, lamp, keyboard, mouse, mug, book and plant are clean and clearly recognisable.",
+  "LCR": "A natural workstation layout with sensible grouping and use of space.",
+  "PP": "The lamp head appears to pass into the side of the monitor, and the mug touches the upright book."
+ },
+ "judge": "claude-opus-5-5",
+ "round": "a"
+}

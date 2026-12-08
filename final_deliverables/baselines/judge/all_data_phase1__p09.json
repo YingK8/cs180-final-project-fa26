@@ -1,0 +1,15 @@
+{
+ "scene": "a037",
+ "CwT": 3,
+ "OQR": 4,
+ "LCR": 4,
+ "PP": 5,
+ "reasons": {
+  "CwT": "Reads as a desk with monitor, keyboard and printer, but there is no vase of flowers, no clear telephone and no clear clipboard.",
+  "OQR": "Keyboard and mouse are recognisable, but the monitor is a plain black slab and several small items are hard to identify.",
+  "LCR": "Workstation items are grouped plausibly, but the printer is crowded against the monitor and the small items are scattered.",
+  "PP": "Items appear to sit on the desk, but the printer and paper stack look slightly interpenetrated."
+ },
+ "judge": "claude-opus-5-5",
+ "round": "a"
+}

@@ -1,0 +1,15 @@
+{
+ "scene": "a036",
+ "CwT": 2,
+ "OQR": 5,
+ "LCR": 3,
+ "PP": 2,
+ "reasons": {
+  "CwT": "Only one bottle matches; no razor, towel or tissue box, and a casserole pot, bread basket and plant are unrelated to a bathroom counter.",
+  "OQR": "Basket, casserole pot, plant and bottle are clean and recognisable.",
+  "LCR": "Three or four unrelated items in a row on a long counter with no sensible grouping for the setting.",
+  "PP": "The black bottle floats well above the basket in both views."
+ },
+ "judge": "claude-opus-5-5",
+ "round": "a"
+}

@@ -1,0 +1,15 @@
+{
+ "scene": "a031",
+ "CwT": 1,
+ "OQR": 5,
+ "LCR": 3,
+ "PP": 6,
+ "reasons": {
+  "CwT": "The scene is a dining setting with plates, bowls, a wine glass and an apple; it has no card decks, dice, notebook or drink can.",
+  "OQR": "The plates, bowls, wine glass and apple are well formed and recognisable, but a few tiny items are unclear.",
+  "LCR": "Plates and bowls are scattered across the table without clear place settings or grouping.",
+  "PP": "Objects rest on the table without visible floating or overlap, apart from a tiny stray speck."
+ },
+ "judge": "claude-opus-5-5",
+ "round": "a"
+}

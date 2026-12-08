@@ -1,0 +1,15 @@
+{
+ "scene": "a003",
+ "CwT": 1,
+ "OQR": 3,
+ "LCR": 3,
+ "PP": 2,
+ "reasons": {
+  "CwT": "This is a computer desk with a keyboard, monitor and PC case; there are no model cars and no tools.",
+  "OQR": "Keyboard and mouse are recognisable, but the PC case is a distorted dark blob and the monitor is a bare flat panel with no stand.",
+  "LCR": "The keyboard and mouse sit far apart, and a massive tower dominates the front right corner.",
+  "PP": "The monitor is a standless panel tilted in mid-air, and the papers lean against the tower in an unstable way."
+ },
+ "judge": "claude-opus-5-5",
+ "round": "a"
+}

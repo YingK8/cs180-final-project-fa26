@@ -1,0 +1,15 @@
+{
+ "scene": "a067",
+ "CwT": 4,
+ "OQR": 4,
+ "LCR": 4,
+ "PP": 5,
+ "reasons": {
+  "CwT": "Dining table with plates, a fruit bowl, a bottle and wine glass, but no bread basket and the serving bowl is small.",
+  "OQR": "Plates and glasses are clear, but the grey plant, ring-shaped dish and plain blue cylinder are odd or hard to identify.",
+  "LCR": "Plates spread along the table with glasses nearby is plausible, but placement is loose and settings are not clearly grouped.",
+  "PP": "Objects sit on the surface; the blue cylinder and the clear wine glass are very close and may touch."
+ },
+ "judge": "claude-opus-5-5",
+ "round": "a"
+}

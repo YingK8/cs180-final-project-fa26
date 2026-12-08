@@ -1,0 +1,15 @@
+{
+ "scene": "a053",
+ "CwT": 2,
+ "OQR": 5,
+ "LCR": 4,
+ "PP": 6,
+ "reasons": {
+  "CwT": "This is an office desk with a laptop, lamp, mug, calendar and a small box; no paint tubes, brushes, palette or sketchbook are visible.",
+  "OQR": "Laptop, desk lamp, mug and calendar are well-formed and clearly recognisable.",
+  "LCR": "A plausible desk layout with lamp and mug behind the laptop, though the laptop faces away from the front edge.",
+  "PP": "All objects sit flat on the table with no floating or interpenetration seen."
+ },
+ "judge": "claude-opus-5-5",
+ "round": "a"
+}

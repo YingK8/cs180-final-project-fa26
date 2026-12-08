@@ -1,0 +1,15 @@
+{
+ "scene": "a062",
+ "CwT": 2,
+ "OQR": 5,
+ "LCR": 4,
+ "PP": 5,
+ "reasons": {
+  "CwT": "This is a kitchen counter, but it has a coffee maker, a pineapple, a pan and blenders, with no kettle, toaster, utensil jar or plate stack.",
+  "OQR": "Most objects are recognisable (coffee maker, pineapple, pan, grinder, apple), though some small items are vague.",
+  "LCR": "The kitchen items are crowded into the centre in no clear groups, and decor such as the flower vase sits on the cutting board.",
+  "PP": "Most objects rest on the counter, but the vase and plant overlap the cutting board in a way that suggests slight interpenetration."
+ },
+ "judge": "claude-opus-5-5",
+ "round": "a"
+}

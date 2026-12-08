@@ -1,0 +1,15 @@
+{
+ "scene": "a085",
+ "CwT": 3,
+ "OQR": 5,
+ "LCR": 5,
+ "PP": 6,
+ "reasons": {
+  "CwT": "There is a fruit plate, one bowl and a mug-like pitcher, but no milk carton, only one cereal bowl, and an unrelated vase and figurine.",
+  "OQR": "Plates, fruit, bowl and vase are recognisable; the figurine and the tall mug are less clear.",
+  "LCR": "Two plate settings with central fruit is reasonable, but the decor items feel random.",
+  "PP": "Objects sit stably on the table with no interpenetration."
+ },
+ "judge": "claude-opus-5-5",
+ "round": "a"
+}

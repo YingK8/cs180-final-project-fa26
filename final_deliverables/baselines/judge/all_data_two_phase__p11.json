@@ -1,0 +1,15 @@
+{
+ "scene": "a066",
+ "CwT": 1,
+ "OQR": 5,
+ "LCR": 3,
+ "PP": 6,
+ "reasons": {
+  "CwT": "No board-game boxes and no glasses; only a bowl, a jar and a potted plant.",
+  "OQR": "Bowl, jar and plant are well-formed and recognisable, the plant foliage is a little rough.",
+  "LCR": "Three objects in a single row leave most of the table empty and do not form a coffee-table scene.",
+  "PP": "All objects rest upright on the table with no visible overlap or floating."
+ },
+ "judge": "claude-opus-5-5",
+ "round": "a"
+}

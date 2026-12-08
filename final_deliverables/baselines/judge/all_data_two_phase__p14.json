@@ -1,0 +1,15 @@
+{
+ "scene": "a014",
+ "CwT": 2,
+ "OQR": 4,
+ "LCR": 4,
+ "PP": 6,
+ "reasons": {
+  "CwT": "A kitchen counter with a blender and coffee machine, but no cutting board, knife, vegetables or pan.",
+  "OQR": "The blender, espresso machine and scale are recognisable; the small glass and dish items are tiny and hard to identify.",
+  "LCR": "Appliances are lined up along the back of the counter, which is plausible, but the long surface is sparse and the small items look out of scale.",
+  "PP": "All objects stand upright on the counter with no visible overlaps."
+ },
+ "judge": "claude-opus-5-5",
+ "round": "a"
+}

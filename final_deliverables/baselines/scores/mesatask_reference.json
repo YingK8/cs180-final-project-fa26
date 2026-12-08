@@ -1,0 +1,4180 @@
+{
+ "p00": {
+  "phase1": {
+   "objects": 8,
+   "pairs": 28,
+   "stacked": 2,
+   "colliding_pairs": 1,
+   "colliding_pairs_at": {
+    "1mm": 2,
+    "2mm": 1,
+    "5mm": 1,
+    "10mm": 1
+   },
+   "max_overlap_m": 0.03235451381937717,
+   "table_sunk": 0,
+   "settled": 7,
+   "stacked_settled": 2,
+   "blew_up": false,
+   "overflow": false,
+   "sim_time": 5.0,
+   "per_object": {
+    "stacked": [
+     false,
+     false,
+     false,
+     true,
+     true,
+     false,
+     false,
+     false
+    ],
+    "moved_m": [
+     0.0108,
+     0.0911,
+     0.0015,
+     0.0004,
+     0.0006,
+     0.002,
+     0.0015,
+     0.0015
+    ],
+    "turned_deg": [
+     0.07,
+     25.12,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "settled": [
+     true,
+     false,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ]
+   },
+   "wall": 0.14625287055969238,
+   "support_stable": 8
+  },
+  "two_phase": {
+   "objects": 8,
+   "pairs": 28,
+   "stacked": 2,
+   "colliding_pairs": 0,
+   "colliding_pairs_at": {
+    "1mm": 0,
+    "2mm": 0,
+    "5mm": 0,
+    "10mm": 0
+   },
+   "max_overlap_m": 3.9472764122000745e-05,
+   "table_sunk": 0,
+   "settled": 8,
+   "stacked_settled": 2,
+   "blew_up": false,
+   "overflow": false,
+   "sim_time": 5.0,
+   "per_object": {
+    "stacked": [
+     false,
+     false,
+     false,
+     true,
+     true,
+     false,
+     false,
+     false
+    ],
+    "moved_m": [
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "turned_deg": [
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "settled": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ]
+   },
+   "wall": 0.1473860740661621,
+   "support_stable": 8,
+   "fell_off_table": 0
+  },
+  "phase1_seconds": null,
+  "phase2_seconds": 0.1222792920016218
+ },
+ "p01": {
+  "phase1": {
+   "objects": 7,
+   "pairs": 21,
+   "stacked": 0,
+   "colliding_pairs": 3,
+   "colliding_pairs_at": {
+    "1mm": 5,
+    "2mm": 4,
+    "5mm": 3,
+    "10mm": 3
+   },
+   "max_overlap_m": 0.02066527071245377,
+   "table_sunk": 0,
+   "settled": 5,
+   "stacked_settled": 0,
+   "blew_up": false,
+   "overflow": false,
+   "sim_time": 5.0,
+   "per_object": {
+    "stacked": [
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false
+    ],
+    "moved_m": [
+     0.0303,
+     0.0184,
+     0.018,
+     0.0218,
+     0.0091,
+     0.034,
+     0.001
+    ],
+    "turned_deg": [
+     4.9,
+     8.87,
+     11.72,
+     4.42,
+     0.34,
+     2.69,
+     0.0
+    ],
+    "settled": [
+     false,
+     true,
+     true,
+     true,
+     true,
+     false,
+     true
+    ]
+   },
+   "wall": 0.12079620361328125,
+   "support_stable": 7
+  },
+  "two_phase": {
+   "objects": 7,
+   "pairs": 21,
+   "stacked": 0,
+   "colliding_pairs": 0,
+   "colliding_pairs_at": {
+    "1mm": 0,
+    "2mm": 0,
+    "5mm": 0,
+    "10mm": 0
+   },
+   "max_overlap_m": 2.601156144265754e-05,
+   "table_sunk": 0,
+   "settled": 7,
+   "stacked_settled": 0,
+   "blew_up": false,
+   "overflow": false,
+   "sim_time": 5.0,
+   "per_object": {
+    "stacked": [
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false
+    ],
+    "moved_m": [
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "turned_deg": [
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "settled": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ]
+   },
+   "wall": 0.11976885795593262,
+   "support_stable": 7,
+   "fell_off_table": 0
+  },
+  "phase1_seconds": null,
+  "phase2_seconds": 0.09924458299792605
+ },
+ "p02": {
+  "phase1": {
+   "objects": 7,
+   "pairs": 21,
+   "stacked": 1,
+   "colliding_pairs": 6,
+   "colliding_pairs_at": {
+    "1mm": 6,
+    "2mm": 6,
+    "5mm": 6,
+    "10mm": 5
+   },
+   "max_overlap_m": 0.04599998146295693,
+   "table_sunk": 1,
+   "settled": 1,
+   "stacked_settled": 0,
+   "blew_up": false,
+   "overflow": false,
+   "sim_time": 5.0,
+   "per_object": {
+    "stacked": [
+     false,
+     false,
+     false,
+     false,
+     false,
+     true,
+     false
+    ],
+    "moved_m": [
+     0.0903,
+     0.12,
+     0.1562,
+     0.014,
+     0.2468,
+     0.1258,
+     0.8669
+    ],
+    "turned_deg": [
+     6.23,
+     17.42,
+     8.7,
+     2.51,
+     115.3,
+     101.17,
+     119.99
+    ],
+    "settled": [
+     false,
+     false,
+     false,
+     true,
+     false,
+     false,
+     false
+    ]
+   },
+   "wall": 0.1062159538269043,
+   "support_stable": 7
+  },
+  "two_phase": {
+   "objects": 7,
+   "pairs": 21,
+   "stacked": 1,
+   "colliding_pairs": 0,
+   "colliding_pairs_at": {
+    "1mm": 0,
+    "2mm": 0,
+    "5mm": 0,
+    "10mm": 0
+   },
+   "max_overlap_m": 0.0,
+   "table_sunk": 0,
+   "settled": 7,
+   "stacked_settled": 1,
+   "blew_up": false,
+   "overflow": false,
+   "sim_time": 5.0,
+   "per_object": {
+    "stacked": [
+     false,
+     false,
+     false,
+     false,
+     false,
+     true,
+     false
+    ],
+    "moved_m": [
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "turned_deg": [
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "settled": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ]
+   },
+   "wall": 0.1066288948059082,
+   "support_stable": 5,
+   "fell_off_table": 1
+  },
+  "phase1_seconds": null,
+  "phase2_seconds": 0.0848654159999569
+ },
+ "p03": {
+  "phase1": {
+   "objects": 5,
+   "pairs": 10,
+   "stacked": 0,
+   "colliding_pairs": 1,
+   "colliding_pairs_at": {
+    "1mm": 1,
+    "2mm": 1,
+    "5mm": 1,
+    "10mm": 1
+   },
+   "max_overlap_m": 0.04750000336207483,
+   "table_sunk": 0,
+   "settled": 4,
+   "stacked_settled": 0,
+   "blew_up": false,
+   "overflow": false,
+   "sim_time": 5.0,
+   "per_object": {
+    "stacked": [
+     false,
+     false,
+     false,
+     false,
+     false
+    ],
+    "moved_m": [
+     0.0065,
+     0.0087,
+     0.0015,
+     0.004,
+     1.4983
+    ],
+    "turned_deg": [
+     0.0,
+     2.29,
+     0.0,
+     0.0,
+     106.21
+    ],
+    "settled": [
+     true,
+     true,
+     true,
+     true,
+     false
+    ]
+   },
+   "wall": 0.06694507598876953,
+   "support_stable": 5
+  },
+  "two_phase": {
+   "objects": 5,
+   "pairs": 10,
+   "stacked": 0,
+   "colliding_pairs": 0,
+   "colliding_pairs_at": {
+    "1mm": 0,
+    "2mm": 0,
+    "5mm": 0,
+    "10mm": 0
+   },
+   "max_overlap_m": 0.0,
+   "table_sunk": 0,
+   "settled": 5,
+   "stacked_settled": 0,
+   "blew_up": false,
+   "overflow": false,
+   "sim_time": 5.0,
+   "per_object": {
+    "stacked": [
+     false,
+     false,
+     false,
+     false,
+     false
+    ],
+    "moved_m": [
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "turned_deg": [
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "settled": [
+     true,
+     true,
+     true,
+     true,
+     true
+    ]
+   },
+   "wall": 0.06833410263061523,
+   "support_stable": 4,
+   "fell_off_table": 1
+  },
+  "phase1_seconds": null,
+  "phase2_seconds": 0.05072808299883036
+ },
+ "p04": {
+  "phase1": {
+   "objects": 8,
+   "pairs": 28,
+   "stacked": 0,
+   "colliding_pairs": 2,
+   "colliding_pairs_at": {
+    "1mm": 2,
+    "2mm": 2,
+    "5mm": 2,
+    "10mm": 2
+   },
+   "max_overlap_m": 0.026005395417132794,
+   "table_sunk": 0,
+   "settled": 7,
+   "stacked_settled": 0,
+   "blew_up": false,
+   "overflow": false,
+   "sim_time": 5.0,
+   "per_object": {
+    "stacked": [
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false
+    ],
+    "moved_m": [
+     0.0005,
+     0.0027,
+     0.0,
+     0.0055,
+     0.0181,
+     0.0368,
+     0.0025,
+     0.0015
+    ],
+    "turned_deg": [
+     0.0,
+     0.91,
+     0.0,
+     1.34,
+     6.95,
+     1.73,
+     0.0,
+     0.0
+    ],
+    "settled": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     false,
+     true,
+     true
+    ]
+   },
+   "wall": 0.13887596130371094,
+   "support_stable": 8
+  },
+  "two_phase": {
+   "objects": 8,
+   "pairs": 28,
+   "stacked": 0,
+   "colliding_pairs": 0,
+   "colliding_pairs_at": {
+    "1mm": 0,
+    "2mm": 0,
+    "5mm": 0,
+    "10mm": 0
+   },
+   "max_overlap_m": 0.0,
+   "table_sunk": 0,
+   "settled": 8,
+   "stacked_settled": 0,
+   "blew_up": false,
+   "overflow": false,
+   "sim_time": 5.0,
+   "per_object": {
+    "stacked": [
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false
+    ],
+    "moved_m": [
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "turned_deg": [
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "settled": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ]
+   },
+   "wall": 0.1369020938873291,
+   "support_stable": 8,
+   "fell_off_table": 0
+  },
+  "phase1_seconds": null,
+  "phase2_seconds": 0.11446908300422365
+ },
+ "p05": {
+  "phase1": {
+   "objects": 7,
+   "pairs": 21,
+   "stacked": 1,
+   "colliding_pairs": 5,
+   "colliding_pairs_at": {
+    "1mm": 5,
+    "2mm": 5,
+    "5mm": 5,
+    "10mm": 4
+   },
+   "max_overlap_m": 0.022918881849699955,
+   "table_sunk": 0,
+   "settled": 6,
+   "stacked_settled": 1,
+   "blew_up": false,
+   "overflow": false,
+   "sim_time": 5.0,
+   "per_object": {
+    "stacked": [
+     false,
+     true,
+     false,
+     false,
+     false,
+     false,
+     false
+    ],
+    "moved_m": [
+     0.0352,
+     0.0211,
+     0.0256,
+     0.0096,
+     0.0272,
+     0.0015,
+     0.0052
+    ],
+    "turned_deg": [
+     0.67,
+     0.01,
+     7.52,
+     1.94,
+     3.46,
+     0.31,
+     1.22
+    ],
+    "settled": [
+     false,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ]
+   },
+   "wall": 0.11825370788574219,
+   "support_stable": 7
+  },
+  "two_phase": {
+   "objects": 7,
+   "pairs": 21,
+   "stacked": 1,
+   "colliding_pairs": 0,
+   "colliding_pairs_at": {
+    "1mm": 1,
+    "2mm": 0,
+    "5mm": 0,
+    "10mm": 0
+   },
+   "max_overlap_m": 0.0012999921089606897,
+   "table_sunk": 0,
+   "settled": 7,
+   "stacked_settled": 1,
+   "blew_up": false,
+   "overflow": false,
+   "sim_time": 5.0,
+   "per_object": {
+    "stacked": [
+     false,
+     true,
+     false,
+     false,
+     false,
+     false,
+     false
+    ],
+    "moved_m": [
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "turned_deg": [
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "settled": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ]
+   },
+   "wall": 0.1165628433227539,
+   "support_stable": 7,
+   "fell_off_table": 0
+  },
+  "phase1_seconds": null,
+  "phase2_seconds": 0.09816712499741698
+ },
+ "p06": {
+  "phase1": {
+   "objects": 7,
+   "pairs": 21,
+   "stacked": 0,
+   "colliding_pairs": 1,
+   "colliding_pairs_at": {
+    "1mm": 1,
+    "2mm": 1,
+    "5mm": 1,
+    "10mm": 1
+   },
+   "max_overlap_m": 0.022028676888788092,
+   "table_sunk": 0,
+   "settled": 6,
+   "stacked_settled": 0,
+   "blew_up": false,
+   "overflow": false,
+   "sim_time": 5.0,
+   "per_object": {
+    "stacked": [
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false
+    ],
+    "moved_m": [
+     0.0021,
+     0.0005,
+     0.0015,
+     0.0506,
+     0.0005,
+     0.0005,
+     0.001
+    ],
+    "turned_deg": [
+     0.3,
+     0.0,
+     0.0,
+     30.04,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "settled": [
+     true,
+     true,
+     true,
+     false,
+     true,
+     true,
+     true
+    ]
+   },
+   "wall": 0.10513782501220703,
+   "support_stable": 7
+  },
+  "two_phase": {
+   "objects": 7,
+   "pairs": 21,
+   "stacked": 0,
+   "colliding_pairs": 0,
+   "colliding_pairs_at": {
+    "1mm": 0,
+    "2mm": 0,
+    "5mm": 0,
+    "10mm": 0
+   },
+   "max_overlap_m": 0.0,
+   "table_sunk": 0,
+   "settled": 7,
+   "stacked_settled": 0,
+   "blew_up": false,
+   "overflow": false,
+   "sim_time": 5.0,
+   "per_object": {
+    "stacked": [
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false
+    ],
+    "moved_m": [
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "turned_deg": [
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "settled": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ]
+   },
+   "wall": 0.10499715805053711,
+   "support_stable": 7,
+   "fell_off_table": 0
+  },
+  "phase1_seconds": null,
+  "phase2_seconds": 0.083668833001866
+ },
+ "p07": {
+  "phase1": {
+   "objects": 5,
+   "pairs": 10,
+   "stacked": 0,
+   "colliding_pairs": 0,
+   "colliding_pairs_at": {
+    "1mm": 0,
+    "2mm": 0,
+    "5mm": 0,
+    "10mm": 0
+   },
+   "max_overlap_m": 0.0,
+   "table_sunk": 0,
+   "settled": 5,
+   "stacked_settled": 0,
+   "blew_up": false,
+   "overflow": false,
+   "sim_time": 5.0,
+   "per_object": {
+    "stacked": [
+     false,
+     false,
+     false,
+     false,
+     false
+    ],
+    "moved_m": [
+     0.001,
+     0.001,
+     0.0005,
+     0.0,
+     0.0005
+    ],
+    "turned_deg": [
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "settled": [
+     true,
+     true,
+     true,
+     true,
+     true
+    ]
+   },
+   "wall": 0.06398987770080566,
+   "support_stable": 5
+  },
+  "two_phase": {
+   "objects": 5,
+   "pairs": 10,
+   "stacked": 0,
+   "colliding_pairs": 0,
+   "colliding_pairs_at": {
+    "1mm": 0,
+    "2mm": 0,
+    "5mm": 0,
+    "10mm": 0
+   },
+   "max_overlap_m": 0.0,
+   "table_sunk": 0,
+   "settled": 5,
+   "stacked_settled": 0,
+   "blew_up": false,
+   "overflow": false,
+   "sim_time": 5.0,
+   "per_object": {
+    "stacked": [
+     false,
+     false,
+     false,
+     false,
+     false
+    ],
+    "moved_m": [
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "turned_deg": [
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "settled": [
+     true,
+     true,
+     true,
+     true,
+     true
+    ]
+   },
+   "wall": 0.06380009651184082,
+   "support_stable": 5,
+   "fell_off_table": 0
+  },
+  "phase1_seconds": null,
+  "phase2_seconds": 0.04713370899844449
+ },
+ "p08": {
+  "phase1": {
+   "objects": 5,
+   "pairs": 10,
+   "stacked": 0,
+   "colliding_pairs": 0,
+   "colliding_pairs_at": {
+    "1mm": 1,
+    "2mm": 1,
+    "5mm": 0,
+    "10mm": 0
+   },
+   "max_overlap_m": 0.004000130149013349,
+   "table_sunk": 0,
+   "settled": 5,
+   "stacked_settled": 0,
+   "blew_up": false,
+   "overflow": false,
+   "sim_time": 5.0,
+   "per_object": {
+    "stacked": [
+     false,
+     false,
+     false,
+     false,
+     false
+    ],
+    "moved_m": [
+     0.0005,
+     0.0001,
+     0.0042,
+     0.0005,
+     0.0005
+    ],
+    "turned_deg": [
+     0.0,
+     0.03,
+     0.02,
+     0.0,
+     0.0
+    ],
+    "settled": [
+     true,
+     true,
+     true,
+     true,
+     true
+    ]
+   },
+   "wall": 0.07223081588745117,
+   "support_stable": 5
+  },
+  "two_phase": {
+   "objects": 5,
+   "pairs": 10,
+   "stacked": 0,
+   "colliding_pairs": 0,
+   "colliding_pairs_at": {
+    "1mm": 0,
+    "2mm": 0,
+    "5mm": 0,
+    "10mm": 0
+   },
+   "max_overlap_m": 0.0,
+   "table_sunk": 0,
+   "settled": 5,
+   "stacked_settled": 0,
+   "blew_up": false,
+   "overflow": false,
+   "sim_time": 5.0,
+   "per_object": {
+    "stacked": [
+     false,
+     false,
+     false,
+     false,
+     false
+    ],
+    "moved_m": [
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "turned_deg": [
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "settled": [
+     true,
+     true,
+     true,
+     true,
+     true
+    ]
+   },
+   "wall": 0.07240128517150879,
+   "support_stable": 5,
+   "fell_off_table": 0
+  },
+  "phase1_seconds": null,
+  "phase2_seconds": 0.05637558400485432
+ },
+ "p09": {
+  "phase1": {
+   "objects": 9,
+   "pairs": 36,
+   "stacked": 0,
+   "colliding_pairs": 2,
+   "colliding_pairs_at": {
+    "1mm": 4,
+    "2mm": 4,
+    "5mm": 2,
+    "10mm": 2
+   },
+   "max_overlap_m": 0.041000016033650666,
+   "table_sunk": 0,
+   "settled": 6,
+   "stacked_settled": 0,
+   "blew_up": false,
+   "overflow": false,
+   "sim_time": 5.0,
+   "per_object": {
+    "stacked": [
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false
+    ],
+    "moved_m": [
+     0.0015,
+     0.003,
+     0.156,
+     0.0041,
+     0.0035,
+     0.1092,
+     0.1338,
+     0.0005,
+     0.0086
+    ],
+    "turned_deg": [
+     0.07,
+     0.0,
+     2.48,
+     0.62,
+     0.0,
+     25.7,
+     20.51,
+     0.0,
+     1.06
+    ],
+    "settled": [
+     true,
+     true,
+     false,
+     true,
+     true,
+     false,
+     false,
+     true,
+     true
+    ]
+   },
+   "wall": 0.16544103622436523,
+   "support_stable": 9
+  },
+  "two_phase": {
+   "objects": 9,
+   "pairs": 36,
+   "stacked": 0,
+   "colliding_pairs": 0,
+   "colliding_pairs_at": {
+    "1mm": 0,
+    "2mm": 0,
+    "5mm": 0,
+    "10mm": 0
+   },
+   "max_overlap_m": 1.719165633624362e-05,
+   "table_sunk": 0,
+   "settled": 9,
+   "stacked_settled": 0,
+   "blew_up": false,
+   "overflow": false,
+   "sim_time": 5.0,
+   "per_object": {
+    "stacked": [
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false
+    ],
+    "moved_m": [
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "turned_deg": [
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "settled": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ]
+   },
+   "wall": 0.17514991760253906,
+   "support_stable": 9,
+   "fell_off_table": 0
+  },
+  "phase1_seconds": null,
+  "phase2_seconds": 0.1417383330044686
+ },
+ "p10": {
+  "phase1": {
+   "objects": 7,
+   "pairs": 21,
+   "stacked": 0,
+   "colliding_pairs": 2,
+   "colliding_pairs_at": {
+    "1mm": 2,
+    "2mm": 2,
+    "5mm": 2,
+    "10mm": 2
+   },
+   "max_overlap_m": 0.027500124583093838,
+   "table_sunk": 0,
+   "settled": 5,
+   "stacked_settled": 0,
+   "blew_up": false,
+   "overflow": false,
+   "sim_time": 5.0,
+   "per_object": {
+    "stacked": [
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false
+    ],
+    "moved_m": [
+     0.0016,
+     0.0295,
+     0.0035,
+     0.0066,
+     0.1875,
+     0.1507,
+     0.0015
+    ],
+    "turned_deg": [
+     0.15,
+     0.55,
+     0.0,
+     2.47,
+     49.13,
+     55.81,
+     0.0
+    ],
+    "settled": [
+     true,
+     true,
+     true,
+     true,
+     false,
+     false,
+     true
+    ]
+   },
+   "wall": 0.1225740909576416,
+   "support_stable": 7
+  },
+  "two_phase": {
+   "objects": 7,
+   "pairs": 21,
+   "stacked": 0,
+   "colliding_pairs": 0,
+   "colliding_pairs_at": {
+    "1mm": 0,
+    "2mm": 0,
+    "5mm": 0,
+    "10mm": 0
+   },
+   "max_overlap_m": 7.603755730586849e-05,
+   "table_sunk": 0,
+   "settled": 7,
+   "stacked_settled": 0,
+   "blew_up": false,
+   "overflow": false,
+   "sim_time": 5.0,
+   "per_object": {
+    "stacked": [
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false
+    ],
+    "moved_m": [
+     0.0,
+     0.0,
+     0.0,
+     0.0002,
+     0.0002,
+     0.0,
+     0.0
+    ],
+    "turned_deg": [
+     0.0,
+     0.0,
+     0.0,
+     0.09,
+     0.09,
+     0.03,
+     0.0
+    ],
+    "settled": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ]
+   },
+   "wall": 0.12190413475036621,
+   "support_stable": 7,
+   "fell_off_table": 0
+  },
+  "phase1_seconds": null,
+  "phase2_seconds": 0.10124854199966649
+ },
+ "p11": {
+  "phase1": {
+   "objects": 8,
+   "pairs": 28,
+   "stacked": 0,
+   "colliding_pairs": 4,
+   "colliding_pairs_at": {
+    "1mm": 4,
+    "2mm": 4,
+    "5mm": 4,
+    "10mm": 4
+   },
+   "max_overlap_m": 0.03941867845455168,
+   "table_sunk": 0,
+   "settled": 3,
+   "stacked_settled": 0,
+   "blew_up": false,
+   "overflow": false,
+   "sim_time": 5.0,
+   "per_object": {
+    "stacked": [
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false
+    ],
+    "moved_m": [
+     0.0871,
+     0.1365,
+     1.0147,
+     0.162,
+     0.0025,
+     0.0004,
+     0.7924,
+     0.0139
+    ],
+    "turned_deg": [
+     0.08,
+     4.81,
+     1.66,
+     2.53,
+     0.0,
+     0.0,
+     180.0,
+     0.0
+    ],
+    "settled": [
+     false,
+     false,
+     false,
+     false,
+     true,
+     true,
+     false,
+     true
+    ]
+   },
+   "wall": 0.1295769214630127,
+   "support_stable": 8
+  },
+  "two_phase": {
+   "objects": 8,
+   "pairs": 28,
+   "stacked": 0,
+   "colliding_pairs": 0,
+   "colliding_pairs_at": {
+    "1mm": 0,
+    "2mm": 0,
+    "5mm": 0,
+    "10mm": 0
+   },
+   "max_overlap_m": 6.848206392617574e-05,
+   "table_sunk": 0,
+   "settled": 8,
+   "stacked_settled": 0,
+   "blew_up": false,
+   "overflow": false,
+   "sim_time": 5.0,
+   "per_object": {
+    "stacked": [
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false
+    ],
+    "moved_m": [
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "turned_deg": [
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "settled": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ]
+   },
+   "wall": 0.13763999938964844,
+   "support_stable": 6,
+   "fell_off_table": 2
+  },
+  "phase1_seconds": null,
+  "phase2_seconds": 0.1069229999993695
+ },
+ "p12": {
+  "phase1": {
+   "objects": 15,
+   "pairs": 105,
+   "stacked": 0,
+   "colliding_pairs": 7,
+   "colliding_pairs_at": {
+    "1mm": 7,
+    "2mm": 7,
+    "5mm": 7,
+    "10mm": 6
+   },
+   "max_overlap_m": 0.04299999400973404,
+   "table_sunk": 0,
+   "settled": 8,
+   "stacked_settled": 0,
+   "blew_up": false,
+   "overflow": false,
+   "sim_time": 5.0,
+   "per_object": {
+    "stacked": [
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false
+    ],
+    "moved_m": [
+     0.0131,
+     0.2194,
+     0.0371,
+     0.0005,
+     0.9159,
+     0.0395,
+     0.0426,
+     0.0615,
+     0.0015,
+     0.0,
+     0.0025,
+     0.0005,
+     0.0112,
+     0.0006,
+     0.009
+    ],
+    "turned_deg": [
+     2.03,
+     39.49,
+     1.48,
+     0.0,
+     146.69,
+     90.56,
+     10.25,
+     13.69,
+     0.0,
+     0.0,
+     0.01,
+     0.0,
+     8.76,
+     0.11,
+     38.44
+    ],
+    "settled": [
+     true,
+     false,
+     false,
+     true,
+     false,
+     false,
+     false,
+     false,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     false
+    ]
+   },
+   "wall": 0.2568039894104004,
+   "support_stable": 15
+  },
+  "two_phase": {
+   "objects": 15,
+   "pairs": 105,
+   "stacked": 0,
+   "colliding_pairs": 0,
+   "colliding_pairs_at": {
+    "1mm": 0,
+    "2mm": 0,
+    "5mm": 0,
+    "10mm": 0
+   },
+   "max_overlap_m": 0.00010484192810983171,
+   "table_sunk": 0,
+   "settled": 15,
+   "stacked_settled": 0,
+   "blew_up": false,
+   "overflow": false,
+   "sim_time": 5.0,
+   "per_object": {
+    "stacked": [
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false
+    ],
+    "moved_m": [
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "turned_deg": [
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "settled": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ]
+   },
+   "wall": 0.25463199615478516,
+   "support_stable": 14,
+   "fell_off_table": 1
+  },
+  "phase1_seconds": null,
+  "phase2_seconds": 0.22119966599711915
+ },
+ "p13": {
+  "phase1": {
+   "objects": 13,
+   "pairs": 78,
+   "stacked": 0,
+   "colliding_pairs": 6,
+   "colliding_pairs_at": {
+    "1mm": 7,
+    "2mm": 7,
+    "5mm": 6,
+    "10mm": 6
+   },
+   "max_overlap_m": 0.05900000408291907,
+   "table_sunk": 0,
+   "settled": 10,
+   "stacked_settled": 0,
+   "blew_up": false,
+   "overflow": false,
+   "sim_time": 5.0,
+   "per_object": {
+    "stacked": [
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false
+    ],
+    "moved_m": [
+     0.0011,
+     0.024,
+     0.002,
+     0.0026,
+     0.0049,
+     0.0001,
+     0.0,
+     0.0005,
+     0.0,
+     0.1048,
+     0.2236,
+     0.0,
+     0.1261
+    ],
+    "turned_deg": [
+     0.02,
+     1.07,
+     0.15,
+     0.0,
+     1.49,
+     0.01,
+     0.0,
+     0.0,
+     0.0,
+     12.4,
+     22.3,
+     0.0,
+     92.32
+    ],
+    "settled": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     false,
+     false,
+     true,
+     false
+    ]
+   },
+   "wall": 0.20246195793151855,
+   "support_stable": 13
+  },
+  "two_phase": {
+   "objects": 13,
+   "pairs": 78,
+   "stacked": 0,
+   "colliding_pairs": 0,
+   "colliding_pairs_at": {
+    "1mm": 0,
+    "2mm": 0,
+    "5mm": 0,
+    "10mm": 0
+   },
+   "max_overlap_m": 4.209272945913117e-05,
+   "table_sunk": 0,
+   "settled": 13,
+   "stacked_settled": 0,
+   "blew_up": false,
+   "overflow": false,
+   "sim_time": 5.0,
+   "per_object": {
+    "stacked": [
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false
+    ],
+    "moved_m": [
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "turned_deg": [
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "settled": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ]
+   },
+   "wall": 0.22233104705810547,
+   "support_stable": 13,
+   "fell_off_table": 0
+  },
+  "phase1_seconds": null,
+  "phase2_seconds": 0.16779020800458966
+ },
+ "p14": {
+  "phase1": {
+   "objects": 17,
+   "pairs": 136,
+   "stacked": 0,
+   "colliding_pairs": 6,
+   "colliding_pairs_at": {
+    "1mm": 7,
+    "2mm": 7,
+    "5mm": 6,
+    "10mm": 6
+   },
+   "max_overlap_m": 0.024747196878559207,
+   "table_sunk": 0,
+   "settled": 13,
+   "stacked_settled": 0,
+   "blew_up": false,
+   "overflow": false,
+   "sim_time": 5.0,
+   "per_object": {
+    "stacked": [
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false
+    ],
+    "moved_m": [
+     0.002,
+     0.0,
+     0.0,
+     0.002,
+     0.001,
+     0.0199,
+     0.0395,
+     0.0025,
+     0.0209,
+     0.0406,
+     0.0429,
+     0.0027,
+     0.0072,
+     0.035,
+     0.01,
+     0.0039,
+     0.0006
+    ],
+    "turned_deg": [
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     1.51,
+     17.14,
+     0.0,
+     16.65,
+     25.32,
+     20.5,
+     0.92,
+     1.94,
+     25.66,
+     4.92,
+     8.97,
+     0.36
+    ],
+    "settled": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     false,
+     true,
+     true,
+     false,
+     false,
+     true,
+     true,
+     false,
+     true,
+     true,
+     true
+    ]
+   },
+   "wall": 0.24934029579162598,
+   "support_stable": 17
+  },
+  "two_phase": {
+   "objects": 17,
+   "pairs": 136,
+   "stacked": 0,
+   "colliding_pairs": 0,
+   "colliding_pairs_at": {
+    "1mm": 0,
+    "2mm": 0,
+    "5mm": 0,
+    "10mm": 0
+   },
+   "max_overlap_m": 0.0,
+   "table_sunk": 0,
+   "settled": 17,
+   "stacked_settled": 0,
+   "blew_up": false,
+   "overflow": false,
+   "sim_time": 5.0,
+   "per_object": {
+    "stacked": [
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false
+    ],
+    "moved_m": [
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "turned_deg": [
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "settled": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ]
+   },
+   "wall": 0.2375640869140625,
+   "support_stable": 17,
+   "fell_off_table": 0
+  },
+  "phase1_seconds": null,
+  "phase2_seconds": 0.19696462499996414
+ },
+ "p15": {
+  "phase1": {
+   "objects": 9,
+   "pairs": 36,
+   "stacked": 2,
+   "colliding_pairs": 0,
+   "colliding_pairs_at": {
+    "1mm": 1,
+    "2mm": 0,
+    "5mm": 0,
+    "10mm": 0
+   },
+   "max_overlap_m": 0.0010000010952353517,
+   "table_sunk": 0,
+   "settled": 9,
+   "stacked_settled": 2,
+   "blew_up": false,
+   "overflow": false,
+   "sim_time": 5.0,
+   "per_object": {
+    "stacked": [
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     true,
+     true
+    ],
+    "moved_m": [
+     0.0005,
+     0.0005,
+     0.0005,
+     0.0005,
+     0.0005,
+     0.0005,
+     0.001,
+     0.0005,
+     0.0005
+    ],
+    "turned_deg": [
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "settled": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ]
+   },
+   "wall": 0.16485118865966797,
+   "support_stable": 9
+  },
+  "two_phase": {
+   "objects": 9,
+   "pairs": 36,
+   "stacked": 2,
+   "colliding_pairs": 0,
+   "colliding_pairs_at": {
+    "1mm": 0,
+    "2mm": 0,
+    "5mm": 0,
+    "10mm": 0
+   },
+   "max_overlap_m": 1.4472257698505799e-05,
+   "table_sunk": 0,
+   "settled": 9,
+   "stacked_settled": 2,
+   "blew_up": false,
+   "overflow": false,
+   "sim_time": 5.0,
+   "per_object": {
+    "stacked": [
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     true,
+     true
+    ],
+    "moved_m": [
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "turned_deg": [
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "settled": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ]
+   },
+   "wall": 0.16431307792663574,
+   "support_stable": 9,
+   "fell_off_table": 0
+  },
+  "phase1_seconds": null,
+  "phase2_seconds": 0.13972695900156396
+ },
+ "p16": {
+  "phase1": {
+   "objects": 16,
+   "pairs": 120,
+   "stacked": 4,
+   "colliding_pairs": 13,
+   "colliding_pairs_at": {
+    "1mm": 14,
+    "2mm": 13,
+    "5mm": 13,
+    "10mm": 11
+   },
+   "max_overlap_m": 0.06287451186484869,
+   "table_sunk": 1,
+   "settled": 7,
+   "stacked_settled": 0,
+   "blew_up": false,
+   "overflow": false,
+   "sim_time": 5.0,
+   "per_object": {
+    "stacked": [
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     true,
+     true,
+     false,
+     true,
+     false,
+     true,
+     false,
+     false
+    ],
+    "moved_m": [
+     0.009,
+     0.0145,
+     0.0056,
+     0.1053,
+     0.0269,
+     0.0064,
+     0.0713,
+     0.9361,
+     1.1282,
+     0.0482,
+     0.0823,
+     0.2584,
+     0.0079,
+     0.0344,
+     0.0089,
+     0.2671
+    ],
+    "turned_deg": [
+     4.25,
+     0.0,
+     0.11,
+     3.88,
+     0.0,
+     2.32,
+     11.9,
+     149.2,
+     180.0,
+     11.12,
+     139.78,
+     126.52,
+     2.67,
+     11.57,
+     1.26,
+     90.0
+    ],
+    "settled": [
+     true,
+     true,
+     true,
+     false,
+     true,
+     true,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     true,
+     false,
+     true,
+     false
+    ]
+   },
+   "wall": 0.31529808044433594,
+   "support_stable": 16
+  },
+  "two_phase": {
+   "objects": 16,
+   "pairs": 120,
+   "stacked": 4,
+   "colliding_pairs": 0,
+   "colliding_pairs_at": {
+    "1mm": 0,
+    "2mm": 0,
+    "5mm": 0,
+    "10mm": 0
+   },
+   "max_overlap_m": 0.00075943528912374,
+   "table_sunk": 0,
+   "settled": 16,
+   "stacked_settled": 4,
+   "blew_up": false,
+   "overflow": false,
+   "sim_time": 5.0,
+   "per_object": {
+    "stacked": [
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     true,
+     true,
+     false,
+     true,
+     false,
+     true,
+     false,
+     false
+    ],
+    "moved_m": [
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "turned_deg": [
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "settled": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ]
+   },
+   "wall": 0.2916100025177002,
+   "support_stable": 13,
+   "fell_off_table": 2
+  },
+  "phase1_seconds": null,
+  "phase2_seconds": 0.2504819999958272
+ },
+ "p17": {
+  "phase1": {
+   "objects": 6,
+   "pairs": 15,
+   "stacked": 1,
+   "colliding_pairs": 0,
+   "colliding_pairs_at": {
+    "1mm": 0,
+    "2mm": 0,
+    "5mm": 0,
+    "10mm": 0
+   },
+   "max_overlap_m": 0.0,
+   "table_sunk": 0,
+   "settled": 6,
+   "stacked_settled": 1,
+   "blew_up": false,
+   "overflow": false,
+   "sim_time": 5.0,
+   "per_object": {
+    "stacked": [
+     false,
+     false,
+     true,
+     false,
+     false,
+     false
+    ],
+    "moved_m": [
+     0.002,
+     0.001,
+     0.0004,
+     0.009,
+     0.0055,
+     0.003
+    ],
+    "turned_deg": [
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "settled": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ]
+   },
+   "wall": 0.0961618423461914,
+   "support_stable": 6
+  },
+  "two_phase": {
+   "objects": 6,
+   "pairs": 15,
+   "stacked": 1,
+   "colliding_pairs": 0,
+   "colliding_pairs_at": {
+    "1mm": 0,
+    "2mm": 0,
+    "5mm": 0,
+    "10mm": 0
+   },
+   "max_overlap_m": 2.5657562251931985e-05,
+   "table_sunk": 0,
+   "settled": 6,
+   "stacked_settled": 1,
+   "blew_up": false,
+   "overflow": false,
+   "sim_time": 5.0,
+   "per_object": {
+    "stacked": [
+     false,
+     false,
+     true,
+     false,
+     false,
+     false
+    ],
+    "moved_m": [
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "turned_deg": [
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "settled": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ]
+   },
+   "wall": 0.09868693351745605,
+   "support_stable": 6,
+   "fell_off_table": 0
+  },
+  "phase1_seconds": null,
+  "phase2_seconds": 0.07479425000201445
+ },
+ "p18": {
+  "phase1": {
+   "objects": 13,
+   "pairs": 78,
+   "stacked": 10,
+   "colliding_pairs": 7,
+   "colliding_pairs_at": {
+    "1mm": 8,
+    "2mm": 7,
+    "5mm": 7,
+    "10mm": 5
+   },
+   "max_overlap_m": 0.06250000000000094,
+   "table_sunk": 0,
+   "settled": 3,
+   "stacked_settled": 2,
+   "blew_up": false,
+   "overflow": false,
+   "sim_time": 5.0,
+   "per_object": {
+    "stacked": [
+     false,
+     false,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     false
+    ],
+    "moved_m": [
+     0.001,
+     0.0639,
+     0.0756,
+     0.0595,
+     0.0825,
+     0.0011,
+     0.0017,
+     1.1854,
+     1.2676,
+     2.5029,
+     0.0701,
+     0.0591,
+     0.0469
+    ],
+    "turned_deg": [
+     0.0,
+     0.03,
+     4.9,
+     3.35,
+     19.19,
+     0.72,
+     0.58,
+     90.0,
+     170.08,
+     87.61,
+     7.1,
+     6.1,
+     3.46
+    ],
+    "settled": [
+     true,
+     false,
+     false,
+     false,
+     false,
+     true,
+     true,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false
+    ]
+   },
+   "wall": 0.2776460647583008,
+   "support_stable": 13
+  },
+  "two_phase": {
+   "objects": 13,
+   "pairs": 78,
+   "stacked": 10,
+   "colliding_pairs": 0,
+   "colliding_pairs_at": {
+    "1mm": 0,
+    "2mm": 0,
+    "5mm": 0,
+    "10mm": 0
+   },
+   "max_overlap_m": 0.0001617481919830865,
+   "table_sunk": 0,
+   "settled": 13,
+   "stacked_settled": 10,
+   "blew_up": false,
+   "overflow": false,
+   "sim_time": 5.0,
+   "per_object": {
+    "stacked": [
+     false,
+     false,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     false
+    ],
+    "moved_m": [
+     0.0,
+     0.0,
+     0.0001,
+     0.0,
+     0.0001,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0001,
+     0.0001,
+     0.0
+    ],
+    "turned_deg": [
+     0.0,
+     0.01,
+     0.02,
+     0.01,
+     0.03,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.02,
+     0.01,
+     0.03
+    ],
+    "settled": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ]
+   },
+   "wall": 0.2637670040130615,
+   "support_stable": 10,
+   "fell_off_table": 3
+  },
+  "phase1_seconds": null,
+  "phase2_seconds": 0.23584754100011196
+ },
+ "p19": {
+  "phase1": {
+   "objects": 5,
+   "pairs": 10,
+   "stacked": 0,
+   "colliding_pairs": 0,
+   "colliding_pairs_at": {
+    "1mm": 0,
+    "2mm": 0,
+    "5mm": 0,
+    "10mm": 0
+   },
+   "max_overlap_m": 0.0,
+   "table_sunk": 1,
+   "settled": 5,
+   "stacked_settled": 0,
+   "blew_up": false,
+   "overflow": false,
+   "sim_time": 5.0,
+   "per_object": {
+    "stacked": [
+     false,
+     false,
+     false,
+     false,
+     false
+    ],
+    "moved_m": [
+     0.0,
+     0.0035,
+     0.0035,
+     0.0005,
+     0.007
+    ],
+    "turned_deg": [
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "settled": [
+     true,
+     true,
+     true,
+     true,
+     true
+    ]
+   },
+   "wall": 0.07323694229125977,
+   "support_stable": 5
+  },
+  "two_phase": {
+   "objects": 5,
+   "pairs": 10,
+   "stacked": 0,
+   "colliding_pairs": 0,
+   "colliding_pairs_at": {
+    "1mm": 0,
+    "2mm": 0,
+    "5mm": 0,
+    "10mm": 0
+   },
+   "max_overlap_m": 0.0,
+   "table_sunk": 0,
+   "settled": 5,
+   "stacked_settled": 0,
+   "blew_up": false,
+   "overflow": false,
+   "sim_time": 5.0,
+   "per_object": {
+    "stacked": [
+     false,
+     false,
+     false,
+     false,
+     false
+    ],
+    "moved_m": [
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "turned_deg": [
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "settled": [
+     true,
+     true,
+     true,
+     true,
+     true
+    ]
+   },
+   "wall": 0.07288694381713867,
+   "support_stable": 5,
+   "fell_off_table": 0
+  },
+  "phase1_seconds": null,
+  "phase2_seconds": 0.056246375002956484
+ },
+ "p20": {
+  "phase1": {
+   "objects": 12,
+   "pairs": 66,
+   "stacked": 6,
+   "colliding_pairs": 11,
+   "colliding_pairs_at": {
+    "1mm": 13,
+    "2mm": 13,
+    "5mm": 11,
+    "10mm": 7
+   },
+   "max_overlap_m": 0.0844999998807916,
+   "table_sunk": 0,
+   "settled": 5,
+   "stacked_settled": 2,
+   "blew_up": false,
+   "overflow": false,
+   "sim_time": 5.0,
+   "per_object": {
+    "stacked": [
+     false,
+     false,
+     true,
+     false,
+     false,
+     true,
+     true,
+     true,
+     true,
+     false,
+     true,
+     false
+    ],
+    "moved_m": [
+     0.0192,
+     0.0277,
+     0.9741,
+     0.0799,
+     0.9695,
+     0.0204,
+     0.0254,
+     1.514,
+     1.1928,
+     1.7231,
+     0.0517,
+     0.0246
+    ],
+    "turned_deg": [
+     0.34,
+     0.49,
+     138.92,
+     12.46,
+     56.49,
+     3.21,
+     6.19,
+     91.77,
+     19.94,
+     90.01,
+     4.98,
+     0.06
+    ],
+    "settled": [
+     true,
+     true,
+     false,
+     false,
+     false,
+     true,
+     true,
+     false,
+     false,
+     false,
+     false,
+     true
+    ]
+   },
+   "wall": 0.18692517280578613,
+   "support_stable": 12
+  },
+  "two_phase": {
+   "objects": 12,
+   "pairs": 66,
+   "stacked": 6,
+   "colliding_pairs": 0,
+   "colliding_pairs_at": {
+    "1mm": 0,
+    "2mm": 0,
+    "5mm": 0,
+    "10mm": 0
+   },
+   "max_overlap_m": 1.4934965798415048e-05,
+   "table_sunk": 0,
+   "settled": 12,
+   "stacked_settled": 6,
+   "blew_up": false,
+   "overflow": false,
+   "sim_time": 5.0,
+   "per_object": {
+    "stacked": [
+     false,
+     false,
+     true,
+     false,
+     false,
+     true,
+     true,
+     true,
+     true,
+     false,
+     true,
+     false
+    ],
+    "moved_m": [
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "turned_deg": [
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "settled": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ]
+   },
+   "wall": 0.20499396324157715,
+   "support_stable": 7,
+   "fell_off_table": 5
+  },
+  "phase1_seconds": null,
+  "phase2_seconds": 0.14923979099694407
+ },
+ "p21": {
+  "phase1": {
+   "objects": 3,
+   "pairs": 3,
+   "stacked": 0,
+   "colliding_pairs": 0,
+   "colliding_pairs_at": {
+    "1mm": 0,
+    "2mm": 0,
+    "5mm": 0,
+    "10mm": 0
+   },
+   "max_overlap_m": 0.0,
+   "table_sunk": 0,
+   "settled": 3,
+   "stacked_settled": 0,
+   "blew_up": false,
+   "overflow": false,
+   "sim_time": 5.0,
+   "per_object": {
+    "stacked": [
+     false,
+     false,
+     false
+    ],
+    "moved_m": [
+     0.0015,
+     0.001,
+     0.001
+    ],
+    "turned_deg": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "settled": [
+     true,
+     true,
+     true
+    ]
+   },
+   "wall": 0.04352283477783203,
+   "support_stable": 3
+  },
+  "two_phase": {
+   "objects": 3,
+   "pairs": 3,
+   "stacked": 0,
+   "colliding_pairs": 0,
+   "colliding_pairs_at": {
+    "1mm": 0,
+    "2mm": 0,
+    "5mm": 0,
+    "10mm": 0
+   },
+   "max_overlap_m": 0.0,
+   "table_sunk": 0,
+   "settled": 3,
+   "stacked_settled": 0,
+   "blew_up": false,
+   "overflow": false,
+   "sim_time": 5.0,
+   "per_object": {
+    "stacked": [
+     false,
+     false,
+     false
+    ],
+    "moved_m": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "turned_deg": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "settled": [
+     true,
+     true,
+     true
+    ]
+   },
+   "wall": 0.04238486289978027,
+   "support_stable": 3,
+   "fell_off_table": 0
+  },
+  "phase1_seconds": null,
+  "phase2_seconds": 0.029763166996417567
+ },
+ "p22": {
+  "phase1": {
+   "objects": 10,
+   "pairs": 45,
+   "stacked": 3,
+   "colliding_pairs": 1,
+   "colliding_pairs_at": {
+    "1mm": 2,
+    "2mm": 1,
+    "5mm": 1,
+    "10mm": 1
+   },
+   "max_overlap_m": 0.010501161785131191,
+   "table_sunk": 0,
+   "settled": 10,
+   "stacked_settled": 3,
+   "blew_up": false,
+   "overflow": false,
+   "sim_time": 5.0,
+   "per_object": {
+    "stacked": [
+     false,
+     false,
+     false,
+     false,
+     false,
+     true,
+     false,
+     false,
+     true,
+     true
+    ],
+    "moved_m": [
+     0.0005,
+     0.0026,
+     0.0011,
+     0.0,
+     0.0076,
+     0.0,
+     0.0015,
+     0.0015,
+     0.0,
+     0.0005
+    ],
+    "turned_deg": [
+     0.0,
+     0.3,
+     0.14,
+     0.0,
+     0.36,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "settled": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ]
+   },
+   "wall": 0.17351198196411133,
+   "support_stable": 10
+  },
+  "two_phase": {
+   "objects": 10,
+   "pairs": 45,
+   "stacked": 3,
+   "colliding_pairs": 0,
+   "colliding_pairs_at": {
+    "1mm": 0,
+    "2mm": 0,
+    "5mm": 0,
+    "10mm": 0
+   },
+   "max_overlap_m": 1.5863119694765598e-05,
+   "table_sunk": 0,
+   "settled": 10,
+   "stacked_settled": 3,
+   "blew_up": false,
+   "overflow": false,
+   "sim_time": 5.0,
+   "per_object": {
+    "stacked": [
+     false,
+     false,
+     false,
+     false,
+     false,
+     true,
+     false,
+     false,
+     true,
+     true
+    ],
+    "moved_m": [
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "turned_deg": [
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "settled": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ]
+   },
+   "wall": 0.16741609573364258,
+   "support_stable": 10,
+   "fell_off_table": 0
+  },
+  "phase1_seconds": null,
+  "phase2_seconds": 0.14171108399750665
+ },
+ "p23": {
+  "phase1": {
+   "objects": 12,
+   "pairs": 66,
+   "stacked": 2,
+   "colliding_pairs": 5,
+   "colliding_pairs_at": {
+    "1mm": 7,
+    "2mm": 7,
+    "5mm": 5,
+    "10mm": 5
+   },
+   "max_overlap_m": 0.10400000214576882,
+   "table_sunk": 0,
+   "settled": 11,
+   "stacked_settled": 2,
+   "blew_up": false,
+   "overflow": false,
+   "sim_time": 5.0,
+   "per_object": {
+    "stacked": [
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     true,
+     true
+    ],
+    "moved_m": [
+     0.0013,
+     0.007,
+     0.0045,
+     0.022,
+     0.0005,
+     0.1032,
+     0.016,
+     0.0042,
+     0.0005,
+     0.0071,
+     0.018,
+     0.0132
+    ],
+    "turned_deg": [
+     0.0,
+     1.23,
+     0.55,
+     3.13,
+     0.0,
+     0.01,
+     0.88,
+     0.21,
+     0.01,
+     0.82,
+     6.41,
+     2.6
+    ],
+    "settled": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     false,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ]
+   },
+   "wall": 0.21954107284545898,
+   "support_stable": 12
+  },
+  "two_phase": {
+   "objects": 12,
+   "pairs": 66,
+   "stacked": 2,
+   "colliding_pairs": 0,
+   "colliding_pairs_at": {
+    "1mm": 0,
+    "2mm": 0,
+    "5mm": 0,
+    "10mm": 0
+   },
+   "max_overlap_m": 2.0798343318505823e-05,
+   "table_sunk": 0,
+   "settled": 12,
+   "stacked_settled": 2,
+   "blew_up": false,
+   "overflow": false,
+   "sim_time": 5.0,
+   "per_object": {
+    "stacked": [
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     true,
+     true
+    ],
+    "moved_m": [
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "turned_deg": [
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "settled": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ]
+   },
+   "wall": 0.2162320613861084,
+   "support_stable": 12,
+   "fell_off_table": 0
+  },
+  "phase1_seconds": null,
+  "phase2_seconds": 0.1843285420036409
+ },
+ "p24": {
+  "phase1": {
+   "objects": 6,
+   "pairs": 15,
+   "stacked": 0,
+   "colliding_pairs": 3,
+   "colliding_pairs_at": {
+    "1mm": 3,
+    "2mm": 3,
+    "5mm": 3,
+    "10mm": 3
+   },
+   "max_overlap_m": 0.030487247841374732,
+   "table_sunk": 0,
+   "settled": 5,
+   "stacked_settled": 0,
+   "blew_up": false,
+   "overflow": false,
+   "sim_time": 5.0,
+   "per_object": {
+    "stacked": [
+     false,
+     false,
+     false,
+     false,
+     false,
+     false
+    ],
+    "moved_m": [
+     0.0025,
+     0.0481,
+     0.0075,
+     0.0093,
+     0.0114,
+     0.0005
+    ],
+    "turned_deg": [
+     0.42,
+     22.55,
+     1.9,
+     7.28,
+     11.08,
+     0.0
+    ],
+    "settled": [
+     true,
+     false,
+     true,
+     true,
+     true,
+     true
+    ]
+   },
+   "wall": 0.08905386924743652,
+   "support_stable": 6
+  },
+  "two_phase": {
+   "objects": 6,
+   "pairs": 15,
+   "stacked": 0,
+   "colliding_pairs": 0,
+   "colliding_pairs_at": {
+    "1mm": 0,
+    "2mm": 0,
+    "5mm": 0,
+    "10mm": 0
+   },
+   "max_overlap_m": 0.0,
+   "table_sunk": 0,
+   "settled": 6,
+   "stacked_settled": 0,
+   "blew_up": false,
+   "overflow": false,
+   "sim_time": 5.0,
+   "per_object": {
+    "stacked": [
+     false,
+     false,
+     false,
+     false,
+     false,
+     false
+    ],
+    "moved_m": [
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "turned_deg": [
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "settled": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ]
+   },
+   "wall": 0.08794403076171875,
+   "support_stable": 6,
+   "fell_off_table": 0
+  },
+  "phase1_seconds": null,
+  "phase2_seconds": 0.06947754199791234
+ },
+ "p25": {
+  "phase1": {
+   "objects": 10,
+   "pairs": 45,
+   "stacked": 0,
+   "colliding_pairs": 2,
+   "colliding_pairs_at": {
+    "1mm": 2,
+    "2mm": 2,
+    "5mm": 2,
+    "10mm": 2
+   },
+   "max_overlap_m": 0.19559364552614925,
+   "table_sunk": 0,
+   "settled": 4,
+   "stacked_settled": 0,
+   "blew_up": false,
+   "overflow": false,
+   "sim_time": 5.0,
+   "per_object": {
+    "stacked": [
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false
+    ],
+    "moved_m": [
+     0.0245,
+     0.1588,
+     0.1865,
+     0.8399,
+     1.6016,
+     0.0015,
+     1.2324,
+     0.8875,
+     0.0011,
+     0.0015
+    ],
+    "turned_deg": [
+     2.94,
+     11.44,
+     0.52,
+     180.0,
+     101.92,
+     0.0,
+     106.23,
+     149.77,
+     0.01,
+     0.0
+    ],
+    "settled": [
+     true,
+     false,
+     false,
+     false,
+     false,
+     true,
+     false,
+     false,
+     true,
+     true
+    ]
+   },
+   "wall": 0.13510513305664062,
+   "support_stable": 10
+  },
+  "two_phase": {
+   "objects": 10,
+   "pairs": 45,
+   "stacked": 0,
+   "colliding_pairs": 0,
+   "colliding_pairs_at": {
+    "1mm": 0,
+    "2mm": 0,
+    "5mm": 0,
+    "10mm": 0
+   },
+   "max_overlap_m": 0.0,
+   "table_sunk": 0,
+   "settled": 10,
+   "stacked_settled": 0,
+   "blew_up": false,
+   "overflow": false,
+   "sim_time": 5.0,
+   "per_object": {
+    "stacked": [
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false
+    ],
+    "moved_m": [
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "turned_deg": [
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "settled": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ]
+   },
+   "wall": 0.13533902168273926,
+   "support_stable": 6,
+   "fell_off_table": 4
+  },
+  "phase1_seconds": null,
+  "phase2_seconds": 0.10760912499972619
+ },
+ "p26": {
+  "phase1": {
+   "objects": 9,
+   "pairs": 36,
+   "stacked": 0,
+   "colliding_pairs": 2,
+   "colliding_pairs_at": {
+    "1mm": 2,
+    "2mm": 2,
+    "5mm": 2,
+    "10mm": 2
+   },
+   "max_overlap_m": 0.03450000099837915,
+   "table_sunk": 0,
+   "settled": 6,
+   "stacked_settled": 0,
+   "blew_up": false,
+   "overflow": false,
+   "sim_time": 5.0,
+   "per_object": {
+    "stacked": [
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false
+    ],
+    "moved_m": [
+     1.2728,
+     0.0005,
+     0.0391,
+     0.0005,
+     0.0011,
+     0.0016,
+     0.0637,
+     0.0024,
+     0.0262
+    ],
+    "turned_deg": [
+     90.3,
+     0.16,
+     5.85,
+     0.0,
+     0.08,
+     0.28,
+     7.03,
+     0.09,
+     0.28
+    ],
+    "settled": [
+     false,
+     true,
+     false,
+     true,
+     true,
+     true,
+     false,
+     true,
+     true
+    ]
+   },
+   "wall": 0.19154691696166992,
+   "support_stable": 9
+  },
+  "two_phase": {
+   "objects": 9,
+   "pairs": 36,
+   "stacked": 0,
+   "colliding_pairs": 0,
+   "colliding_pairs_at": {
+    "1mm": 0,
+    "2mm": 0,
+    "5mm": 0,
+    "10mm": 0
+   },
+   "max_overlap_m": 7.444659078479359e-06,
+   "table_sunk": 0,
+   "settled": 9,
+   "stacked_settled": 0,
+   "blew_up": false,
+   "overflow": false,
+   "sim_time": 5.0,
+   "per_object": {
+    "stacked": [
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false
+    ],
+    "moved_m": [
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "turned_deg": [
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "settled": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ]
+   },
+   "wall": 0.2048959732055664,
+   "support_stable": 8,
+   "fell_off_table": 1
+  },
+  "phase1_seconds": null,
+  "phase2_seconds": 0.15975195800274378
+ },
+ "p27": {
+  "phase1": {
+   "objects": 11,
+   "pairs": 55,
+   "stacked": 2,
+   "colliding_pairs": 3,
+   "colliding_pairs_at": {
+    "1mm": 5,
+    "2mm": 5,
+    "5mm": 3,
+    "10mm": 0
+   },
+   "max_overlap_m": 0.00949999690055958,
+   "table_sunk": 0,
+   "settled": 11,
+   "stacked_settled": 2,
+   "blew_up": false,
+   "overflow": false,
+   "sim_time": 5.0,
+   "per_object": {
+    "stacked": [
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     true,
+     true
+    ],
+    "moved_m": [
+     0.0015,
+     0.0,
+     0.0083,
+     0.0,
+     0.0159,
+     0.001,
+     0.0005,
+     0.0005,
+     0.0032,
+     0.007,
+     0.0059
+    ],
+    "turned_deg": [
+     0.0,
+     0.03,
+     2.4,
+     0.0,
+     0.06,
+     0.0,
+     0.0,
+     0.0,
+     0.91,
+     0.03,
+     0.09
+    ],
+    "settled": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ]
+   },
+   "wall": 0.17583084106445312,
+   "support_stable": 11
+  },
+  "two_phase": {
+   "objects": 11,
+   "pairs": 55,
+   "stacked": 2,
+   "colliding_pairs": 0,
+   "colliding_pairs_at": {
+    "1mm": 0,
+    "2mm": 0,
+    "5mm": 0,
+    "10mm": 0
+   },
+   "max_overlap_m": 1.4318391501734148e-05,
+   "table_sunk": 0,
+   "settled": 11,
+   "stacked_settled": 2,
+   "blew_up": false,
+   "overflow": false,
+   "sim_time": 5.0,
+   "per_object": {
+    "stacked": [
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     true,
+     true
+    ],
+    "moved_m": [
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "turned_deg": [
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "settled": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ]
+   },
+   "wall": 0.17209911346435547,
+   "support_stable": 11,
+   "fell_off_table": 0
+  },
+  "phase1_seconds": null,
+  "phase2_seconds": 0.14395608300401364
+ },
+ "p28": {
+  "phase1": {
+   "objects": 9,
+   "pairs": 36,
+   "stacked": 0,
+   "colliding_pairs": 2,
+   "colliding_pairs_at": {
+    "1mm": 2,
+    "2mm": 2,
+    "5mm": 2,
+    "10mm": 1
+   },
+   "max_overlap_m": 0.010967381592918764,
+   "table_sunk": 0,
+   "settled": 9,
+   "stacked_settled": 0,
+   "blew_up": false,
+   "overflow": false,
+   "sim_time": 5.0,
+   "per_object": {
+    "stacked": [
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false
+    ],
+    "moved_m": [
+     0.0,
+     0.0,
+     0.001,
+     0.0005,
+     0.0006,
+     0.0109,
+     0.0064,
+     0.0005,
+     0.0015
+    ],
+    "turned_deg": [
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.68,
+     2.24,
+     0.75,
+     0.0,
+     0.0
+    ],
+    "settled": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ]
+   },
+   "wall": 0.15828394889831543,
+   "support_stable": 9
+  },
+  "two_phase": {
+   "objects": 9,
+   "pairs": 36,
+   "stacked": 0,
+   "colliding_pairs": 0,
+   "colliding_pairs_at": {
+    "1mm": 0,
+    "2mm": 0,
+    "5mm": 0,
+    "10mm": 0
+   },
+   "max_overlap_m": 0.0,
+   "table_sunk": 0,
+   "settled": 9,
+   "stacked_settled": 0,
+   "blew_up": false,
+   "overflow": false,
+   "sim_time": 5.0,
+   "per_object": {
+    "stacked": [
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false
+    ],
+    "moved_m": [
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "turned_deg": [
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "settled": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ]
+   },
+   "wall": 0.15437602996826172,
+   "support_stable": 9,
+   "fell_off_table": 0
+  },
+  "phase1_seconds": null,
+  "phase2_seconds": 0.13007187499897555
+ },
+ "p29": {
+  "phase1": {
+   "objects": 12,
+   "pairs": 66,
+   "stacked": 2,
+   "colliding_pairs": 5,
+   "colliding_pairs_at": {
+    "1mm": 7,
+    "2mm": 6,
+    "5mm": 5,
+    "10mm": 3
+   },
+   "max_overlap_m": 0.020000000484287902,
+   "table_sunk": 0,
+   "settled": 11,
+   "stacked_settled": 1,
+   "blew_up": false,
+   "overflow": false,
+   "sim_time": 5.0,
+   "per_object": {
+    "stacked": [
+     false,
+     false,
+     true,
+     false,
+     false,
+     false,
+     true,
+     false,
+     false,
+     false,
+     false,
+     false
+    ],
+    "moved_m": [
+     0.0005,
+     0.0204,
+     0.0274,
+     0.002,
+     0.0049,
+     0.0053,
+     0.0334,
+     0.0005,
+     0.0211,
+     0.0,
+     0.0005,
+     0.013
+    ],
+    "turned_deg": [
+     0.01,
+     0.0,
+     0.0,
+     0.0,
+     0.2,
+     3.98,
+     0.0,
+     0.0,
+     5.16,
+     0.0,
+     0.0,
+     11.3
+    ],
+    "settled": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     false,
+     true,
+     true,
+     true,
+     true,
+     true
+    ]
+   },
+   "wall": 0.19237923622131348,
+   "support_stable": 12
+  },
+  "two_phase": {
+   "objects": 12,
+   "pairs": 66,
+   "stacked": 2,
+   "colliding_pairs": 0,
+   "colliding_pairs_at": {
+    "1mm": 0,
+    "2mm": 0,
+    "5mm": 0,
+    "10mm": 0
+   },
+   "max_overlap_m": 4.1160552187421234e-05,
+   "table_sunk": 0,
+   "settled": 12,
+   "stacked_settled": 2,
+   "blew_up": false,
+   "overflow": false,
+   "sim_time": 5.0,
+   "per_object": {
+    "stacked": [
+     false,
+     false,
+     true,
+     false,
+     false,
+     false,
+     true,
+     false,
+     false,
+     false,
+     false,
+     false
+    ],
+    "moved_m": [
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "turned_deg": [
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "settled": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ]
+   },
+   "wall": 0.18979406356811523,
+   "support_stable": 12,
+   "fell_off_table": 0
+  },
+  "phase1_seconds": null,
+  "phase2_seconds": 0.15726079200248932
+ }
+}

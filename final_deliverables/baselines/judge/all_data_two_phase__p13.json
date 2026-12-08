@@ -1,0 +1,15 @@
+{
+ "scene": "a008",
+ "CwT": 3,
+ "OQR": 5,
+ "LCR": 4,
+ "PP": 3,
+ "reasons": {
+  "CwT": "It is a dining table with plates and a platter, but there is no bread basket or wine bottle and many unrequested items.",
+  "OQR": "Plates, pitcher, jar, cup and fruit are well formed and recognisable.",
+  "LCR": "Plates are placed at random rather than at seats, and small items are scattered without clear grouping.",
+  "PP": "One apple has fallen below the table and another sits at the edge of the table."
+ },
+ "judge": "claude-opus-5-5",
+ "round": "a"
+}

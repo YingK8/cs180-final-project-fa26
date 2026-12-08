@@ -1,0 +1,15 @@
+{
+ "scene": "a029",
+ "CwT": 2,
+ "OQR": 3,
+ "LCR": 3,
+ "PP": 2,
+ "reasons": {
+  "CwT": "A generic office desk with no recognisable telephone or vase of flowers; a clipboard is at best ambiguous.",
+  "OQR": "Several objects are hard to identify, including the black square, the tilted grey cylindrical object and small dark blobs.",
+  "LCR": "Items are scattered in a loose line with no clear front-desk organisation.",
+  "PP": "A large grey object leans at an angle on the paper stack, as if toppled or partly floating."
+ },
+ "judge": "claude-opus-5-5",
+ "round": "a"
+}

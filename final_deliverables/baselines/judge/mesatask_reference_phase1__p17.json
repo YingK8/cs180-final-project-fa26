@@ -1,0 +1,15 @@
+{
+ "scene": "a086",
+ "CwT": 2,
+ "OQR": 5,
+ "LCR": 3,
+ "PP": 6,
+ "reasons": {
+  "CwT": "Only the bottles loosely match an oil bottle; there are no spice jars, mixing bowl or pot.",
+  "OQR": "Bottles, cutting board, tomato and cup are well formed and recognisable.",
+  "LCR": "Sparse, with the two bottles pushed to opposite far ends and a lot of empty counter.",
+  "PP": "All items rest properly on the surface."
+ },
+ "judge": "claude-opus-5-5",
+ "round": "a"
+}

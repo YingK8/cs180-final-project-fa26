@@ -1,0 +1,15 @@
+{
+ "scene": "a016",
+ "CwT": 1,
+ "OQR": 4,
+ "LCR": 1,
+ "PP": 5,
+ "reasons": {
+  "CwT": "Only a desk lamp is present; the toolbox, hammer, screwdrivers and screws are all missing.",
+  "OQR": "The lamp is recognisable but thin, and the base geometry is rough.",
+  "LCR": "The table is almost empty, with one object near the front-right edge.",
+  "PP": "The lamp stands on its base, but it is close to the table edge."
+ },
+ "judge": "claude-opus-5-5",
+ "round": "a"
+}

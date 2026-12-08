@@ -1,0 +1,15 @@
+{
+ "scene": "a088",
+ "CwT": 4,
+ "OQR": 5,
+ "LCR": 6,
+ "PP": 6,
+ "reasons": {
+  "CwT": "It has a notebook, pens in a cup and a pitcher in place of a bottle, but no calculator, and a laptop, lamp and stapler were added.",
+  "OQR": "Laptop, lamp, pen cup, stapler and pitcher are clear; the notebook texture is messy and one small item is unidentifiable.",
+  "LCR": "A natural desk layout: laptop centred, lamp and pens to the side, notebook in front.",
+  "PP": "Everything is stably supported with no visible collisions."
+ },
+ "judge": "claude-opus-5-5",
+ "round": "a"
+}
