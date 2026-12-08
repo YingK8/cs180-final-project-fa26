@@ -102,7 +102,7 @@ def tabletopgen_rows():
 
 
 def density():
-    methods = {'MesaTask-10K held-out tables (real data)': our_rows('mesatask_reference_phase1'),
+    methods = {'Real MesaTask-10K tables (reference, not a method)': our_rows('mesatask_reference_phase1'),
                'Ours, phase 1': our_rows('all_data_phase1'), 'Ours, two-phase': our_rows('all_data_two_phase'),
                'TabletopGen, 18 released scenes': tabletopgen_rows()}
     mean = lambda rows, k: float(np.mean([r[k] for r in rows]))

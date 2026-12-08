@@ -10,9 +10,10 @@ HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[1]
 PROMPTS = json.loads((HERE / 'prompts.json').read_text())
 JUDGE_KEYS = ['CwT', 'OQR', 'LCR', 'PP']
+REFERENCE_NOTE = 'The reference row is real data, not a method. For each prompt it takes one held-out MesaTask table of the same table type: a different table size and different objects from the prompt. It shows what real tables score with this judge and this physics check. Its CwT is what a table gets when it was not made for the prompt.'
 # folder of scenes/ and renders/ -> (row label, scores file, phase key)
 METHODS = {
-    'mesatask_reference_phase1': ('MesaTask-10K held-out tables (real data, reference)', 'mesatask_reference', 'phase1'),
+    'mesatask_reference_phase1': ('Real MesaTask-10K tables of the same table type (reference; not made for the prompts)', 'mesatask_reference', 'phase1'),
     'all_data_phase1': ('Ours, phase 1 only (trained on all 4 datasets, generation masked to MesaTask)', 'all_data', 'phase1'),
     'all_data_two_phase': ('Ours, two-phase (trained on all 4 datasets, generation masked to MesaTask)', 'all_data', 'two_phase'),
     'mesatask_only_phase1': ('Ours, phase 1 only (retrained on MesaTask only)', 'mesatask_only', 'phase1'),
@@ -143,7 +144,10 @@ def main():
             scores = '<br>' + ' '.join(f'{k} {j[k] if j.get(k) is not None else "n/a"}' for k in JUDGE_KEYS)
         return f'<td><img src="renders/{name}.{kind}">{scores}</td>'
 
-    shown = [f for f in METHODS if f != 'tabletopgen' and f in results]
+    shown = [f for f in METHODS if f not in ('tabletopgen', 'mesatask_reference_phase1') and f in results]   # the reference tables are not the prompts' scenes
+    reference = sorted((HERE / 'renders').glob('mesatask_reference_phase1__p??.gif'))
+    reference_html = ('<h2>Real MesaTask tables (reference, not a method)</h2><p>' + REFERENCE_NOTE + '</p><div class="row">' + ''.join(
+        f'<figure><img src="renders/{p.name}"><figcaption>type matched to {p.stem.split("__")[1]}</figcaption></figure>' for p in reference) + '</div>')
     grid = '<table><tr><th>Prompt</th>' + ''.join(f'<th>{html.escape(METHODS[f][0])}</th>' for f in shown) + '</tr>'
     for p in PROMPTS:
         grid += (f"<tr><td class='prompt'><b>{p['id']}</b> {html.escape(p['prompt'])}<br><i>{p['table_type']}, {p['width_m']} x {p['depth_m']} m</i></td>"
@@ -165,13 +169,14 @@ table{{border-collapse:collapse;margin:12px 0}}th,td{{border:1px solid #ccc;padd
 th{{background:#f1f1f1}}td.prompt{{text-align:left;max-width:220px}}td img{{width:250px;display:block}}
 .row{{display:flex;flex-wrap:wrap;gap:8px}}figure{{margin:0}}figure img{{width:280px}}figcaption{{font-size:12px;text-align:center}}pre{{white-space:pre-wrap}}</style>
 <h1>Two-phase tabletop pipeline: baselines in the style of TabletopGen</h1>
-<p>Phase 1: the stacking model picks each object's class, size and support and places it with a flow. Phase 2: the boxes are released in MuJoCo and settle for 5 s. Objects are drawn as coloured MesaTask models stretched into their boxes. Full definitions and deviations from the paper: results.md.</p>
+<p>Phase 1: the stacking model picks each object's class, size and support and places it with a flow. Phase 2: a real MesaTask model takes the place of every box, is lowered onto its support, and the scene settles in MuJoCo for 5 s. Phase-1 pictures draw MesaTask models stretched into the boxes; two-phase pictures draw the models the physics used. Full definitions and deviations from the paper: results.md.</p>
 <h2>Metrics</h2><p>↑ higher is better, ↓ lower is better. CwT, OQR, LCR, PP and Avg are judge scores from 1 to 7. Col_O, Col_S, DSS and SS are percentages.</p>{md_table_html(table)}
 {density_html}
 {phase2_html}
 <h2>How a scene is made, and side by side</h2>
-<p>Phase-1 columns play the generation: objects appear one at a time and move along their flow. Two-phase columns play the 5 s of physics, starting from the phase-1 result. Scores under a picture are the judge's for that scene.</p>{grid}
+<p>Phase-1 columns play the generation: objects appear one at a time and move along their flow. Two-phase columns play the 5 s of physics on the real models placed from the phase-1 result. Scores under a picture are the judge's for that scene.</p>{grid}
 <h2>Final scenes, still</h2>{stills}
+{reference_html}
 <h2>TabletopGen's released scenes, same camera</h2>{ttg_html}
 <h2>Notes</h2><pre>{html.escape(notes)}</pre><pre>{html.escape(timing_notes)}</pre>'''
     (HERE / 'report.html').write_text(page)
