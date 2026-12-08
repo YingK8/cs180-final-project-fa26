@@ -125,7 +125,7 @@ def main():
     (HERE / 'results.json').write_text(json.dumps(dict(methods=results, timing=times, training=training,
                                                         published_text_driven=PUBLISHED_TEXT), indent=1))
 
-    head = '| Method | Scenes | Objects / scene | CwT ↑ | OQR ↑ | LCR ↑ | PP ↑ | Avg ↑ | Col_O % ↓ | Col_S % ↓ | DSS % ↑ | SS % ↑ | Training time (Kaggle T4) | Runtime s / scene ↓ |\n|---|---|---|---|---|---|---|---|---|---|---|---|---|---|\n'
+    head = '| Method | Scenes | Objects / scene | Consistency with text ↑ | Object quality and recognizability ↑ | Layout coherence and realism ↑ | Physical plausibility ↑ | Average judge score ↑ | Object pairs that collide % ↓ | Scenes with a collision % ↓ | Objects that stay put in 5 s of simulation % ↑ | Objects centred over their support % ↑ | Training time (Kaggle T4) | Generation time, seconds per scene ↓ |\n|---|---|---|---|---|---|---|---|---|---|---|---|---|---|\n'
     table = head
     ours = times.get('all_data')
     for folder, r in results.items():
@@ -140,7 +140,7 @@ def main():
         table += f'| {name} | 30 | n/a | {cwt:.2f} | {oqr:.2f} | {lcr:.2f} | {pp:.2f} | {avg:.2f} | {col_o:.2f} | {col_s:.1f} | n/a | n/a | {'none: training-free' if name.startswith('TabletopGen') else 'not stated'} | not stated |\n'
     table = bold_best(table)
     notes = (HERE / 'results_notes.md').read_text()
-    (HERE / 'results.md').write_text('# Text-driven comparison in the style of TabletopGen Table 2\n\n↑ higher is better, ↓ lower is better. CwT, OQR, LCR, PP and Avg are judge scores from 1 to 7. Col_O, Col_S, DSS and SS are percentages.\n\n' + table + '\n' + notes)
+    (HERE / 'results.md').write_text('# Text-driven comparison in the style of TabletopGen Table 2\n\n↑ higher is better, ↓ lower is better. The first five score columns are judge scores from 1 to 7. Under the pictures they are abbreviated: CwT consistency with text, OQR object quality and recognizability, LCR layout coherence and realism, PP physical plausibility. In the paper, the two collision columns are called Col_O and Col_S, and the two stability columns DSS and SS.\n\n' + table + '\n' + notes)
 
     t = '| Model | Training data | Steps | Training time (Kaggle T4) |\n|---|---|---|---|\n'
     for row in training:
@@ -195,7 +195,7 @@ th{{background:#f1f1f1}}td.prompt{{text-align:left;max-width:220px}}td img{{widt
 .row{{display:flex;flex-wrap:wrap;gap:8px}}figure{{margin:0}}figure img{{width:280px}}figcaption{{font-size:12px;text-align:center}}pre{{white-space:pre-wrap}}</style>
 <h1>Two-phase tabletop pipeline: baselines in the style of TabletopGen</h1>
 <p>Phase 1: the stacking model picks each object's class, size and support and places it with a flow. Phase 2: a real MesaTask model takes the place of every box, is lowered onto its support, and the scene settles in MuJoCo for 5 s. Phase-1 pictures draw MesaTask models stretched into the boxes; two-phase pictures draw the models the physics used. Full definitions and deviations from the paper: results.md.</p>
-<h2>Metrics</h2><p>↑ higher is better, ↓ lower is better. CwT, OQR, LCR, PP and Avg are judge scores from 1 to 7. Col_O, Col_S, DSS and SS are percentages.</p>{md_table_html(table)}
+<h2>Metrics</h2><p>↑ higher is better, ↓ lower is better. The first five score columns are judge scores from 1 to 7. Under the pictures they are abbreviated: CwT consistency with text, OQR object quality and recognizability, LCR layout coherence and realism, PP physical plausibility. In the paper, the two collision columns are called Col_O and Col_S, and the two stability columns DSS and SS.</p>{md_table_html(table)}
 {density_html}
 {phase2_html}
 <h2>How a scene is made, and side by side</h2>
