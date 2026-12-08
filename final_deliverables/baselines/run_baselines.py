@@ -44,14 +44,18 @@ FRAME_S, FRAMES = 0.1, 50          # phase 2: 50 frames of 0.1 s = benchmark.SET
 def objects_that_fit(g, boxes, supports, trajectories, outline):
     """Without the stop choice the model fills all MAX_TABLE_OBJECTS slots, far more than a table holds. Keeps, in
     the order generated, each object that fits: its box meets no kept box, a table object lies wholly on the table,
-    and a stacked object's support was kept. Uses the generator's own overlap and overhang functions."""
+    and a stacked object's support was kept and the object lies wholly on it, bottom no lower than the support's top
+    (share_off_support's own 5 mm slack). Uses the generator's own overlap and overhang functions."""
     kept = []
     for i in range(len(boxes)):
         lifted = boxes[i:i + 1].clone()
         lifted[:, 2] += 0.001  # touching is not overlapping, as in generate_table
         if supports[i] >= 0 and supports[i] not in kept:
             continue
-        if supports[i] < 0 and g['share_off_support'](boxes[i:i + 1], None, outline).sum() > 0:
+        support_box = boxes[supports[i]] if supports[i] >= 0 else None
+        if g['share_off_support'](boxes[i:i + 1], support_box, outline).sum() > 0:
+            continue
+        if support_box is not None and boxes[i, 2] - boxes[i, 5] / 2 < support_box[2] + support_box[5] / 2 - 0.005:
             continue
         if kept and g['overlap_fraction'](lifted[:, None], boxes[kept][None]).sum() > 0:
             continue
@@ -59,9 +63,10 @@ def objects_that_fit(g, boxes, supports, trajectories, outline):
     return boxes[kept], [kept.index(supports[i]) if supports[i] >= 0 else -1 for i in kept], [trajectories[i] for i in kept]
 
 
-def fill_table(g, model, table_index, seconds, seed=0):
+def fill_table(g, model, table_index, seconds, seed=0, stack_after_s=None):
     """One table filled for `seconds`: generate_table's own step, but an object is kept only if it fits (objects_that_fit),
-    and the next object is conditioned on the kept objects alone. No cap on the number of objects."""
+    and the next object is conditioned on the kept objects alone. No cap on the number of objects.
+    After `stack_after_s` seconds the table is no longer offered as a support, so every further object is stacked."""
     import torch
     generator = torch.Generator().manual_seed(seed)
     outline = g['tables']['table_outlines'][table_index]
@@ -77,7 +82,10 @@ def fill_table(g, model, table_index, seconds, seed=0):
             logits = model.class_logits(scene)[0].float().masked_fill(~g['class_can_be_placed'], -float('inf'))
             next_class = torch.multinomial(logits.softmax(-1), 1, generator=generator)
             size = g['real_size_of_class'](next_class, table_source[0], generator)
-            support = torch.multinomial(model.support_logits(scene, support_tokens, padding, next_class, size)[0].softmax(-1), 1, generator=generator).item() - 1
+            support_logits = model.support_logits(scene, support_tokens, padding, next_class, size)[0].float()
+            if stack_after_s is not None and len(boxes) and time.perf_counter() - start > stack_after_s:
+                support_logits[0] = -float('inf')   # index 0 is the table
+            support = torch.multinomial(support_logits.softmax(-1), 1, generator=generator).item() - 1
             anchors = g['support_anchors'](boxes[None], torch.tensor([support])) if len(boxes) else torch.zeros(1, 3)
             placements = torch.randn(draws, 4, generator=generator)
             path = [placements]
@@ -97,9 +105,11 @@ def fill_table(g, model, table_index, seconds, seed=0):
     return boxes, supports, trajectories
 
 
-def generate(tag, run_dir=None, fill_prompt=None, fill_seconds=60):
+def generate(tag, run_dir=None, fill_prompt=None, fill_seconds=60, fill_width_m=None, fill_depth_m=None, stack_after_s=None):
     import torch
     from scipy.spatial import ConvexHull
+    if fill_width_m:   # the fill on a table of another size, e.g. a small one: once it is full only stacked objects still fit
+        next(p for p in PROMPTS if p['id'] == fill_prompt).update(width_m=float(fill_width_m), depth_m=float(fill_depth_m))
     if run_dir:
         M.RUN = Path(run_dir).resolve()
         M.NOTEBOOK = M.RUN / 'notebook.ipynb'
@@ -121,7 +131,7 @@ def generate(tag, run_dir=None, fill_prompt=None, fill_seconds=60):
         if fill_prompt:
             if p['id'] != fill_prompt:
                 continue
-            boxes, supports, trajectories = fill_table(g, model, i, float(fill_seconds), seed=i)
+            boxes, supports, trajectories = fill_table(g, model, i, float(fill_seconds), seed=i, stack_after_s=stack_after_s and float(stack_after_s))
         else:
             boxes, supports = generate_table(model, i, seed=i, trajectories=trajectories)
             boxes, supports, trajectories = objects_that_fit(g, boxes, supports, trajectories, g['tables']['table_outlines'][i])
