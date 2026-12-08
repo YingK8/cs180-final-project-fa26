@@ -7,9 +7,10 @@ Every MesaTask model of the classes in the phase-1 scenes is imported into Tim's
 
 Input: the kernel mesatask-mesh-library (library.json, meshes.zip). The repo files are packed into PAYLOAD:
 
-  python transfer_two_phase.py pack <folder>   writes <folder>/transfer_two_phase.py and kernel-metadata.json
+  python transfer_two_phase.py pack <folder> [tag] [boxes]   writes <folder>/transfer_two_phase.py and kernel-metadata.json
+                                                             boxes: draw combined_gif.py's boxes-first GIFs instead
   kaggle kernels push -p <folder>
-  python transfer_two_phase.py local <folder>  the same run on this machine (needs .kaggle-outputs/mesatask-mesh-library)
+  python transfer_two_phase.py local <folder> [tag] [boxes]  the same run on this machine (needs .kaggle-outputs/mesatask-mesh-library)
 
 Output in /kaggle/working: scenes/<prompt id>.json, scores.json, all_data_two_phase__<prompt id>.gif and .png,
 pool.json (asset id -> class, MesaTask uid).
@@ -21,9 +22,11 @@ PAYLOAD = ''
 STACKGEN = ['__init__', 'paths', 'assets', 'sim', 'geometry', 'planner', 'targets', 'bridge', 'benchmark', 'scans', 'build_assets']
 PACKED = [f'tim_experiments/stack_datagen/stackgen/{module}.py' for module in STACKGEN] + [
     'final_deliverables/baselines/run_baselines.py', 'final_deliverables/baselines/prompts.json',
+    'final_deliverables/baselines/combined_gif.py', 'final_deliverables/baselines/transfer_kernel/transfer_two_phase.py',
     'kevin_experiments/stacking/render_3d/render_scenes.py']
 SCENES = 'final_deliverables/baselines/scenes/{tag}_phase1'
 TAG = 'all_data'
+BOXES_FIRST = False
 
 # MuJoCo refuses some models (a few mm across: "inertia must satisfy A + B >= C"). Their files are removed, so the pool skips them.
 DROP_UNUSABLE = """
@@ -55,7 +58,9 @@ def pack(folder):
             archive.addfile(info, io.BytesIO(data))
     folder.mkdir(parents=True, exist_ok=True)
     payload = base64.b64encode(packed.getvalue()).decode()
-    (folder / here.name).write_text(here.read_text().replace("PAYLOAD = ''", f"PAYLOAD = '{payload}'", 1))
+    (folder / here.name).write_text(here.read_text().replace("PAYLOAD = ''", f"PAYLOAD = '{payload}'", 1)
+                                     .replace("TAG = 'all_data'", f'TAG = {TAG!r}', 1)
+                                     .replace('BOXES_FIRST = False', f'BOXES_FIRST = {BOXES_FIRST}', 1))
     shutil.copy(here.parent / 'kernel-metadata.json', folder)
     print(f'{len(payload) / 1e6:.2f} MB of payload in', folder)
 
@@ -126,6 +131,10 @@ def main(local_out=None):
         shutil.copy(path, out / 'scenes')
     shutil.copy(baselines / f'scores/{TAG}.json', out / 'scores.json')
 
+    if BOXES_FIRST:
+        for path in settled:
+            subprocess.run([sys.executable, '-W', 'ignore', str(baselines / 'combined_gif.py'), TAG, path.stem, 'boxes'], cwd=repo, check=True)
+        return
     source = (repo / 'kevin_experiments/stacking/render_3d/render_scenes.py').read_text()
     draw = {'__name__': 'render_scenes'}
     exec(source[:source.rindex('\nmain()')], draw)             # its functions and its pip installs, not its main()
@@ -144,6 +153,6 @@ def main(local_out=None):
 
 
 if __name__ == '__main__':
-    if sys.argv[1:2] == ['local'] and sys.argv[3:]:
-        TAG = sys.argv[3]                                      # local <folder> <tag>: another set of phase-1 scenes
+    if sys.argv[1:2] in (['local'], ['pack']) and sys.argv[3:]:
+        TAG, BOXES_FIRST = sys.argv[3], sys.argv[4:5] == ['boxes']   # another set of phase-1 scenes
     pack(sys.argv[2]) if sys.argv[1:2] == ['pack'] else main(sys.argv[2] if sys.argv[1:2] == ['local'] else None)
