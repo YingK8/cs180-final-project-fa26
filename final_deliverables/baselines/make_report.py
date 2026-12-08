@@ -151,16 +151,16 @@ def main():
     for name, cwt, oqr, lcr, pp, avg, col_o, col_s in PUBLISHED_TEXT:
         table += f'| {name} | 30 | n/a | n/a | n/a | {cwt:.2f} | {oqr:.2f} | {lcr:.2f} | {pp:.2f} | {avg:.2f} | {col_o:.2f} | {col_s:.1f} | n/a | n/a | {'none: training-free' if name.startswith('TabletopGen') else 'not stated'} | not stated |\n'
     table = bold_best(table)
-    per_second = ('| Method | Seconds per scene ↓ | Objects placed per second ↑ | Objects that stay put per second ↑ '
-                  '| Collision-free scenes per minute ↑ | Table covered, % per second ↑ | Average judge score per second ↑ |\n' + '| --- ' * 7 + '|\n')
+    per_second = ('| Method | Objects per scene | Seconds per scene ↓ | Objects placed per second ↑ | Objects that stay put per second ↑ '
+                  '| Collision-free scenes per minute ↑ | Table covered, % per second ↑ | Average judge score per second ↑ |\n' + '| --- ' * 8 + '|\n')
     for folder, r in results.items():
         tag = folder.split('_phase1')[0].split('_two_phase')[0]
         if tag not in times:
             continue
         seconds = times[tag]['phase1_scene'] + times[tag]['phase2_scene'] * folder.endswith('two_phase')
-        per_second += (f"| {r['label']} | {seconds:.2f} | {r['objects_per_scene'] / seconds:.2f} | {r['objects_per_scene'] * r['dss'] / 100 / seconds:.2f} "
+        per_second += (f"| {r['label']} | {r['objects_per_scene']:.1f} | {seconds:.2f} | {r['objects_per_scene'] / seconds:.2f} | {r['objects_per_scene'] * r['dss'] / 100 / seconds:.2f} "
                        f"| {60 * (1 - r['col_s'] / 100) / seconds:.2f} | {r['table_covered_percent'] / seconds:.2f} | {fmt(r['Avg'] and r['Avg'] / seconds, 3)} |\n")
-    per_second = bold_best(per_second) + '| TabletopGen (released scenes and published numbers) | not stated | n/a | n/a | n/a | n/a | n/a |\n'
+    per_second = bold_best(per_second) + '| TabletopGen, 18 released gallery scenes | 7.2 | not stated | n/a | n/a | n/a | n/a | n/a |\n'
     (HERE / 'per_second.md').write_text('# Metrics for each second of generation\n\n' + per_second + '\n' + PER_SECOND_NOTE + '\n')
     notes = (HERE / 'results_notes.md').read_text()
     (HERE / 'results.md').write_text('# Text-driven comparison in the style of TabletopGen Table 2\n\n↑ higher is better, ↓ lower is better. The first five score columns are judge scores from 1 to 7. Under the pictures they are abbreviated: CwT consistency with text, OQR object quality and recognizability, LCR layout coherence and realism, PP physical plausibility. In the paper, the two collision columns are called Col_O and Col_S, and the two stability columns DSS and SS.\n\n' + table + '\n' + notes)

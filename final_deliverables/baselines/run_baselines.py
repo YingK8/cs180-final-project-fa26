@@ -5,6 +5,7 @@
            With a pool, bridge.py's transfer first puts a real model in place of every box (transfer_kernel/).
 
   generate <tag> [run_dir]  phase 1, one scene per prompt            -> scenes/<tag>_phase1/<prompt id>.json
+  generate <tag> '' <prompt id> [seconds]  one table filled for 60 s, keeping only objects that fit (fill_table)
   settle <tag> [pool]       phase 2 and the scores of both phases    -> scenes/<tag>_two_phase/, scores/<tag>.json
   render_file [folders]     scenes (all, or the named folders of scenes/) -> render_kernel/scenes_to_render.json
 
@@ -53,7 +54,45 @@ def objects_that_fit(g, boxes, supports, trajectories, outline):
     return boxes[kept], [kept.index(supports[i]) if supports[i] >= 0 else -1 for i in kept], [trajectories[i] for i in kept]
 
 
-def generate(tag, run_dir=None):
+def fill_table(g, model, table_index, seconds, seed=0):
+    """One table filled for `seconds`: generate_table's own step, but an object is kept only if it fits (objects_that_fit),
+    and the next object is conditioned on the kept objects alone. No cap on the number of objects."""
+    import torch
+    generator = torch.Generator().manual_seed(seed)
+    outline = g['tables']['table_outlines'][table_index]
+    table_source, table_type = g['table_tensors']['table_sources'][table_index][None], g['table_tensors']['table_types'][table_index][None]
+    draws, steps = g['CANDIDATE_PLACEMENTS'], g['EULER_STEPS']
+    wide = lambda values: values.expand(draws, *values.shape[1:])
+    boxes, supports, trajectories, tried, start = torch.zeros(0, 8), [], [], 0, time.perf_counter()
+    with torch.no_grad():
+        while time.perf_counter() - start < seconds:
+            tried += 1
+            padding = torch.zeros(1, len(boxes), dtype=torch.bool)
+            scene, scene_padding, support_tokens = model.encode_scene(outline[None], table_type, g['box_to_pose'](boxes)[None], boxes[None, :, 6].long(), padding)
+            logits = model.class_logits(scene)[0].float().masked_fill(~g['class_can_be_placed'], -float('inf'))
+            next_class = torch.multinomial(logits.softmax(-1), 1, generator=generator)
+            size = g['real_size_of_class'](next_class, table_source[0], generator)
+            support = torch.multinomial(model.support_logits(scene, support_tokens, padding, next_class, size)[0].softmax(-1), 1, generator=generator).item() - 1
+            anchors = g['support_anchors'](boxes[None], torch.tensor([support])) if len(boxes) else torch.zeros(1, 3)
+            placements = torch.randn(draws, 4, generator=generator)
+            path = [placements]
+            for step in range(steps):
+                t = torch.full((draws,), step / steps)
+                placements = placements + model.placement_velocity(wide(scene), wide(scene_padding), wide(support_tokens[:, support + 1]), placements, t,
+                                                                   next_class.expand(draws), wide(size)).float() / steps
+                path.append(placements)
+            path_boxes = g['placement_to_box'](torch.stack(path), size.expand(steps + 1, draws, 3), next_class.expand(steps + 1, draws), anchors.expand(steps + 1, draws, 3))
+            for d in range(draws):   # the first draw that fits
+                candidate = torch.cat([boxes, path_boxes[-1, d][None]])
+                if len(objects_that_fit(g, candidate, supports + [support], trajectories + [None], outline)[0]) == len(candidate):
+                    boxes, supports = candidate, supports + [support]
+                    trajectories.append(path_boxes[:, d].numpy().round(4).tolist())
+                    break
+    print(f'[fill] {len(boxes)} of {tried} proposed objects fit', flush=True)
+    return boxes, supports, trajectories
+
+
+def generate(tag, run_dir=None, fill_prompt=None, fill_seconds=60):
     import torch
     from scipy.spatial import ConvexHull
     if run_dir:
@@ -74,8 +113,13 @@ def generate(tag, run_dir=None):
     out.mkdir(parents=True, exist_ok=True)
     for i, p in enumerate(PROMPTS):
         trajectories, t0 = [], time.perf_counter()
-        boxes, supports = generate_table(model, i, seed=i, trajectories=trajectories)
-        boxes, supports, trajectories = objects_that_fit(g, boxes, supports, trajectories, g['tables']['table_outlines'][i])
+        if fill_prompt:
+            if p['id'] != fill_prompt:
+                continue
+            boxes, supports, trajectories = fill_table(g, model, i, float(fill_seconds), seed=i)
+        else:
+            boxes, supports = generate_table(model, i, seed=i, trajectories=trajectories)
+            boxes, supports, trajectories = objects_that_fit(g, boxes, supports, trajectories, g['tables']['table_outlines'][i])
         seconds = time.perf_counter() - t0
         boxes = boxes.numpy()
         (out / f'{p["id"]}.json').write_text(json.dumps(dict(
