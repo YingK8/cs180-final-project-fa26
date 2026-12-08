@@ -33,6 +33,12 @@ def pct(a, b):
     return 100.0 * a / b if b else None
 
 
+PER_SECOND_NOTE = ("Each value is the metric of the main table divided by the generation time of one scene. Times are phase 1 (PyTorch) plus, "
+                   "for two-phase rows, phase 2 (MuJoCo), on an Apple M1 Pro CPU: no GPU, no MLX. TabletopGen has no values because neither "
+                   "its paper, its project page nor its code repository states a generation time, and it could not be run here: it needs paid "
+                   "Seedream, Hunyuan3D and OpenRouter keys, a CUDA machine and Isaac Sim.")
+
+
 def fmt(v, digits=2):
     return 'n/a' if v is None else f'{v:.{digits}f}'
 
@@ -130,7 +136,7 @@ def main():
     (HERE / 'results.json').write_text(json.dumps(dict(methods=results, timing=times, training=training,
                                                         published_text_driven=PUBLISHED_TEXT), indent=1))
 
-    head = '| Method | Scenes | Objects / scene | Objects / m² | Table covered % | Consistency with text ↑ | Object quality and recognizability ↑ | Layout coherence and realism ↑ | Physical plausibility ↑ | Average judge score ↑ | Object pairs that collide % ↓ | Scenes with a collision % ↓ | Objects that stay put in 5 s of simulation % ↑ | Objects centred over their support % ↑ | Training time (Kaggle T4) | Generation time, seconds per scene ↓ |\n|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|\n'
+    head = '| Method | Scenes | Objects / scene | Objects / m² | Table covered % | Consistency with text ↑ | Object quality and recognizability ↑ | Layout coherence and realism ↑ | Physical plausibility ↑ | Average judge score ↑ | Object pairs that collide % ↓ | Scenes with a collision % ↓ | Objects that stay put in 5 s of simulation % ↑ | Objects centred over their support % ↑ | Training time (Kaggle T4) | Generation time, seconds per scene (M1 Pro CPU) ↓ |\n|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|\n'
     table = head
     ours = times.get('all_data')
     for folder, r in results.items():
@@ -145,6 +151,17 @@ def main():
     for name, cwt, oqr, lcr, pp, avg, col_o, col_s in PUBLISHED_TEXT:
         table += f'| {name} | 30 | n/a | n/a | n/a | {cwt:.2f} | {oqr:.2f} | {lcr:.2f} | {pp:.2f} | {avg:.2f} | {col_o:.2f} | {col_s:.1f} | n/a | n/a | {'none: training-free' if name.startswith('TabletopGen') else 'not stated'} | not stated |\n'
     table = bold_best(table)
+    per_second = ('| Method | Seconds per scene ↓ | Objects placed per second ↑ | Objects that stay put per second ↑ '
+                  '| Collision-free scenes per minute ↑ | Table covered, % per second ↑ | Average judge score per second ↑ |\n' + '| --- ' * 7 + '|\n')
+    for folder, r in results.items():
+        tag = folder.split('_phase1')[0].split('_two_phase')[0]
+        if tag not in times:
+            continue
+        seconds = times[tag]['phase1_scene'] + times[tag]['phase2_scene'] * folder.endswith('two_phase')
+        per_second += (f"| {r['label']} | {seconds:.2f} | {r['objects_per_scene'] / seconds:.2f} | {r['objects_per_scene'] * r['dss'] / 100 / seconds:.2f} "
+                       f"| {60 * (1 - r['col_s'] / 100) / seconds:.2f} | {r['table_covered_percent'] / seconds:.2f} | {fmt(r['Avg'] and r['Avg'] / seconds, 3)} |\n")
+    per_second = bold_best(per_second) + '| TabletopGen (released scenes and published numbers) | not stated | n/a | n/a | n/a | n/a | n/a |\n'
+    (HERE / 'per_second.md').write_text('# Metrics for each second of generation\n\n' + per_second + '\n' + PER_SECOND_NOTE + '\n')
     notes = (HERE / 'results_notes.md').read_text()
     (HERE / 'results.md').write_text('# Text-driven comparison in the style of TabletopGen Table 2\n\n↑ higher is better, ↓ lower is better. The first five score columns are judge scores from 1 to 7. Under the pictures they are abbreviated: CwT consistency with text, OQR object quality and recognizability, LCR layout coherence and realism, PP physical plausibility. In the paper, the two collision columns are called Col_O and Col_S, and the two stability columns DSS and SS.\n\n' + table + '\n' + notes)
 
@@ -208,7 +225,7 @@ th{{background:#f1f1f1}}td.prompt{{text-align:left;max-width:220px}}td img{{widt
 .row{{display:flex;flex-wrap:wrap;gap:8px}}figure{{margin:0}}figure img{{width:280px}}figcaption{{font-size:12px;text-align:center}}pre{{white-space:pre-wrap}}</style>
 <h1>Two-phase tabletop pipeline: baselines in the style of TabletopGen</h1>
 <p>Phase 1: the stacking model picks each object's class, size and support and places it with a flow. Phase 2: a real MesaTask model takes the place of every box, is lowered onto its support, and the scene settles in MuJoCo for 5 s. Phase-1 pictures draw MesaTask models stretched into the boxes; two-phase pictures draw the models the physics used. Full definitions and deviations from the paper: results.md.</p>
-<h2>Metrics</h2><p>↑ higher is better, ↓ lower is better. The first five score columns are judge scores from 1 to 7. Under the pictures they are abbreviated: CwT consistency with text, OQR object quality and recognizability, LCR layout coherence and realism, PP physical plausibility. In the paper, the two collision columns are called Col_O and Col_S, and the two stability columns DSS and SS.</p>{md_table_html(table)}
+<h2>Metrics</h2><p>↑ higher is better, ↓ lower is better. The first five score columns are judge scores from 1 to 7. Under the pictures they are abbreviated: CwT consistency with text, OQR object quality and recognizability, LCR layout coherence and realism, PP physical plausibility. In the paper, the two collision columns are called Col_O and Col_S, and the two stability columns DSS and SS.</p>{md_table_html(table)}<h2>Metrics for each second of generation</h2>{md_table_html(per_second)}<p>{PER_SECOND_NOTE}</p>
 {matched_html}
 {density_html}
 {phase2_html}
