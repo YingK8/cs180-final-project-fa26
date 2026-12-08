@@ -3,6 +3,7 @@
 Output /kaggle/working/tabletopgen_footprints.json: per scene, per node in file order: name, footprint_m2 (smallest
 rectangle around the object seen from above, as our boxes are), hull_m2 (convex outline seen from above), height_m.
 """
+import re
 import json, math, subprocess, sys
 from pathlib import Path
 
@@ -26,8 +27,7 @@ for glb in sorted(gallery.rglob('*.glb')):
         nodes.append(dict(name=str(node), footprint_m2=float(rectangle[0] * rectangle[1]), hull_m2=float(hull.volume),
                           height_m=float(np.ptp(points[:, 1])), bottom_m=float(points[:, 1].min())))
     # the table top's outline, as render_tabletopgen.py finds it: x right, y back, centred, in metres
-    named = [k for k, n in enumerate(nodes) if n['name'].lower().startswith('table')]
-    table = named[0] if len(named) == 1 else max(range(len(nodes)), key=lambda k: nodes[k]['hull_m2'])
+    table, = [k for k, n in enumerate(nodes) if re.fullmatch(r'table_\d+', n['name'])]  # every released scene has exactly one
     top = float(np.median([n['bottom_m'] for k, n in enumerate(nodes) if k != table]))
     transform, geometry = loaded.graph[list(loaded.graph.nodes_geometry)[table]]
     points = trimesh.transform_points(loaded.geometry[geometry].vertices, transform)

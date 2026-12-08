@@ -22,7 +22,7 @@ last frame of each as PNG, picks.json, failures.json and failure_*.gif
 (with the first and last frame as PNG).
 """
 
-import gzip, itertools, json, math, os, re, subprocess, sys, tarfile
+import gzip, json, math, os, re, subprocess, sys, tarfile
 import threading, time
 from pathlib import Path
 
@@ -201,31 +201,20 @@ def lighter_mesh(mesh):
     return mesh
 
 
-def upright_model(uid, layout_size):
-    """The model's meshes, turned so its axes are the layout's x, y, z
-    (z up): the axis order whose scale to the layout size is most even."""
+def upright_model(uid):
+    """The model's meshes, turned z up. The files are y up (glTF);
+    MesaTask's own loader (dataset/reconstruct_blender.py) turns every model
+    the same way, and its layout sizes are x, y, z of the turned model."""
     loaded = trimesh.load(ASSET_DIR / f'{uid}.glb', force='scene',
                           process=False)
+    y_up_to_z_up = trimesh.transformations.rotation_matrix(
+        math.pi / 2, [1, 0, 0])
     meshes = []
     for node in loaded.graph.nodes_geometry:
         transform, geometry_name = loaded.graph[node]
         mesh = loaded.geometry[geometry_name].copy()
-        mesh.apply_transform(transform)
+        mesh.apply_transform(y_up_to_z_up @ transform)
         meshes.append(lighter_mesh(mesh))
-    extents = loaded.bounds[1] - loaded.bounds[0]
-    log_layout_size = np.log(np.maximum(layout_size, 1e-4))
-    axis_order = min(
-        itertools.permutations(range(3)),
-        key=lambda order: np.ptp(
-            log_layout_size - np.log(np.maximum(extents[list(order)], 1e-6))
-        ),
-    )
-    turn = np.eye(4)
-    turn[:3, :3] = np.eye(3)[list(axis_order)]
-    if np.linalg.det(turn[:3, :3]) < 0:  # keep it a turn, not a mirror
-        turn[0, :3] *= -1
-    for mesh in meshes:
-        mesh.apply_transform(turn)
     return meshes
 
 
@@ -513,7 +502,7 @@ def dry_run(scene_data):
     )
     stand_in.visual.vertex_colors = [90, 140, 200, 255]
     stand_in.export(ASSET_DIR / 'stand_in.glb')
-    model = upright_model('stand_in', [0.1, 0.1, 0.2])
+    model = upright_model('stand_in')
     object_meshes = [placed_meshes(model, box) for box in scene_data['boxes']]
     object_meshes[0] = grey_box(scene_data['boxes'][0])
     write_gif('after', scene_data, object_meshes, Path('/kaggle/tmp'))
@@ -562,8 +551,7 @@ def main():
                 object_meshes.append(grey_box(box))
                 continue
             if pick['uid'] not in models:
-                models[pick['uid']] = upright_model(pick['uid'],
-                                                    pick['layout_size'])
+                models[pick['uid']] = upright_model(pick['uid'])
             object_meshes.append(placed_meshes(models[pick['uid']], box))
         meshes_by_scene[name] = object_meshes
     for name in scenes:

@@ -92,8 +92,7 @@ def tabletopgen_rows():
     stacked = {r['scene']: dict(zip(r['real']['names'], r['real']['per_object']['stacked'])) for r in scored}
     rows = []
     for scene, nodes in footprints.items():
-        tables = [n for n in nodes if n['name'].lower().startswith('table')]
-        table = tables[0] if len(tables) == 1 else max(nodes, key=lambda n: n['hull_m2'])   # as Tim's importer picks it
+        table, = [n for n in nodes if 'table_outline' in n]   # marked by tabletopgen_footprints.py
         objects = [n for n in nodes if n is not table]
         on_table = [n for n in objects if not stacked[scene].get(n['name'], False)]
         rows.append(dict(table_m2=table['hull_m2'], objects=len(objects), on_table=len(on_table),

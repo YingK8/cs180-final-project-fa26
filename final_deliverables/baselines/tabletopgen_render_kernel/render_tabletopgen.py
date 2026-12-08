@@ -5,6 +5,7 @@ kevin_experiments/stacking/render_3d/render_scenes.py: a Kaggle script kernel, C
 Output in /kaggle/working per scene: tabletopgen__{scene}.gif (turning), tabletopgen__{scene}.png,
 tabletopgen__{scene}_front.png and tabletopgen__{scene}_perspective.png (no caption).
 """
+import re
 import math, os, subprocess, sys
 from pathlib import Path
 
@@ -48,8 +49,7 @@ for glb in sorted(gallery.rglob('*.glb')):
     # that the pictures differ from ours only in the objects and their layout.
     world = {node: trimesh.transform_points(loaded.geometry[loaded.graph[node][1]].vertices, loaded.graph[node][0])
              for node in loaded.graph.nodes_geometry}
-    named = [node for node in world if str(node).lower().startswith('table')]
-    table = named[0] if len(named) == 1 else max(world, key=lambda node: np.ptp(world[node][:, 0]) * np.ptp(world[node][:, 1]))
+    table, = [node for node in world if re.fullmatch(r'table_\d+', str(node))]  # every released scene has exactly one
     top = float(np.median([points[:, 2].min() for node, points in world.items() if node != table]))  # where the objects stand
     surface = world[table][np.abs(world[table][:, 2] - top) < 0.05][:, :2]
     outline = surface[ConvexHull(surface).vertices]
