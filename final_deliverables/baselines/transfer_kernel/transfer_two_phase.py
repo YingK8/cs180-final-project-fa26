@@ -133,7 +133,9 @@ def main(local_out=None):
 
     if BOXES_FIRST:
         for path in settled:
-            subprocess.run([sys.executable, '-W', 'ignore', str(baselines / 'combined_gif.py'), TAG, path.stem, 'boxes'], cwd=repo, check=True)
+            drawn = subprocess.run([sys.executable, '-W', 'ignore', str(baselines / 'combined_gif.py'), TAG, path.stem, 'boxes'], cwd=repo)
+            if drawn.returncode:                               # Kaggle's software renderer was killed on a 51-object scene
+                print('NOT DRAWN', path.stem, 'exit status', drawn.returncode, flush=True)
         return
     source = (repo / 'kevin_experiments/stacking/render_3d/render_scenes.py').read_text()
     draw = {'__name__': 'render_scenes'}
