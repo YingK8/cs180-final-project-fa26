@@ -1,0 +1,10 @@
+.venv/
+outputs/
+captures/
+.pytest_cache/
+# the model files in assets/ are part of this project (the repo ignores *.pt elsewhere)
+!assets/*.pt
+# MesaTask 3D models: large and from a gated dataset, so kept out of git
+assets/meshes/
+# simulation GIFs copied from kevin_experiments for the demo video (already in git there)
+assets/simulation/

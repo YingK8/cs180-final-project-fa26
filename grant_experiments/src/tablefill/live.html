@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Fill my table</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root { color-scheme: dark }
+  body { margin: 0; padding: 20px; background: #14171a; color: #eef1f3; font: 16px/1.45 system-ui, sans-serif }
+  main { max-width: 1100px; margin: 0 auto }
+  h1 { font-size: 22px; margin: 0 0 2px }
+  #status { color: #a9b4bc; margin: 0 0 14px; min-height: 1.4em }
+  form { display: flex; gap: 10px; flex-wrap: wrap; align-items: end; margin-bottom: 14px }
+  label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: #a9b4bc }
+  input, button { font: inherit; padding: 8px 12px; border-radius: 8px; border: 1px solid #4a545c; background: #262d32; color: #eef1f3 }
+  input[name=theme] { width: 22ch }
+  input[type=number] { width: 7ch }
+  button.primary { background: #2f7d4f; border-color: #3f9a64 }
+  button:disabled { opacity: 0.5 }
+  :focus-visible { outline: 3px solid #6fb7ff; outline-offset: 1px }
+  .views { display: grid; grid-template-columns: 1fr 1fr; gap: 14px }
+  @media (max-width: 800px) { .views { grid-template-columns: 1fr } }
+  figure { margin: 0 }
+  figcaption { color: #a9b4bc; font-size: 13px; margin-top: 4px }
+  canvas, img { width: 100%; border-radius: 8px; background: #22272b; display: block }
+  #result[hidden] { display: none }
+  #summary { margin: 10px 0 0 }
+</style></head><body><main>
+<h1>Fill my table</h1>
+<p id="status" role="status">Connecting&hellip;</p>
+<form id="controls">
+  <label>Theme <input name="theme" list="themes" placeholder="kitchen, office, toys&hellip;" autocomplete="off"></label>
+  <datalist id="themes"></datalist>
+  <label>Seed <input name="seed" type="number" value="0" min="0"></label>
+  <label>Theme strength <input name="strength" type="number" value="2" min="0" max="5" step="0.5"></label>
+  <button class="primary" id="fill" type="submit">Fill</button>
+  <button id="save" type="button">Save frame</button>
+  <button id="live" type="button" hidden>Back to live</button>
+</form>
+<div class="views">
+  <figure><canvas id="view" width="640" height="480" aria-label="Camera picture with the table outlined"></canvas>
+    <figcaption id="caption">Live camera. Green: the table edge.</figcaption></figure>
+  <figure id="result" hidden><img id="top" alt="The table from above with the new objects">
+    <figcaption>From above. Grey: already there. Dark: not seen (behind something). White edge: stacked.</figcaption></figure>
+</div>
+<p id="summary" role="status"></p>
+<script>
+const MODE = '__MODE__', THEMES = __THEMES__
+const view = document.getElementById('view'), pen = view.getContext('2d')
+const say = text => document.getElementById('status').textContent = text
+const form = document.getElementById('controls')
+let frozen = false
+for (const name of THEMES) document.getElementById('themes').append(new Option(name))
+
+function outline(corners) {
+  pen.beginPath(); corners.forEach(([x, y]) => pen.lineTo(x, y)); pen.closePath()
+  pen.strokeStyle = '#4be07b'; pen.lineWidth = Math.max(2, view.width / 200); pen.stroke()
+}
+function show(table) {
+  if (table.problem) { say(table.problem); return }
+  outline(table.outline)
+  say(`Table about ${table.size_m[0].toFixed(2)} × ${table.size_m[1].toFixed(2)} m. Type a theme and press Fill.`)
+}
+const loadPicture = url => new Promise((done, fail) => { const p = new Image(); p.onload = () => done(p); p.onerror = () => fail(new Error('picture did not load')); p.src = url })
+const pause = ms => new Promise(done => setTimeout(done, ms))
+async function forever(step) {
+  for (;;) {
+    if (!frozen) { try { await step() } catch (error) { say('Lost the stream: ' + error.message); await pause(1000) } }
+    await pause(frozen ? 200 : 40)
+  }
+}
+
+form.onsubmit = async event => {
+  event.preventDefault()
+  const fill = document.getElementById('fill')
+  fill.disabled = true; frozen = true
+  say('Filling…')
+  const request = Object.fromEntries(new FormData(form))
+  try {
+    const reply = await (await fetch('/fill', { method: 'POST', body: JSON.stringify(request) })).json()
+    if (reply.problem) { say(reply.problem); frozen = false; return }
+    const overlay = await loadPicture(reply.overlay)
+    view.width = overlay.width; view.height = overlay.height; pen.drawImage(overlay, 0, 0)
+    document.getElementById('top').src = reply.top
+    document.getElementById('result').hidden = false
+    document.getElementById('live').hidden = false
+    document.getElementById('caption').textContent = 'The new objects drawn into the picture.'
+    const theme = request.theme.trim() ? `“${request.theme.trim()}” (${reply.theme_origin === 'claude' ? 'new theme from Claude' : reply.theme_origin === 'saved' ? 'saved theme' : 'no theme'}, ${reply.table_type})` : 'no theme'
+    say(`Added ${reply.names.length} objects (${reply.stacked} stacked) around ${reply.already_there} already there, in ${reply.seconds} s. Theme: ${theme}.`)
+    document.getElementById('summary').textContent = reply.names.join(', ') + (reply.notes.length ? ` — ${reply.notes.join('; ')}` : '')
+  } catch (error) { say('Fill failed: ' + error.message); frozen = false }
+  finally { fill.disabled = false }
+}
+document.getElementById('live').onclick = () => {
+  frozen = false
+  document.getElementById('live').hidden = true
+  document.getElementById('result').hidden = true
+  document.getElementById('summary').textContent = ''
+  document.getElementById('caption').textContent = 'Live camera. Green: the table edge.'
+}
+document.getElementById('save').onclick = async () => {
+  const reply = await (await fetch('/save', { method: 'POST' })).json()
+  say(reply.problem || `Saved ${reply.saved}. Run it again later with: uv run tablefill fill ${reply.saved} --theme "..."`)
+}
+
+async function serverFrame() {
+  const table = await (await fetch('/frame')).json()
+  if (table.picture) { const p = await loadPicture(table.picture); [view.width, view.height] = table.picture_size; pen.drawImage(p, 0, 0) }
+  show(table)
+}
+async function wifiFrame(video) {
+  const width = video.videoWidth, height = video.videoHeight
+  if (!width) return
+  const half = width / 2, small = document.createElement('canvas')
+  small.height = Math.min(height, 480); small.width = 2 * Math.round(half * small.height / height)
+  const scratch = small.getContext('2d', { willReadFrequently: true })
+  scratch.imageSmoothingEnabled = false  // blending two hues would invent a depth
+  scratch.drawImage(video, 0, 0, small.width, small.height)
+  const pixels = scratch.getImageData(0, 0, small.width, small.height)
+  const reply = await fetch('/wifi_frame', { method: 'POST', headers: { 'X-Width': small.width, 'X-Height': small.height }, body: pixels.data })
+  const table = await reply.json()
+  if (frozen) return
+  view.width = small.width / 2; view.height = small.height
+  pen.drawImage(small, view.width, 0, view.width, view.height, 0, 0, view.width, view.height)
+  show(table)
+}
+async function startWifi() {
+  const video = document.createElement('video'); video.muted = true; video.playsInline = true
+  video.style.cssText = 'position:fixed;width:2px;height:2px;opacity:0.01'; document.body.append(video)
+  const link = new RTCPeerConnection()
+  link.ontrack = event => { video.srcObject = event.streams[0] || new MediaStream([event.track]); video.play() }
+  link.onconnectionstatechange = () => { if (['failed', 'disconnected'].includes(link.connectionState)) say('Lost the phone. Press record in Record3D, then reload this page.') }
+  link.onicecandidate = event => { if (event.candidate === null) fetch('/phone/answer', { method: 'POST', body: JSON.stringify({ type: 'answer', data: link.localDescription.sdp }) }) }
+  const reply = await fetch('/phone/getOffer'), offer = await reply.json()
+  if (!reply.ok) { say(offer.problem); return }
+  await link.setRemoteDescription(offer)
+  await link.setLocalDescription(await link.createAnswer())
+  say('Waiting for the first picture…')
+  await forever(() => wifiFrame(video))
+}
+if (MODE === 'wifi') startWifi().catch(error => say('Could not connect: ' + error.message))
+else forever(serverFrame)
+</script></main></body></html>
