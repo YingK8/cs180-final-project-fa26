@@ -118,6 +118,28 @@ Grant's pipeline wants a depth image. `webcam_scan.py` makes one:
 
 `chat.py` turns a message into those actions as structured JSON.
 
+## Watching the model decide
+
+During a fill, "Inside the model" (next to the result) shows each step as soon as it is decided, and any step can
+be picked again afterwards. `explain.py` runs Grant's fill loop with the same model calls in the same order, and
+writes down each decision. A test checks that it places exactly what Grant's fill places for the same seed. Each
+step shows:
+
+- **What comes next.** The odds the type was drawn from: the model's scores plus the theme's (2 × log score),
+  minus 0.7 per copy already placed, among the types that still fit. The model's own odds are shown under them,
+  so you can see what the theme changed. Also shown: the stop chance and the random draw that decided it, and
+  any types tried first that did not fit.
+- **Its size.** Which 3D-model sizes fitted, and that one was drawn at random. The model does not choose sizes.
+- **What it rests on.** The model's odds for the table and each placed object.
+- **Where.** The heatmap shows where 128 runs of the flow model land the object's centre, on the photo ("Where it
+  could go") and from above. The dots are the fill's 16 tries: green on free table, red blocked. The steps where
+  none was free, so Grant's fallback rule picked the nearest free spot, are marked "rule". On a cluttered table
+  that is often half of them, because the model never sees the real things on the table.
+
+The heatmap's extra 112 runs use random numbers of their own, so they do not change the table. They add about
+2 s per object; untick "show heatmaps" to skip them. "How the model works, honestly" on the page sums this up.
+The page polls `GET /api/job` for the steps of a fill started with `POST /api/scene` and `stream: true`.
+
 ## Test
 
 ```bash
@@ -131,7 +153,8 @@ library. They check:
 - their outlines are smaller than their boxes, still cover where they stand, and leave the rest of the box showing
   the table;
 - the edits work, including that added objects do not overlap the existing ones;
-- the web page works end to end over HTTP.
+- the traced fill places what Grant's fill places, and records every step;
+- the web page works end to end over HTTP, including a fill watched step by step.
 
 ## Limits
 

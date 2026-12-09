@@ -11,7 +11,7 @@
   header { padding: 16px 24px 4px }
   header h1 { margin: 0; font-size: 22px }
   header p { margin: 4px 0 0; color: var(--muted) }
-  main { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(330px, 1fr); gap: 20px; padding: 16px 24px 24px }
+  main { display: grid; grid-template-columns: minmax(0, 1fr) minmax(330px, 1.55fr); gap: 20px; padding: 16px 24px 24px }
   @media (max-width: 950px) { main { grid-template-columns: 1fr } }
   section { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; margin-bottom: 16px }
   h2 { margin: 0 0 6px; font-size: 16px }
@@ -53,6 +53,34 @@
   #message { flex: 1 }
   .examples { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px }
   .examples button { font-size: 13px; padding: 4px 10px }
+  .result-grid { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(280px, 1fr); gap: 16px; align-items: start }
+  @media (max-width: 1300px) { .result-grid { grid-template-columns: 1fr } }
+  #explain h3 { margin: 0 0 4px; font-size: 15px }
+  #explain h4 { margin: 10px 0 4px; font-size: 15px }
+  #explain h5 { margin: 10px 0 3px; font-size: 13px; color: var(--ink) }
+  #explain p { margin: 3px 0; font-size: 13px; color: var(--muted) }
+  #phase { min-height: 1.4em }
+  #phase.working::before { content: ''; display: inline-block; width: .7em; height: .7em; border-radius: 50%; background: #fb8861; margin-right: 6px; animation: pulse 1s infinite alternate }
+  @keyframes pulse { from { opacity: .25 } to { opacity: 1 } }
+  .timeline { list-style: none; padding: 0; margin: 6px 0; display: flex; flex-wrap: wrap; gap: 5px }
+  .timeline button { font-size: 12px; padding: 2px 8px; border-radius: 999px }
+  .timeline button[aria-pressed=true] { background: var(--ink); color: var(--bg); border-color: var(--ink) }
+  .timeline button.rule { border-style: dashed }
+  .timeline button.stop { color: var(--muted) }
+  #step-above { width: 100%; border-radius: 6px; display: block; margin: 4px 0 }
+  .bars { display: grid; grid-template-columns: minmax(80px, auto) 1fr auto; gap: 2px 8px; align-items: center; font-size: 12px }
+  .bars .name.chosen { color: #fcdc8a; font-weight: 600 }
+  .bar { position: relative; height: 12px; background: #262d32; border-radius: 3px; overflow: hidden }
+  .bar i { position: absolute; left: 0; top: 0; bottom: 0; background: #3f9a64 }
+  .bar b { position: absolute; left: 0; bottom: 0; height: 3px; background: #a9b4bc }
+  .bar.chosen i { background: #fb8861 }
+  .bars .num { color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap }
+  .key { font-size: 12px; color: var(--muted); display: flex; gap: 12px; flex-wrap: wrap; margin: 4px 0 }
+  .key i { display: inline-block; width: 14px; height: 9px; border-radius: 2px; vertical-align: middle; margin-right: 4px }
+  .flag { display: inline-block; font-size: 11px; padding: 0 6px; border-radius: 999px; border: 1px dashed #fb8861; color: #fbb38a; margin-left: 6px }
+  details { margin-top: 10px; font-size: 13px; color: var(--muted) }
+  details summary { cursor: pointer; color: var(--ink) }
+  details li { margin: 3px 0 }
   [hidden] { display: none !important }
 </style>
 </head>
@@ -97,6 +125,7 @@
         <label>Theme <input id="theme" list="themes" placeholder="kitchen, office…" autocomplete="off"></label>
         <datalist id="themes"></datalist>
         <label>Seed <input type="number" id="seed" value="0" min="0"></label>
+        <label class="inline" title="Runs the placement model 128 times per object instead of 16, to draw where it could go. About 2 s more per object; the table it makes is the same."><input type="checkbox" id="explain-on" checked> show heatmaps (slower)</label>
         <button id="fill" class="primary" type="submit">Fill</button>
       </form>
       <p id="status" role="status" aria-live="polite"></p>
@@ -106,14 +135,54 @@
   <div>
     <section aria-labelledby="h-result">
       <h2 id="h-result">Result</h2>
+      <div class="result-grid">
+      <div>
       <div class="tabs" role="tablist" aria-label="Pictures">
         <button role="tab" type="button" id="tab-overlay" aria-selected="true">Your photo</button>
         <button role="tab" type="button" id="tab-numbered" aria-selected="false">Numbered</button>
         <button role="tab" type="button" id="tab-top" aria-selected="false">From above</button>
+        <button role="tab" type="button" id="tab-model" aria-selected="false">Where it could go</button>
       </div>
       <img id="result" alt="The filled table will appear here" src="data:image/gif;base64,R0lGODlhAQABAAAAACw=">
       <p id="facts"></p>
       <ol id="objects" start="0" aria-label="Generated objects"></ol>
+      </div>
+
+      <div id="explain" aria-labelledby="h-explain">
+        <h3 id="h-explain">Inside the model</h3>
+        <p id="phase" role="status" aria-live="polite">Fill the table to watch the model decide, one object at a time.</p>
+        <p id="tally"></p>
+        <ol id="timeline" class="timeline" aria-label="Steps of the fill"></ol>
+        <div id="step-card" hidden>
+          <h4 id="step-title"></h4>
+          <img id="step-above" alt="">
+          <div class="key"><span><i style="background: linear-gradient(90deg, #501482, #be3278, #fa8c3c, #fff5aa)"></i>where the model's runs land</span><span><i style="background: #3cc85a; border-radius: 50%"></i>try on free table</span><span><i style="background: #e63c3c; border-radius: 50%"></i>try blocked</span><span><i style="background: #808080"></i>already there (the model can't see it)</span><span><i style="border: 2px solid #fff"></i>where it went</span></div>
+          <h5>1. What comes next</h5>
+          <div id="odds" class="bars"></div>
+          <div class="key" id="odds-key"><span><i style="background: #3f9a64"></i>odds it was drawn from</span><span><i style="background: #a9b4bc; height: 3px"></i>the model alone</span></div>
+          <p id="odds-how"></p>
+          <p id="stop-line"></p>
+          <p id="tries"></p>
+          <h5>2. Its size</h5>
+          <p id="size-line"></p>
+          <h5>3. What it rests on</h5>
+          <div id="support" class="bars"></div>
+          <h5>4. Where</h5>
+          <p id="where-line"></p>
+        </div>
+        <details id="theme-box" hidden><summary>What the theme adds</summary><div id="theme-detail"></div></details>
+        <details><summary>How the model works, honestly</summary>
+          <ol>
+            <li><b>What it sees.</b> Kevin's model is a transformer trained on MesaTask tables. It sees only the table's outline (64 points), a table type (from the theme), and the objects <i>it</i> has placed so far: their class, size, position and turn. It does not see your photo or the things already on your table. Those only block space on the free map (grey). Shown to the model as plain boxes, they made it stop after 0 to 3 objects.</li>
+            <li><b>What comes next.</b> It scores about 240 types plus "stop". It does not understand the theme. Claude, or a saved list, gives each type a score from 0 to 1, and the fill adds 2 × log(score) to the model's score. Each copy already placed costs 0.7. Types that cannot fit anywhere are crossed out, then one is drawn at random. Whether to stop comes from the model's own odds only.</li>
+            <li><b>Its size.</b> The model does not choose it. A 3D model of that type is drawn at random from Kevin's library, among the typical sizes that still fit.</li>
+            <li><b>What it rests on.</b> The model scores the table and each object placed so far. Only places it fits on are allowed.</li>
+            <li><b>Where.</b> Flow matching: start from random noise and take 50 small steps along a learned direction field, ending at a position and a turn. Different noise lands in different places, and the heatmap is where 128 runs land. The fill tries the first 16 in order and keeps the first whose footprint is on free table. If none is, a rule moves it to the free spot nearest their average. Those steps are marked <span class="flag">rule</span>.</li>
+            <li><b>The picture.</b> Grant's renderer draws Kevin's 3D models into your photo. Light comes from a fixed direction. The camera and depth are worked out from the four corners, not measured.</li>
+          </ol>
+        </details>
+      </div>
+      </div>
     </section>
 
     <section aria-labelledby="h-chat">
@@ -143,6 +212,7 @@ const MAX_OUTSIDE = 0.6          // corners may be this far outside the photo (p
 let stream = null, photo = null, photoUrl = null, photoW = 0, photoH = 0
 let corners = [], things = [], selected = -1, drag = null, margin = [0, 0], marking = false, markProblem = ''
 let session = null, busy = false, shown = 'overlay', images = {}, thingIds = 0, photoId = null
+let trace = { steps: [], theme: null, heat_runs: 128 }, chosenStep = -1, pinned = false
 for (const name of THEMES) $('themes').append(new Option(name))
 
 const setStatus = (text, bad = false) => { $('status').textContent = text; $('status').classList.toggle('error', bad) }
@@ -402,9 +472,12 @@ $('fill-form').onsubmit = async event => {
   const problem = whyNotReady()
   if (problem) { setStatus(problem, true); return }
   busy = true; update()
-  setStatus('Filling the table (a few seconds; a theme that is not saved yet is looked up with Claude first)…')
+  setStatus('Filling the table. Watch each step on the right as the model decides it.')
+  const explainOn = $('explain-on').checked
+  trace = { steps: [], theme: null, heat_runs: explainOn ? 128 : 16 }; chosenStep = -1; pinned = false; drawTrace()
   try {
-    const data = await post('/api/scene', { photo: photoUrl, corners, things: things.map(t => t.box), width_cm: $('width').value, depth_cm: $('depth').value, theme: $('theme').value, seed: $('seed').value })
+    const { job } = await post('/api/scene', { stream: true, explain: explainOn, photo: photoUrl, corners, things: things.map(t => t.box), width_cm: $('width').value, depth_cm: $('depth').value, theme: $('theme').value, seed: $('seed').value })
+    const data = await watch(job)
     session = data.session
     show(data)
     $('log').innerHTML = ''
@@ -412,11 +485,111 @@ $('fill-form').onsubmit = async event => {
     setStatus(`Done in ${data.seconds} s.`)
   } catch (error) {
     setStatus('Could not fill the table: ' + error.message, true)
+    setPhase('')
   } finally { busy = false; update() }
 }
 
+// ---- watching the model ----
+const wait = ms => new Promise(done => setTimeout(done, ms))
+async function watch(job) {
+  for (;;) {
+    const reply = await fetch(`/api/job?id=${encodeURIComponent(job)}&since=${trace.steps.length}`)
+    const state = await reply.json()
+    if (!reply.ok) throw new Error(state.error || reply.statusText)
+    if (state.theme && !trace.theme) trace.theme = state.theme
+    if (state.steps.length) {
+      trace.steps.push(...state.steps)
+      if (!pinned) chosenStep = trace.steps.length - 1
+    }
+    setPhase(state.done ? '' : state.status, !state.done)
+    drawTrace()
+    if (!pinned && state.steps.length && !state.done) showImage('model')
+    if (state.error) throw new Error(state.error)
+    if (state.done) return state.result
+    await wait(350)
+  }
+}
+function setPhase(text, working = false) {
+  $('phase').textContent = text || (trace.steps.length ? 'Done. Pick a step to see why it went where it did.' : 'Fill the table to watch the model decide, one object at a time.')
+  $('phase').classList.toggle('working', working)
+}
+const pct = p => p >= 0.995 ? '100%' : p >= 0.1 ? Math.round(p * 100) + '%' : p >= 0.001 ? (p * 100).toFixed(1) + '%' : '<0.1%'
+function bars(box, rows, withModel) {
+  box.innerHTML = ''
+  const top = Math.max(...rows.map(r => r.p), 1e-9)
+  for (const r of rows) {
+    const name = document.createElement('span'); name.className = 'name' + (r.chosen ? ' chosen' : ''); name.textContent = (r.chosen ? '▸ ' : '') + r.name
+    const bar = document.createElement('span'); bar.className = 'bar' + (r.chosen ? ' chosen' : '')
+    const fill = document.createElement('i'); fill.style.width = (100 * r.p / top) + '%'; bar.append(fill)
+    if (withModel && r.model_p !== undefined) { const m = document.createElement('b'); m.style.width = Math.min(100, 100 * r.model_p / top) + '%'; bar.append(m) }
+    const num = document.createElement('span'); num.className = 'num'
+    num.textContent = pct(r.p) + (withModel && r.model_p !== undefined ? ` (alone ${pct(r.model_p)})` : '')
+    box.append(name, bar, num)
+  }
+}
+function drawTrace() {
+  const steps = trace.steps, objects = steps.filter(s => s.kind === 'object')
+  const byRule = objects.filter(s => s.where && s.where.kept === null).length
+  $('tally').textContent = objects.length ? `${objects.length} object${objects.length === 1 ? '' : 's'}${busy ? ' so far' : ''}: ${objects.length - byRule} where one of the model's tries landed, ${byRule} moved by the rule because none of its 16 tries was free.` : ''
+  $('timeline').innerHTML = ''
+  steps.forEach((s, i) => {
+    const item = document.createElement('li'), b = document.createElement('button')
+    b.type = 'button'; b.setAttribute('aria-pressed', String(i === chosenStep))
+    b.textContent = s.kind === 'object' ? `${s.number} ${s.name}` : '■ stop'
+    if (s.kind !== 'object') b.className = 'stop'
+    else if (s.where && s.where.kept === null) { b.className = 'rule'; b.title = 'Placed by the rule, not the model: none of its 16 tries was free' }
+    b.onclick = () => { chosenStep = i; pinned = i !== steps.length - 1 || busy; drawTrace(); if (s.images) showImage('model') }
+    item.append(b); $('timeline').append(item)
+  })
+  const s = steps[chosenStep]
+  $('step-card').hidden = !s
+  if (trace.theme) {
+    const t = trace.theme
+    $('theme-box').hidden = false
+    $('theme-detail').innerHTML = ''
+    const p = document.createElement('p')
+    p.textContent = `“${t.text || 'no theme'}”: ${t.origin === 'saved' ? 'a saved list' : t.origin === 'none' ? 'no theme, so every type scores 1' : 'scores written by ' + (t.origin === 'claude code' ? 'Claude Code' : 'Claude') + ' just now'}. Table type given to the model: ${t.table_type.replace(/_/g, ' ')}. Types it does not list score ${t.off_theme_score}, so they are ${Math.round(1 / (t.off_theme_score ** 2))} times less likely than a type scoring 1.`
+      + (t.required.length ? ` Asked for by name, placed first: ${t.required.join(', ')}.` : '') + (t.excluded.length ? ` Never: ${t.excluded.join(', ')}.` : '')
+    const list = document.createElement('div'); list.className = 'bars'
+    $('theme-detail').append(p, list)
+    bars(list, t.top.map(r => ({ name: r.name, p: r.score })), false)
+    list.querySelectorAll('.num').forEach((n, k) => { n.textContent = 'score ' + t.top[k].score.toFixed(2) })
+  }
+  if (!s) return
+  if (s.kind !== 'object') {
+    $('step-title').textContent = `Step ${s.number}: stop`
+    $('step-above').hidden = true
+    $('odds').innerHTML = ''; $('support').innerHTML = ''
+    $('odds-how').textContent = s.how
+    $('stop-line').textContent = s.model_stop !== undefined ? `The model alone gave stopping ${pct(s.model_stop)} before crossing out the types that no longer fit.` : ''
+    $('tries').textContent = ''; $('size-line').textContent = '—'; $('where-line').textContent = '—'
+    return
+  }
+  $('step-title').innerHTML = ''
+  $('step-title').append(`Step ${s.number}: ${s.name}`)
+  if (s.where && s.where.kept === null) { const f = document.createElement('span'); f.className = 'flag'; f.textContent = 'rule'; f.title = 'Its place came from a rule, not the model'; $('step-title').append(f) }
+  $('step-above').hidden = false
+  $('step-above').src = s.images.above
+  $('step-above').alt = `From above, step ${s.number}: where the model's ${s.where.runs} runs land ${s.name}, its 16 tries, and where it went`
+  const fromTheme = !s.odds.length
+  $('odds-key').hidden = fromTheme
+  if (fromTheme) bars($('odds'), [{ name: s.name, p: 1, chosen: true }], false)
+  else bars($('odds'), s.odds, true)
+  $('odds-how').textContent = 'Why ' + s.name + ': ' + s.how + '.'
+  $('stop-line').textContent = s.stop ? `Stop? The model alone: ${pct(s.model_stop)}. Among the types that fit: ${pct(s.stop.chance)}. The random draw was ${s.stop.drawn.toFixed(2)}, above that, so it went on.` : ''
+  const crossed = s.crossed_out || {}
+  $('tries').textContent = (s.tries.length ? 'Before it: ' + s.tries.map(t => `${t.name} (${t.why})`).join('; ') + '. ' : '')
+    + (crossed.do_not_fit !== undefined ? `${crossed.do_not_fit} types were crossed out because no size of them fits anywhere now${crossed.off_theme ? `, and ${crossed.off_theme} the theme rules out` : ''}.` : '')
+  $('size-line').textContent = `${s.size_cm.join(' × ')} cm, drawn at random from the ${s.size_options} 3D model size${s.size_options === 1 ? '' : 's'} of this type that fit. The model did not choose it.`
+  bars($('support'), s.support_odds, false)
+  $('where-line').textContent = `The heatmap is where the model's ${s.where.runs} runs land its centre. ` + s.where.how[0].toUpperCase() + s.where.how.slice(1) + '.'
+    + (s.support >= 0 ? ' It rests on another object, so its runs land around that object.' : '')
+}
+
 function show(data) {
-  images = data.images
+  if (data.trace) { trace = data.trace; chosenStep = trace.steps.length - 1; pinned = false; setPhase(''); drawTrace() }
+  images = Object.assign({}, data.images)
+  if (shown === 'model') shown = 'overlay'
   showImage(shown)
   const [long, short] = data.table_m.map(m => Math.round(m * 100))
   $('facts').textContent = `Table ${long} × ${short} cm` + (data.depth_estimated ? ' (depth from the photo)' : '')
@@ -432,13 +605,19 @@ function show(data) {
     $('objects').append(item)
   }
 }
-const ALT = { overlay: 'Your photo with the generated objects on the table', numbered: 'Your photo with each generated object numbered', top: 'The table from above: grey is what was already there' }
+const ALT = { overlay: 'Your photo with the generated objects on the table', numbered: 'Your photo with each generated object numbered', top: 'The table from above: grey is what was already there', model: 'Your photo with the chosen step\'s heatmap: where the model could put that object' }
 function showImage(kind) {
+  if (kind === 'model') {
+    let s = trace.steps[chosenStep]
+    if (!s || !s.images) s = [...trace.steps].reverse().find(x => x.images)
+    if (!s) return
+    $('result').src = s.images.photo; $('result').alt = ALT.model + ` (step ${s.number}, ${s.name})`
+  } else if (images[kind]) { $('result').src = images[kind]; $('result').alt = ALT[kind] }
+  else return
   shown = kind
-  for (const k of ['overlay', 'numbered', 'top']) $('tab-' + k).setAttribute('aria-selected', String(k === kind))
-  if (images[kind]) { $('result').src = images[kind]; $('result').alt = ALT[kind] }
+  for (const k of ['overlay', 'numbered', 'top', 'model']) $('tab-' + k).setAttribute('aria-selected', String(k === kind))
 }
-for (const k of ['overlay', 'numbered', 'top']) $('tab-' + k).onclick = () => showImage(k)
+for (const k of ['overlay', 'numbered', 'top', 'model']) $('tab-' + k).onclick = () => showImage(k)
 
 // ---- chat ----
 function say(who, text) {

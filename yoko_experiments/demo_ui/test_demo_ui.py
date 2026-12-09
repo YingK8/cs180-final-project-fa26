@@ -22,6 +22,7 @@ import chat as CH  # noqa: E402
 import app as A  # noqa: E402
 import detect_table as D  # noqa: E402
 import edge_table as ET  # noqa: E402
+import explain as X  # noqa: E402
 from tablefill import fill, model, synthetic, theme  # noqa: E402
 
 TABLE = (1.2, 0.7)
@@ -219,6 +220,28 @@ def test_add_more_keeps_what_is_there_and_does_not_overlap():
             assert not taken[cells[:, 0], cells[:, 1]].any()
 
 
+def test_the_traced_fill_decides_what_grants_fill_decides():
+    frame, corners, boxes = made_up_photo()
+    _, table, _ = W.scan_from_photo(frame.rgb, corners, TABLE[0], None, boxes)
+    office = theme.resolve('office', loaded().class_names)
+    grants = fill.fill(table, loaded(), office, seed=2, max_objects=4)
+    seen = []
+    traced, steps = X.traced_fill(table, loaded(), office, seed=2, max_objects=4, heat_samples=40, on_step=seen.append)
+    assert traced.names == grants.names and np.allclose(traced.boxes, grants.boxes)    # the heatmap changes nothing
+    assert seen == steps and [s['kind'] for s in steps].count('object') == len(grants.names)
+    for step in steps:
+        if step['kind'] != 'object':
+            continue
+        assert step['how'] and step['where']['how'] and len(step['where']['landings']) == 40
+        assert len(step['where']['tries']) == fill.DRAWS and abs(sum(o['p'] for o in step['support_odds']) - 1) < 1e-3
+        if step['odds']:
+            assert sum(o['chosen'] for o in step['odds']) == 1 and all('model_p' in o for o in step['odds'])
+        kept = step['where']['kept']
+        assert kept is None or step['where']['tries'][kept][2]                 # a kept try was on free table
+    page = X.for_page(steps[0], table, frame.K, frame.rgb, [], A.data_url)
+    assert 'landings' not in page['where'] and page['images']['photo'].startswith('data:image/jpeg')
+
+
 def test_claude_answers_are_read_safely():
     reply, actions = CH.parse_answer('Sure! {"reply": "Done.", "actions": [{"action": "set_colour", "objects": [1, 2], "colour": "#00ff00"},'
                                      ' {"action": "explode"}, {"action": "undo"}]} trailing')
@@ -306,6 +329,21 @@ def test_web_app_end_to_end():
         pictures = {k: Image.open(io.BytesIO(base64.b64decode(v.split(',', 1)[1]))) for k, v in made['images'].items()}
         assert pictures['overlay'].size == (960, 720) and pictures['numbered'].size == (960, 720)
         assert np.abs(np.asarray(pictures['overlay'], int) - frame.rgb).mean() > 1      # objects were drawn in
+        assert [s['kind'] for s in made['trace']['steps']].count('object') == len(made['objects'])
+
+        status, started = post('/api/scene', {**scene, 'stream': True, 'explain': False})   # watched as it runs
+        assert status == 200 and started['job']
+        steps, state = [], {}
+        for _ in range(600):
+            with urllib.request.urlopen(f'{url}/api/job?id={started["job"]}&since={len(steps)}', timeout=30) as response:
+                state = json.load(response)
+            steps += state['steps']
+            if state['done']:
+                break
+            threading.Event().wait(0.2)
+        assert state['done'] and not state['error'] and state['theme']['text'] == 'kitchen'
+        assert [s['kind'] for s in steps].count('object') == len(state['result']['objects']) and steps[-1]['kind'] == 'stop'
+        assert all(s['images']['photo'].startswith('data:image/jpeg') for s in steps if s['kind'] == 'object')
 
         count = len(made['objects'])
         status, pink = post('/api/chat', {'session': made['session'], 'message': 'make the first one pink'})

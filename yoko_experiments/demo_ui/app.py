@@ -26,6 +26,7 @@ import traceback
 from collections import OrderedDict
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from urllib.parse import parse_qs, urlparse
 
 import numpy as np
 from PIL import Image, ImageDraw, ImageOps
@@ -35,6 +36,7 @@ import scene_edits as E
 import chat as CH
 import detect_table as D
 import edge_table as ET
+import explain as X
 from tablefill import draw, fill, model, render, theme
 
 HERE = Path(__file__).resolve().parent
@@ -115,6 +117,38 @@ class Session:
         return '\n'.join(lines) or '(no generated objects)'
 
 
+MAX_JOBS = 8
+
+
+class Job:
+    """A fill running in the background: what it is doing now, and the steps decided so far, for the page to poll."""
+
+    def __init__(self):
+        self.status, self.steps, self.theme = 'Starting', [], None
+        self.done, self.result, self.error = False, None, None
+
+
+def user_message(problem):
+    """(message, HTTP status) for an error raised while handling a request."""
+    if isinstance(problem, KeyError):
+        return str(problem).strip("'\""), 404
+    if isinstance(problem, CH.NoClaude):
+        return str(problem), 503
+    if isinstance(problem, (ValueError, LookupError)):            # bad clicks or sizes; a theme nobody can look up
+        return str(problem).strip("'\""), 400
+    traceback.print_exception(problem)
+    return f'{type(problem).__name__}: {problem}', 500
+
+
+def theme_summary(chosen, text):
+    """What the theme gives the fill, for the page: where it came from and the types it scores highest."""
+    top = sorted(chosen.scores.items(), key=lambda item: -item[1])[:10]
+    return {'text': text, 'origin': chosen.origin, 'table_type': chosen.table_type,
+            'required': [draw.label(n) for n in chosen.required], 'excluded': [draw.label(n) for n in chosen.excluded],
+            'top': [{'name': draw.label(n), 'score': round(float(v), 2)} for n, v in top],
+            'off_theme_score': theme.OFF_THEME_SCORE}
+
+
 class App:
     def __init__(self, brain_kind='auto', client=None, boxes=False):
         self.loaded = model.load()
@@ -125,6 +159,7 @@ class App:
         self.sessions = OrderedDict()
         self.photos = OrderedDict()                  # photo id -> (pixels, factor), for silhouettes of edited boxes
         self.lock = threading.Lock()                 # one fill or drawing at a time
+        self.jobs = OrderedDict()                    # job id -> Job, for fills the page watches as they run
 
     def fill_library(self):
         return None if isinstance(self.library.base, E.BoxLibrary) else self.library
@@ -132,10 +167,31 @@ class App:
     def resolve_theme(self, text):
         return theme.resolve(text, self.loaded.class_names)
 
-    def fill_table(self, session, theme_text):
+    def fill_table(self, session, theme_text, job=None):
+        """Grant's fill, traced step by step (explain.py): the same decisions, each written down with its
+        pictures. A job sees each step as soon as it is decided."""
+        if job is not None:
+            job.status = 'Reading the theme' + ('' if theme_text.strip().lower() in theme.saved_themes() or not theme_text.strip()
+                                                else ' (not saved yet, so Claude is asked for its scores first)')
         chosen = self.resolve_theme(theme_text)
-        result = fill.fill(session.table, self.loaded, chosen, seed=session.seed, library=self.fill_library())
+        summary = theme_summary(chosen, theme_text)
+        if job is not None:
+            job.theme, job.status = summary, 'Step 0: choosing what comes first'
+        earlier, steps = [], []
+
+        def record(step):
+            page = X.for_page(step, session.table, session.frame.K, session.frame.rgb, earlier, data_url)
+            if step.get('kind') == 'object':
+                earlier.append(step['box'])
+            steps.append(page)
+            if job is not None:
+                job.steps.append(page)
+                job.status = f'Step {len(earlier)}: choosing what comes next' if page.get('kind') == 'object' else 'Stopped'
+        heat = X.HEAT_SAMPLES if getattr(session, 'explain', True) else 0
+        result, _ = X.traced_fill(session.table, self.loaded, chosen, seed=session.seed, library=self.fill_library(),
+                                  heat_samples=heat, on_step=record)
         session.theme_text, session.notes = theme_text, list(result.notes)
+        session.trace = {'theme': summary, 'steps': steps, 'heat_runs': max(heat, fill.DRAWS)}
         return E.with_models(result, self.library), [None] * len(result.names), chosen
 
     def draw_pictures(self, session):
@@ -153,7 +209,7 @@ class App:
             pen.text((x, y), text, font=writing, anchor='mm', fill=(10, 10, 10))
         session.pictures = {'overlay': overlay, 'numbered': numbered, 'top': draw.top_view(session.table, drawable)}
 
-    def describe(self, session, **extra):
+    def describe(self, session, trace=True, **extra):
         t = session.table
         return {'session': next(key for key, value in self.sessions.items() if value is session),
                 'objects': session.objects(), 'theme': session.theme_text, 'seed': session.seed,
@@ -161,7 +217,7 @@ class App:
                 'depth_estimated': session.camera['depth_estimated'], 'focal_estimated': session.camera['focal_estimated'],
                 'already_there': len(t.real_objects), 'notes': session.notes, 'boxes_only': not self.models_found,
                 'images': {kind: data_url(picture, 'PNG' if kind == 'top' else 'JPEG') for kind, picture in session.pictures.items()},
-                **extra}
+                **({'trace': getattr(session, 'trace', None)} if trace else {}), **extra}
 
     def detect(self, request):
         """The table's corners and the things on it, found in the photo, in the photo's own pixels."""
@@ -203,7 +259,34 @@ class App:
         except ImportError:
             return {'names': [None] * len(boxes)}
 
-    def new_scene(self, request):
+    def start_scene(self, request):
+        """Start a fill in the background; the page polls job_state for its steps."""
+        job, job_id = Job(), secrets.token_urlsafe(9)
+        self.jobs[job_id] = job
+        while len(self.jobs) > MAX_JOBS:
+            self.jobs.popitem(last=False)
+
+        def run():
+            try:
+                job.result = self.new_scene(request, job)
+            except Exception as problem:
+                job.error = user_message(problem)[0]
+            finally:
+                job.done = True
+        threading.Thread(target=run, daemon=True).start()
+        return {'job': job_id}
+
+    def job_state(self, query):
+        job = self.jobs.get(query.get('id', [''])[0])
+        if job is None:
+            raise KeyError('That fill is no longer here. Fill again.')
+        since = int(query.get('since', ['0'])[0] or 0)
+        return {'status': job.status, 'theme': job.theme, 'steps': job.steps[since:], 'done': job.done,
+                'result': job.result if job.done else None, 'error': job.error}
+
+    def new_scene(self, request, job=None):
+        if job is not None:
+            job.status = 'Reading the photo, the corners and the outlines of what is already there'
         rgb, factor = read_photo(request['photo'])
         corners = np.asarray(request['corners'], float) * factor
         things = [list(np.asarray(box, float) * factor) for box in request.get('things', [])]
@@ -216,15 +299,18 @@ class App:
         frame, table, camera = W.scan_from_photo(rgb, corners, width_m, depth_m, things, silhouettes)
         seed = int(request.get('seed') or 0)
         session = Session(frame, table, camera, str(request.get('theme', '')), seed)
+        session.explain = bool(request.get('explain', True))
         started = time.monotonic()
         with self.lock:
-            session.result, session.styles, chosen = self.fill_table(session, session.theme_text)
+            session.result, session.styles, chosen = self.fill_table(session, session.theme_text, job)
+            if job is not None:
+                job.status = 'Drawing the finished table into your photo (Grant\'s renderer)'
             self.draw_pictures(session)
         self.sessions[secrets.token_urlsafe(9)] = session
         while len(self.sessions) > MAX_SESSIONS:
             self.sessions.popitem(last=False)
-        return self.describe(session, seconds=round(time.monotonic() - started, 1), theme_origin=chosen.origin,
-                             table_type=chosen.table_type)
+        return self.describe(session, trace=job is None, seconds=round(time.monotonic() - started, 1),
+                             theme_origin=chosen.origin, table_type=chosen.table_type)
 
     def apply(self, session, actions):
         """Do the actions in order; returns notes for the user about what could not be done."""
@@ -285,7 +371,8 @@ class App:
             notes = self.apply(session, actions)
             if actions:
                 self.draw_pictures(session)
-        return self.describe(session, reply=reply + ''.join(f' ({note})' for note in notes), actions=actions)
+        refilled = any(a['action'] == 'fill' for a in actions)
+        return self.describe(session, trace=refilled, reply=reply + ''.join(f' ({note})' for note in notes), actions=actions)
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -299,9 +386,16 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(body)
 
     def do_GET(self):
-        if self.path.split('?')[0] == '/':
+        address = urlparse(self.path)
+        if address.path == '/':
             page = PAGE.read_text().replace('__THEMES__', json.dumps(sorted(theme.saved_themes())))
             return self.reply(page.encode(), 'text/html; charset=utf-8')
+        if address.path == '/api/job':
+            try:
+                return self.reply(self.server.app.job_state(parse_qs(address.query)))
+            except Exception as problem:
+                message, status = user_message(problem)
+                return self.reply({'error': message}, status=status)
         self.reply({'error': 'no such page'}, status=404)
 
     def do_POST(self):
@@ -321,18 +415,12 @@ class Handler(BaseHTTPRequestHandler):
             if self.path == '/api/name':
                 return self.reply(app.name(request))
             if self.path == '/api/scene':
-                return self.reply(app.new_scene(request))
+                return self.reply(app.start_scene(request) if request.get('stream') else app.new_scene(request))
             if self.path == '/api/chat':
                 return self.reply(app.chat(request))
-        except KeyError as problem:
-            return self.reply({'error': str(problem).strip("'\"")}, status=404)
-        except CH.NoClaude as problem:
-            return self.reply({'error': str(problem)}, status=503)
-        except (ValueError, LookupError) as problem:       # bad clicks or sizes; a theme nobody can look up
-            return self.reply({'error': str(problem).strip("'\"")}, status=400)
         except Exception as problem:
-            traceback.print_exc()
-            return self.reply({'error': f'{type(problem).__name__}: {problem}'}, status=500)
+            message, status = user_message(problem)
+            return self.reply({'error': message}, status=status)
         self.reply({'error': 'no such page'}, status=404)
 
     def log_message(self, *arguments):
