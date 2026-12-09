@@ -29,9 +29,14 @@ are labelled "thing".
    - Remove a box with its red ×, the Delete key, or the list below the photo.
    - "Click the corners myself" starts the corners over.
 2. **Fill it.**
-   - Type the width (the front edge). The depth is optional, because the photo gives it.
-   - Choose a theme and press Fill. Grant's fill loop (Kevin's model) places the objects, and Grant's renderer
-     draws them into the photo with shadows. This takes about 5 s.
+   - Type the width (the front edge). The depth is optional, because the photo gives it. A typed depth more than
+     1.5 times off the photo's is taken as a slip: the photo's is used, and a note says so. A wrong depth squashes
+     the table and makes every new object far too big.
+   - Choose a theme and press Fill. Grant's fill loop (Kevin's model) places the objects, with a few desk rules
+     added (see "Sizes and places" below). Grant's renderer draws them into the photo with shadows. This takes
+     about 5 s.
+   - A real laptop or keyboard (named by Mask R-CNN) is a ruler. If the typed width makes it come out far from its
+     usual width, the table is rescaled to fit it, and a note says so. Tick "width is exact" to keep yours.
 3. **Chat.** The page shows the photo, a numbered version, and the view from above.
 
 **3D models.** Put Kevin's MesaTask library (`meshes.zip` and `library.json`) in `grant_experiments/assets/meshes/`,
@@ -118,6 +123,34 @@ Grant's pipeline wants a depth image. `webcam_scan.py` makes one:
 
 `chat.py` turns a message into those actions as structured JSON.
 
+## Sizes and places
+
+`placement.py` runs Grant's fill loop with three additions. Grant's files are not changed. Kevin's model does not
+know where the person sits or what is already on the table, because the real things are hidden from it (shown to
+it, they make it stop early).
+
+1. **Real-world sizes.** A 3D model is used only if its size is real for its kind, for example a mug at most
+   13 cm across and 12 cm tall, or a lamp at most 50 cm tall (`SIZE_LIMITS`). Sizes are in metres, scaled by the
+   width you type, so a wrong width makes everything too big or too small. The laptop ruler above corrects that.
+2. **How many of a kind.** At most one mouse, keyboard, lamp, laptop, monitor, phone, clock and so on, and two
+   drinks (`MAX_COPIES`). The real things Mask R-CNN named count too: a real mouse means no new one.
+3. **Where people put things.** The person sits at the front edge (corners 1 and 2). For kinds with a rule, the
+   flow model's 16 proposals plus the free spots nearest the rule's targets are scored, and the best free one is
+   kept:
+   - a lamp in a back corner, the one away from the computer first;
+   - a keyboard in front of the computer, or beside it at the front when there is no room, never behind it;
+   - a mouse to the right of the keyboard, or of the computer;
+   - a mug or glass within 45 cm of the front edge.
+
+   Other kinds are placed as in Grant's fill. Each addition can be turned off: `placement.fill(..., sizes=False,
+   copies=False, rules=False)` is Grant's fill.
+
+On the photo of a real desk (20 fills each, theme "office"), compared with Grant's fill:
+- Keyboards behind the laptop: from 13 of 16 to 1 of 14. The laptop sits near the front edge, so most keyboards go
+  beside it at the front.
+- Lamps within 35 cm of a back corner: from 0 of 10 to 7 of 14.
+- The tallest mug: from 13 cm to 11 cm.
+
 ## Test
 
 ```bash
@@ -131,6 +164,8 @@ library. They check:
 - their outlines are smaller than their boxes, still cover where they stand, and leave the rest of the box showing
   the table;
 - the edits work, including that added objects do not overlap the existing ones;
+- sizes are capped, a second mouse is refused, a wrong table width is caught, and a lamp, keyboard and mouse go
+  where people put them;
 - the web page works end to end over HTTP.
 
 ## Limits
@@ -146,4 +181,8 @@ library. They check:
 - Occlusion follows each outline, which can take in a little table where a thing has a concave shape, such as next
   to a laptop's open screen.
 - "add" places new objects on the free table, not on top of objects already placed.
+- The rules only choose among free spots. On a full table a lamp can still end up away from the corners, and a
+  keyboard far from the computer.
+- The copy limits and rules know a real thing only when Mask R-CNN names it (torchvision installed); a box left as
+  "thing" is only space that is taken.
 - The light and shadows are Grant's fixed light, not the room's.

@@ -92,8 +92,9 @@
     <section aria-labelledby="h-fill">
       <h2 id="h-fill">2. Fill it</h2>
       <form id="fill-form" class="row" novalidate>
-        <label>Width (front edge), cm <input type="number" id="width" min="30" max="300" step="1" value="120" required></label>
-        <label>Depth, cm <input type="number" id="depth" min="15" max="300" step="1" placeholder="from photo"></label>
+        <label>Width (front edge), cm <input type="number" id="width" min="30" max="300" step="1" value="120" required onwheel="this.blur()"></label>
+        <label title="Otherwise a real laptop or keyboard in the photo corrects a width that makes it far from its usual size"><input type="checkbox" id="trust-width"> width is exact</label>
+        <label>Depth, cm <input type="number" id="depth" min="30" max="300" step="1" placeholder="from photo (leave empty)" onwheel="this.blur()"></label>
         <label>Theme <input id="theme" list="themes" placeholder="kitchen, office…" autocomplete="off"></label>
         <datalist id="themes"></datalist>
         <label>Seed <input type="number" id="seed" value="0" min="0"></label>
@@ -404,7 +405,7 @@ $('fill-form').onsubmit = async event => {
   busy = true; update()
   setStatus('Filling the table (a few seconds; a theme that is not saved yet is looked up with Claude first)…')
   try {
-    const data = await post('/api/scene', { photo: photoUrl, corners, things: things.map(t => t.box), width_cm: $('width').value, depth_cm: $('depth').value, theme: $('theme').value, seed: $('seed').value })
+    const data = await post('/api/scene', { photo: photoUrl, corners, things: things.map(t => t.box), labels: things.map(t => t.label), width_cm: $('width').value, trust_width: $('trust-width').checked ? 1 : 0, depth_cm: $('depth').value, theme: $('theme').value, seed: $('seed').value })
     session = data.session
     show(data)
     $('log').innerHTML = ''

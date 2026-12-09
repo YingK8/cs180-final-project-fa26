@@ -100,6 +100,25 @@ def depth_image(K, rotation, translation, size, half_extents, walls):
     return out.astype(np.float32)
 
 
+DEPTH_MISMATCH = 1.5        # a typed depth this far from the photo's is taken as a slip
+
+
+def checked_depth(corners, image_size, width_m, depth_m):
+    """(depth to use, note or None). A typed depth more than DEPTH_MISMATCH times off the depth the photo gives
+    (a slip, such as the box's arrow setting it to its 15 cm minimum) squashes the table and makes every new object
+    far too big, so the photo's depth is used instead and a note says so."""
+    if depth_m is None:
+        return None, None
+    try:
+        from_photo = C.solve_camera(corners, image_size, width_m, None, outside=MAX_OUTSIDE)
+    except ValueError:
+        return depth_m, None
+    if from_photo['focal_estimated'] and not 1 / DEPTH_MISMATCH <= depth_m / from_photo['depth_m'] <= DEPTH_MISMATCH:
+        return None, (f'the depth typed ({depth_m * 100:.0f} cm) does not match the photo (about '
+                      f'{from_photo["depth_m"] * 100:.0f} cm), so the photo\'s was used; clear the depth box or fix it')
+    return depth_m, None
+
+
 def full_mask(silhouette, box, shape):
     """A thing's mask in photo pixels: its silhouette (mask, (x0, y0)) placed there, or its whole box."""
     out = np.zeros(shape, bool)
@@ -120,10 +139,11 @@ def tight_box(mask):
     return [float(xs.min()), float(ys.min()), float(xs.max() + 1), float(ys.max() + 1)] if len(xs) else None
 
 
-def scan_from_photo(rgb, corners, width_m, depth_m=None, things_px=(), silhouettes=None):
+def scan_from_photo(rgb, corners, width_m, depth_m=None, things_px=(), silhouettes=None, labels=None):
     """(Frame, TableScan, camera) for a photo (h, w, 3 uint8) whose table corners were clicked (front left, front
     right, back right, back left) and whose front edge is width_m long. things_px: boxes (x0, y0, x1, y1) around
-    things already on the table; silhouettes: for each box, (mask, (x0, y0)) from edge_table.silhouette, or None.
+    things already on the table; silhouettes: for each box, (mask, (x0, y0)) from edge_table.silhouette, or None;
+    labels: for each box, its name ('laptop', 'thing', ...), kept on its RealObject with its front width in m.
     Raises ValueError, with a message for the user, when the clicks do not work."""
     height, width = rgb.shape[:2]
     camera = C.solve_camera(corners, (width, height), width_m, depth_m, outside=MAX_OUTSIDE)
@@ -134,9 +154,10 @@ def scan_from_photo(rgb, corners, width_m, depth_m=None, things_px=(), silhouett
     silhouettes = list(silhouettes) if silhouettes is not None else [None] * len(things_px)
     depth_width = min(width, MAX_DEPTH_WIDTH)
     depth_size = (depth_width, max(8, round(depth_width * height / width)))
-    things = []                       # (footprint square, height, covered table points or None)
+    labels = list(labels) if labels is not None else [None] * len(things_px)
+    things = []                       # (footprint square, height, covered table points or None, label)
     walls = []
-    for box, outline in zip(things_px, silhouettes):
+    for box, outline, label in zip(things_px, silhouettes, labels):
         mask = full_mask(outline, box, (height, width))
         tight = tight_box(mask) if outline is not None else box
         thing = thing_on_table(K, rotation, translation, tight) if tight is not None else None
@@ -155,7 +176,7 @@ def scan_from_photo(rgb, corners, width_m, depth_m=None, things_px=(), silhouett
             width_m_thing = np.linalg.norm(square[1] - square[0])
             away = (square[3] - square[0]) / max(width_m_thing, 1e-9)
             covered = points[(points - front_mid) @ away <= REACH * width_m_thing]
-        things.append((square, thing_height, covered))
+        things.append((square, thing_height, covered, label))
         front = rotation @ np.array([*square[:2].mean(0), 0.0]) + translation          # the wall stands at its front
         small = mask if depth_size == (width, height) else np.asarray(Image.fromarray(mask).resize(depth_size, Image.NEAREST))
         walls.append((float(front[2]), small))
@@ -178,7 +199,7 @@ def scan_from_photo(rgb, corners, width_m, depth_m=None, things_px=(), silhouett
 
     occupied = np.zeros(grid.shape, bool)
     real_objects = []
-    for footprint, thing_height, covered in things:
+    for footprint, thing_height, covered, label in things:
         if covered is not None and len(covered):
             under = grid.mark(covered @ turn[:2, :2]) > 0       # clicked frame -> long-side-first frame
             under = ndimage.binary_fill_holes(ndimage.binary_closing(under, np.ones((3, 3)), border_value=0)) & inside
@@ -187,7 +208,9 @@ def scan_from_photo(rgb, corners, width_m, depth_m=None, things_px=(), silhouett
         if not under.any():
             continue
         cells = np.argwhere(under)
-        real_objects.append(S.RealObject(cells, float(thing_height), grid.centres()[cells[:, 0], cells[:, 1]].mean(0)))
+        real = S.RealObject(cells, float(thing_height), grid.centres()[cells[:, 0], cells[:, 1]].mean(0))
+        real.label, real.front_width = label, float(np.linalg.norm(footprint[1] - footprint[0]))
+        real_objects.append(real)
         occupied |= under
     if occupied.any():
         occupied = ndimage.binary_dilation(occupied, np.ones((3, 3)), iterations=max(1, round(S.CLEARANCE / S.CELL)))

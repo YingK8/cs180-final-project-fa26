@@ -22,6 +22,7 @@ import chat as CH  # noqa: E402
 import app as A  # noqa: E402
 import detect_table as D  # noqa: E402
 import edge_table as ET  # noqa: E402
+import placement as P  # noqa: E402
 from tablefill import fill, model, synthetic, theme  # noqa: E402
 
 TABLE = (1.2, 0.7)
@@ -217,6 +218,52 @@ def test_add_more_keeps_what_is_there_and_does_not_overlap():
         if support < 0:
             cells, _ = fill.footprint_cells(table.grid, box)
             assert not taken[cells[:, 0], cells[:, 1]].any()
+
+
+def test_sizes_copies_and_scale_follow_real_desks():
+    uids, sizes = P.capped_sizes('mug', ['small', 'huge'], np.array([[0.11, 0.08, 0.10], [0.30, 0.25, 0.36]]))
+    assert uids == ['small'] and len(sizes) == 1                      # a 36 cm mug is not used
+    uids, _ = P.capped_sizes('lamp', ['a', 'b'], np.array([[0.4, 0.4, 0.8], [0.5, 0.5, 0.9]]))
+    assert uids == ['a']                                              # none is real-sized: the closest one
+    assert P.too_many('mouse', {'mouse': 1}) and not P.too_many('mug', {'cup': 1}) and P.too_many('mug', {'cup': 1, 'mug': 1})
+    frame, corners, boxes = made_up_photo()
+    _, table, _ = W.scan_from_photo(frame.rgb, corners, TABLE[0], None, boxes[:1], labels=['laptop'])
+    measured = table.real_objects[0].front_width
+
+    def check(typed):
+        _, scaled, _ = W.scan_from_photo(frame.rgb, corners, typed, None, boxes[:1], labels=['laptop'])
+        return P.scale_check(scaled, typed)
+    assert check(TABLE[0] * 0.33 / measured) is None                  # the laptop comes out a usual width: no note
+    note = check(TABLE[0] * 0.6 / measured)                            # typed too wide: the laptop comes out 60 cm
+    assert note and 'laptop measures 60 cm' in note and f'about {TABLE[0] * 0.33 / measured * 100:.0f} cm' in note, note
+
+
+def test_lamp_keyboard_and_mouse_go_where_people_put_them():
+    frame, corners, _ = made_up_photo()
+    _, table, _ = W.scan_from_photo(frame.rgb, corners, TABLE[0], None, ())    # an empty table: every corner is free
+    laptop = P.Thing('laptop', np.array([[-0.15, 0.0], [0.15, 0.0], [0.15, 0.22], [-0.15, 0.22]]))
+    mouse = P.Thing('mouse', np.array([[0.5, -0.2], [0.55, -0.2], [0.55, -0.1], [0.5, -0.1]]))
+    wanted = theme.Theme('test', required=['lamp', 'keyboard', 'mouse'])
+    desk = P.Desk(table, [laptop])
+    assert np.allclose(desk.away, [0, 1])                             # the camera is on the -y side
+    back = desk.corners[np.argsort(desk.corners @ desk.away)[-2:]]
+    for seed in range(3):
+        result = P.fill(table, loaded(), wanted, seed=seed, max_objects=3, known=[laptop, mouse])
+        assert 'mouse' not in result.names and any('mouse was asked for but is there already' in n for n in result.notes)
+        for name, box in zip(result.names, result.boxes):
+            if name == 'lamp':
+                assert np.linalg.norm(back - box[:2], axis=1).min() < 0.45, box
+            if name == 'keyboard':
+                assert box[1] < laptop.points[:, 1].mean(), box        # not behind the laptop
+
+
+def test_a_slipped_depth_is_replaced_by_the_photos():
+    frame, corners, _ = made_up_photo()
+    size = (frame.rgb.shape[1], frame.rgb.shape[0])
+    assert W.checked_depth(corners, size, TABLE[0], None) == (None, None)
+    assert W.checked_depth(corners, size, TABLE[0], TABLE[1] * 1.2) == (TABLE[1] * 1.2, None)    # close enough: kept
+    depth, note = W.checked_depth(corners, size, TABLE[0], 0.15)                                # the box's minimum
+    assert depth is None and 'does not match the photo' in note, note
 
 
 def test_claude_answers_are_read_safely():

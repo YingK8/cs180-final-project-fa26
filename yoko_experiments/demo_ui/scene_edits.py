@@ -19,6 +19,8 @@ import webcam_scan  # noqa: F401  (puts grant_experiments/src on the path)
 from tablefill import fill as F
 from tablefill import meshes as M
 
+import placement as P
+
 DEFAULT_STRENGTH = 0.85
 
 
@@ -173,8 +175,9 @@ def add_more(table, result, styles, loaded, theme, count, seed, library, strengt
     how many were added, notes)."""
     space = copy.copy(table)
     space.free = table.free & ~taken_by(table, result)
-    more = F.fill(space, loaded, theme, seed=seed, max_objects=max(1, int(count)), strength=strength,
-                  library=None if isinstance(library, BoxLibrary) else library)
+    more = P.fill(space, loaded, theme, seed=seed, max_objects=max(1, int(count)), strength=strength,
+                  library=None if isinstance(library, BoxLibrary) else library,
+                  known=P.real_things(table) + P.placed_things(result))
     more = with_models(more, library)
     offset = len(result.names)
     joined = replace(result, boxes=np.concatenate([result.boxes, more.boxes]) if len(more.boxes) else result.boxes,

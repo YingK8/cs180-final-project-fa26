@@ -35,6 +35,7 @@ import scene_edits as E
 import chat as CH
 import detect_table as D
 import edge_table as ET
+import placement as P
 from tablefill import draw, fill, model, render, theme
 
 HERE = Path(__file__).resolve().parent
@@ -134,8 +135,10 @@ class App:
 
     def fill_table(self, session, theme_text):
         chosen = self.resolve_theme(theme_text)
-        result = fill.fill(session.table, self.loaded, chosen, seed=session.seed, library=self.fill_library())
-        session.theme_text, session.notes = theme_text, list(result.notes)
+        result = P.fill(session.table, self.loaded, chosen, seed=session.seed, library=self.fill_library(),
+                        known=P.real_things(session.table))
+        session.theme_text = theme_text
+        session.notes = list(getattr(session, 'photo_notes', [])) + list(result.notes)
         return E.with_models(result, self.library), [None] * len(result.names), chosen
 
     def draw_pictures(self, session):
@@ -213,9 +216,21 @@ class App:
         if things:
             colour = ET.table_colour(rgb, corners, things)
             silhouettes = [ET.silhouette(rgb, corners, box, colour) for box in things]
-        frame, table, camera = W.scan_from_photo(rgb, corners, width_m, depth_m, things, silhouettes)
+        labels = list(request.get('labels') or [])
+        labels = (labels + ['thing'] * len(things))[:len(things)]
+        depth_m, depth_note = W.checked_depth(corners, (rgb.shape[1], rgb.shape[0]), width_m, depth_m)
+        frame, table, camera = W.scan_from_photo(rgb, corners, width_m, depth_m, things, silhouettes, labels)
+        scale_note = None
+        found = P.width_from_things(table, width_m)
+        if found and float(request.get('trust_width') or 0) == 0:          # a real laptop is a better ruler than a guess
+            scale_note = found[1].replace('so the table is probably about', 'so the table was taken as') \
+                + '; tick "width is exact" to keep yours'
+            ratio = found[0] / width_m
+            width_m, depth_m = found[0], depth_m * ratio if depth_m else None
+            frame, table, camera = W.scan_from_photo(rgb, corners, width_m, depth_m, things, silhouettes, labels)
         seed = int(request.get('seed') or 0)
         session = Session(frame, table, camera, str(request.get('theme', '')), seed)
+        session.photo_notes = [note for note in (depth_note, scale_note) if note]
         started = time.monotonic()
         with self.lock:
             session.result, session.styles, chosen = self.fill_table(session, session.theme_text)
