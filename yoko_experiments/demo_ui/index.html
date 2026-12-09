@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fill my table, from a webcam</title>
+<style>
+  :root { color-scheme: dark; --bg: #14171a; --panel: #1c2125; --line: #333c43; --ink: #eef1f3; --muted: #a9b4bc; --accent: #2f7d4f; --accent-line: #3f9a64; --bad: #ff8a80; --you: #24425f; --claude: #262d32; --table: #4be07b; --thing: #ffb347; }
+  * { box-sizing: border-box }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif }
+  header { padding: 16px 24px 4px }
+  header h1 { margin: 0; font-size: 22px }
+  header p { margin: 4px 0 0; color: var(--muted) }
+  main { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(330px, 1fr); gap: 20px; padding: 16px 24px 24px }
+  @media (max-width: 950px) { main { grid-template-columns: 1fr } }
+  section { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; margin-bottom: 16px }
+  h2 { margin: 0 0 6px; font-size: 16px }
+  .hint { color: var(--muted); margin: 0 0 10px; font-size: 14px }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; margin: 8px 0 }
+  label { display: inline-flex; flex-direction: column; gap: 3px; font-size: 13px; color: var(--muted) }
+  label.inline { flex-direction: row; align-items: center; gap: 6px }
+  input, button, select { font: inherit; padding: 7px 12px; border-radius: 8px; border: 1px solid #4a545c; background: #262d32; color: var(--ink) }
+  input[type=number] { width: 7.5ch } #theme { width: 20ch }
+  button { cursor: pointer }
+  button.primary { background: var(--accent); border-color: var(--accent-line) }
+  button.small { padding: 2px 8px; font-size: 13px }
+  button:disabled, input:disabled { opacity: .5; cursor: default }
+  :focus-visible { outline: 3px solid #6fb7ff; outline-offset: 1px }
+  .stage { background: #0d0f11; border-radius: 8px; overflow: hidden; min-height: 120px; display: grid; place-items: center }
+  .stage p { color: var(--muted); margin: 40px 16px }
+  video, canvas { display: block; width: 100%; height: auto }
+  canvas { touch-action: none }
+  #mark-status, #status { min-height: 1.4em; margin: 8px 0 0; color: var(--muted) }
+  .error { color: var(--bad) !important }
+  .legend { display: flex; gap: 16px; flex-wrap: wrap; font-size: 13px; color: var(--muted); margin: 6px 0 0 }
+  .legend i { display: inline-block; width: 18px; height: 0; border-top: 3px solid; vertical-align: middle; margin-right: 5px }
+  #thing-list { list-style: none; padding: 0; margin: 6px 0 0; display: flex; flex-wrap: wrap; gap: 6px }
+  #thing-list li { background: #262d32; border: 1px solid #4a545c; border-radius: 8px; padding: 3px 4px 3px 10px; font-size: 13px; display: flex; gap: 6px; align-items: center }
+  #thing-list li.selected { border-color: var(--thing) }
+  .tabs { display: flex; gap: 6px; margin-bottom: 8px; flex-wrap: wrap }
+  .tabs button[aria-selected=true] { background: var(--ink); color: var(--bg); border-color: var(--ink) }
+  #result { width: 100%; border-radius: 8px; background: #22272b; display: block; min-height: 160px }
+  #facts { color: var(--muted); font-size: 13px; margin: 8px 0 0 }
+  #objects { font-size: 13px; columns: 2; margin: 8px 0 0; padding-left: 1.6em }
+  .swatch { display: inline-block; width: .8em; height: .8em; border: 1px solid #fff6; border-radius: 2px; margin-left: 4px; vertical-align: -1px }
+  #log { height: 320px; overflow-y: auto; background: #171b1e; border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px }
+  .msg { margin: 6px 0; white-space: pre-wrap }
+  .msg.you { text-align: right }
+  .msg span { display: inline-block; padding: 6px 10px; border-radius: 10px; max-width: 88%; text-align: left }
+  .msg.you span { background: var(--you) }
+  .msg.claude span { background: var(--claude) }
+  #chat-form { display: flex; gap: 8px; margin-top: 8px }
+  #message { flex: 1 }
+  .examples { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px }
+  .examples button { font-size: 13px; padding: 4px 10px }
+  [hidden] { display: none !important }
+</style>
+</head>
+<body>
+<header>
+  <h1>Fill my table, from a webcam</h1>
+  <p>Photograph a real table and let the model fill the free space around what is already there. Then change it by chatting with Claude.</p>
+</header>
+<main>
+  <div>
+    <section aria-labelledby="h-photo">
+      <h2 id="h-photo">1. Photo and table</h2>
+      <p class="hint">Take the photo from the front and a little above. The table top and the things on it are marked for you; fix the marks if they are off.</p>
+      <div class="stage">
+        <p id="no-photo">No photo yet.</p>
+        <video id="video" autoplay playsinline muted hidden aria-label="Webcam preview"></video>
+        <canvas id="photo" hidden tabindex="0" aria-label="The photo with the table and the things on it marked. Drag the green corners or the orange boxes to fix them; drag on an empty spot to add a box; Delete removes the chosen box." aria-describedby="mark-status"></canvas>
+      </div>
+      <div class="row">
+        <button id="start-camera" type="button">Start webcam</button>
+        <button id="take" class="primary" type="button" hidden>Take photo</button>
+        <button id="retake" type="button" hidden>Retake</button>
+        <label class="inline">or <input type="file" id="upload" accept="image/*" aria-label="Upload a photo"></label>
+      </div>
+      <p id="mark-status" role="status" aria-live="polite"></p>
+      <div id="editing" hidden>
+        <div class="legend"><span><i style="border-color: var(--table)"></i>table top (corner 1–2 is the front edge)</span><span><i style="border-color: var(--thing); border-top-style: dashed"></i>already on the table (filled: its outline, from edges)</span></div>
+        <ul id="thing-list" aria-label="Things already on the table"></ul>
+        <div class="row">
+          <button id="redetect" type="button">Mark again automatically</button>
+          <button id="corners-by-hand" type="button">Click the corners myself</button>
+          <button id="clear-things" type="button">Remove all boxes</button>
+        </div>
+      </div>
+    </section>
+
+    <section aria-labelledby="h-fill">
+      <h2 id="h-fill">2. Fill it</h2>
+      <form id="fill-form" class="row" novalidate>
+        <label>Width (front edge), cm <input type="number" id="width" min="30" max="300" step="1" value="120" required></label>
+        <label>Depth, cm <input type="number" id="depth" min="15" max="300" step="1" placeholder="from photo"></label>
+        <label>Theme <input id="theme" list="themes" placeholder="kitchen, office…" autocomplete="off"></label>
+        <datalist id="themes"></datalist>
+        <label>Seed <input type="number" id="seed" value="0" min="0"></label>
+        <button id="fill" class="primary" type="submit">Fill</button>
+      </form>
+      <p id="status" role="status" aria-live="polite"></p>
+    </section>
+  </div>
+
+  <div>
+    <section aria-labelledby="h-result">
+      <h2 id="h-result">Result</h2>
+      <div class="tabs" role="tablist" aria-label="Pictures">
+        <button role="tab" type="button" id="tab-overlay" aria-selected="true">Your photo</button>
+        <button role="tab" type="button" id="tab-numbered" aria-selected="false">Numbered</button>
+        <button role="tab" type="button" id="tab-top" aria-selected="false">From above</button>
+      </div>
+      <img id="result" alt="The filled table will appear here" src="data:image/gif;base64,R0lGODlhAQABAAAAACw=">
+      <p id="facts"></p>
+      <ol id="objects" start="0" aria-label="Generated objects"></ol>
+    </section>
+
+    <section aria-labelledby="h-chat">
+      <h2 id="h-chat">Chat with Claude</h2>
+      <p class="hint">Change the theme, add or remove things, or recolour them. Objects can be named by their number.</p>
+      <div id="log" aria-live="polite"></div>
+      <form id="chat-form">
+        <input id="message" autocomplete="off" placeholder="Fill the table first" disabled aria-label="Message to Claude">
+        <button id="send" class="primary" disabled>Send</button>
+      </form>
+      <div class="examples" aria-label="Examples">
+        <button type="button" disabled>make it an office desk</button>
+        <button type="button" disabled>add two mugs</button>
+        <button type="button" disabled>remove the one on the far left</button>
+        <button type="button" disabled>make the bowls pink</button>
+        <button type="button" disabled>undo</button>
+      </div>
+    </section>
+  </div>
+</main>
+<script>
+const THEMES = __THEMES__
+const $ = id => document.getElementById(id)
+const video = $('video'), canvas = $('photo'), pen = canvas.getContext('2d')
+const CORNER_NAMES = ['front left', 'front right', 'back right', 'back left']
+const MAX_OUTSIDE = 0.6          // corners may be this far outside the photo (photo widths); the server allows the same
+let stream = null, photo = null, photoUrl = null, photoW = 0, photoH = 0
+let corners = [], things = [], selected = -1, drag = null, margin = [0, 0], marking = false, markProblem = ''
+let session = null, busy = false, shown = 'overlay', images = {}, thingIds = 0, photoId = null
+for (const name of THEMES) $('themes').append(new Option(name))
+
+const setStatus = (text, bad = false) => { $('status').textContent = text; $('status').classList.toggle('error', bad) }
+const setMarkStatus = (text, bad = false) => { $('mark-status').textContent = text; $('mark-status').classList.toggle('error', bad) }
+
+// ---- photo ----
+async function startCamera() {
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false })
+  } catch (error) {
+    setMarkStatus(`Could not open the webcam (${error.name}). Allow camera access, or upload a photo.`, true)
+    return
+  }
+  video.srcObject = stream
+  video.hidden = false; canvas.hidden = true; $('no-photo').hidden = true; $('editing').hidden = true
+  $('start-camera').hidden = true; $('take').hidden = false; $('retake').hidden = true
+}
+function stopCamera() { if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null } video.hidden = true }
+
+function usePhoto(source, width, height) {
+  const grab = document.createElement('canvas'); grab.width = width; grab.height = height
+  grab.getContext('2d').drawImage(source, 0, 0, width, height)
+  photoUrl = grab.toDataURL('image/jpeg', 0.92); photoW = width; photoH = height
+  photo = new Image(); photo.onload = () => { canvas.hidden = false; $('no-photo').hidden = true; markAutomatically() }; photo.src = photoUrl
+  corners = []; things = []; selected = -1
+}
+$('start-camera').onclick = startCamera
+$('retake').onclick = startCamera
+$('take').onclick = () => {
+  if (!video.videoWidth) { setMarkStatus('The webcam is not ready yet; try again in a second.', true); return }
+  usePhoto(video, video.videoWidth, video.videoHeight); stopCamera(); $('take').hidden = true; $('retake').hidden = false
+}
+$('upload').onchange = () => {
+  const file = $('upload').files[0]
+  if (!file) return
+  const image = new Image()
+  image.onload = () => { stopCamera(); $('take').hidden = true; $('start-camera').hidden = false; usePhoto(image, image.naturalWidth, image.naturalHeight) }
+  image.src = URL.createObjectURL(file)
+}
+
+// ---- automatic marking ----
+async function markAutomatically() {
+  marking = true; layout(); update()
+  setMarkStatus('Looking for the table and the things on it…')
+  try {
+    const found = await post('/api/detect', { photo: photoUrl })
+    corners = found.corners || []
+    photoId = found.photo_id
+    things = found.things.map(t => withMask({ box: t.box, label: t.label, id: ++thingIds, moved: false }, t.mask))
+    selected = -1; markProblem = found.problem || ''
+    layout()
+    if (found.problem) setMarkStatus(found.problem, true)
+    else setMarkStatus(`Found the table and ${things.length} thing${things.length === 1 ? '' : 's'} on it (${found.seconds} s). `
+      + 'If a mark is off, drag the green corners or the orange boxes. Drag on an empty spot to box something that was missed.')
+    nameThings(photoUrl)
+  } catch (error) {
+    corners = []; things = []; layout()
+    markProblem = 'Could not mark the photo automatically.'
+    setMarkStatus('Could not mark the photo automatically (' + error.message + '). Click the table’s four corners yourself.', true)
+  } finally { marking = false; redraw(); update() }
+}
+function withMask(thing, url) {
+  // the thing's silhouette (found from edges and colour on the server), drawn inside its box
+  thing.mask = null
+  if (url) { const picture = new Image(); picture.onload = () => { thing.mask = picture; redraw() }; picture.src = url }
+  return thing
+}
+async function refreshOutline(thing) {
+  if (!photoId || corners.length < 4) return
+  const box = [...thing.box]
+  try {
+    const { mask } = await post('/api/outline', { photo_id: photoId, corners, box, boxes: things.map(t => t.box) })
+    if (things.includes(thing) && thing.box.every((v, i) => v === box[i])) withMask(thing, mask)
+  } catch (error) { /* the box is still used as it is */ }
+}
+async function nameThings(url) {
+  // names come later (Mask R-CNN, a few seconds); a box keeps its name only if it has not been moved since
+  const asked = things.map(t => ({ id: t.id, box: [...t.box] }))
+  if (!asked.length) return
+  try {
+    const { names } = await post('/api/name', { photo: url, boxes: asked.map(a => a.box) })
+    if (url !== photoUrl) return
+    asked.forEach((a, i) => {
+      const thing = things.find(t => t.id === a.id)
+      if (thing && !thing.moved && names[i]) thing.label = names[i]
+    })
+    redraw(); update()
+  } catch (error) { /* names are a nicety */ }
+}
+$('redetect').onclick = markAutomatically
+$('corners-by-hand').onclick = () => { corners = []; markProblem = ''; layout(); redraw(); update(); canvas.focus() }
+$('clear-things').onclick = () => { things = []; selected = -1; redraw(); update() }
+
+// ---- the editor: canvas = photo + a margin, so corners outside the photo can be seen and dragged ----
+function layout() {
+  let mx = 0.06 * photoW, my = 0.06 * photoH
+  for (const [x, y] of corners) {
+    mx = Math.max(mx, -x + 0.12 * photoW, x - photoW + 0.12 * photoW)
+    my = Math.max(my, -y + 0.06 * photoH, y - photoH + 0.06 * photoH)
+  }
+  margin = [Math.min(mx, MAX_OUTSIDE * photoW), Math.min(my, MAX_OUTSIDE * photoH)]
+  canvas.width = Math.round(photoW + 2 * margin[0]); canvas.height = Math.round(photoH + 2 * margin[1])
+  redraw()
+}
+const scale = () => canvas.width / canvas.getBoundingClientRect().width       // canvas pixels per screen pixel
+function photoPoint(event) {
+  const box = canvas.getBoundingClientRect()
+  return [(event.clientX - box.left) * canvas.width / box.width - margin[0], (event.clientY - box.top) * canvas.height / box.height - margin[1]]
+}
+const clampPoint = ([x, y]) => [Math.min(Math.max(x, -MAX_OUTSIDE * photoW), (1 + MAX_OUTSIDE) * photoW), Math.min(Math.max(y, -MAX_OUTSIDE * photoH), (1 + MAX_OUTSIDE) * photoH)]
+const near = (a, b, r) => Math.hypot(a[0] - b[0], a[1] - b[1]) <= r
+const boxCorners = ([x0, y0, x1, y1]) => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]]
+const closeButton = ([x0, y0, x1, y1]) => [x1, y0]
+
+function hit(p) {
+  const r = 14 * scale()
+  for (let i = 0; i < corners.length; i++) if (near(p, corners[i], r)) return { kind: 'corner', index: i }
+  for (let i = things.length - 1; i >= 0; i--) {
+    const box = things[i].box
+    if (i === selected && near(p, closeButton(box), r)) return { kind: 'delete', index: i }
+    const at = boxCorners(box).findIndex(c => near(p, c, r))
+    if (at >= 0) return { kind: 'resize', index: i, corner: at }
+  }
+  for (let i = things.length - 1; i >= 0; i--) {
+    const [x0, y0, x1, y1] = things[i].box
+    if (p[0] >= x0 && p[0] <= x1 && p[1] >= y0 && p[1] <= y1) return { kind: 'move', index: i }
+  }
+  return null
+}
+
+canvas.addEventListener('pointerdown', event => {
+  if (!photo || busy || marking) return
+  const p = photoPoint(event), target = hit(p)
+  canvas.setPointerCapture(event.pointerId)
+  if (!target && corners.length < 4) { corners.push(clampPoint(p)); drag = null; redraw(); update(); return }
+  if (!target) { things.push({ box: [p[0], p[1], p[0], p[1]], label: 'thing', id: ++thingIds, moved: true }); selected = things.length - 1; drag = { kind: 'resize', index: selected, corner: 2, fresh: true } }
+  else if (target.kind === 'delete') { things.splice(target.index, 1); selected = -1; drag = null; redraw(); update(); return }
+  else { drag = { ...target, from: p, box: target.kind !== 'corner' ? [...things[target.index].box] : null }; if (target.kind !== 'corner') { selected = target.index; things[target.index].moved = true } }
+  redraw(); update()
+})
+canvas.addEventListener('pointermove', event => {
+  if (!drag) { canvas.style.cursor = photo ? (hit(photoPoint(event)) ? 'grab' : 'crosshair') : 'default'; return }
+  const p = clampPoint(photoPoint(event))
+  if (drag.kind === 'corner') corners[drag.index] = p
+  else if (drag.kind === 'move') {
+    const [dx, dy] = [p[0] - drag.from[0], p[1] - drag.from[1]], b = drag.box
+    things[drag.index].box = [b[0] + dx, b[1] + dy, b[2] + dx, b[3] + dy]
+  } else if (drag.kind === 'resize') {
+    const box = things[drag.index].box
+    if (drag.corner === 0 || drag.corner === 3) box[0] = p[0]; else box[2] = p[0]
+    if (drag.corner === 0 || drag.corner === 1) box[1] = p[1]; else box[3] = p[1]
+  }
+  redraw()
+})
+canvas.addEventListener('pointerup', () => {
+  if (drag && drag.kind !== 'corner') {
+    const thing = things[drag.index], [x0, y0, x1, y1] = thing.box
+    thing.box = [Math.min(x0, x1), Math.min(y0, y1), Math.max(x0, x1), Math.max(y0, y1)]
+    if (thing.box[2] - thing.box[0] < 8 || thing.box[3] - thing.box[1] < 8) { if (drag.fresh) { things.splice(drag.index, 1); selected = -1 } }
+    else if (drag.kind === 'resize' || (drag.kind === 'move' && drag.box.some((v, i) => v !== thing.box[i]))) { thing.mask = null; refreshOutline(thing) }
+  }
+  const wasCorner = drag && drag.kind === 'corner'
+  drag = null; if (wasCorner) layout(); redraw(); update()
+})
+canvas.addEventListener('keydown', event => {
+  if ((event.key === 'Delete' || event.key === 'Backspace') && selected >= 0) { things.splice(selected, 1); selected = -1; redraw(); update(); event.preventDefault() }
+})
+
+function redraw() {
+  if (!photo || !photo.complete) return
+  const s = canvas.width / 1000 + 0.5, [mx, my] = margin
+  pen.fillStyle = '#2a3036'; pen.fillRect(0, 0, canvas.width, canvas.height)
+  pen.drawImage(photo, mx, my, photoW, photoH)
+  pen.strokeStyle = '#ffffff55'; pen.lineWidth = 1; pen.strokeRect(mx, my, photoW, photoH)
+  const at = ([x, y]) => [x + mx, y + my]
+  // the table top
+  pen.lineWidth = 3 * s; pen.strokeStyle = '#4be07b'; pen.fillStyle = '#4be07b22'
+  pen.beginPath(); corners.forEach((c, i) => i ? pen.lineTo(...at(c)) : pen.moveTo(...at(c)))
+  if (corners.length === 4) { pen.closePath(); pen.fill() }
+  pen.stroke()
+  if (corners.length >= 2) {                                       // the front edge, whose length is the width
+    pen.lineWidth = 6 * s; pen.beginPath(); pen.moveTo(...at(corners[0])); pen.lineTo(...at(corners[1])); pen.stroke()
+  }
+  pen.font = `bold ${Math.round(15 * s)}px system-ui`
+  corners.forEach((c, i) => {
+    const [x, y] = at(c)
+    pen.fillStyle = '#4be07b'; pen.beginPath(); pen.arc(x, y, 9 * s, 0, 2 * Math.PI); pen.fill()
+    pen.fillStyle = '#0b2614'; pen.textAlign = 'center'; pen.textBaseline = 'middle'; pen.fillText(String(i + 1), x, y + 0.5)
+    pen.fillStyle = '#4be07b'; pen.textAlign = 'left'; pen.fillText(CORNER_NAMES[i], x + 13 * s, y - 13 * s)
+  })
+  // things already there
+  things.forEach((thing, i) => {
+    const [x0, y0] = at(thing.box.slice(0, 2)), [x1, y1] = at(thing.box.slice(2))
+    const chosen = i === selected
+    if (thing.mask && !(drag && drag.index === i && drag.kind !== 'corner')) pen.drawImage(thing.mask, Math.min(x0, x1), Math.min(y0, y1), Math.abs(x1 - x0), Math.abs(y1 - y0))
+    pen.setLineDash(chosen ? [] : [5 * s, 7 * s]); pen.lineWidth = (chosen ? 2.5 : 1.5) * s; pen.strokeStyle = thing.mask && !chosen ? '#ffb34799' : '#ffb347'
+    pen.strokeRect(Math.min(x0, x1), Math.min(y0, y1), Math.abs(x1 - x0), Math.abs(y1 - y0)); pen.setLineDash([])
+    pen.font = `${Math.round(13 * s)}px system-ui`; pen.textAlign = 'left'; pen.textBaseline = 'bottom'
+    const label = thing.label, w = pen.measureText(label).width
+    pen.fillStyle = '#ffb347'; pen.fillRect(Math.min(x0, x1), Math.min(y0, y1) - 18 * s, w + 10 * s, 18 * s)
+    pen.fillStyle = '#2b1a00'; pen.fillText(label, Math.min(x0, x1) + 5 * s, Math.min(y0, y1) - 3 * s)
+    for (const [cx, cy] of boxCorners([x0, y0, x1, y1])) { pen.fillStyle = '#ffb347'; pen.fillRect(cx - 4 * s, cy - 4 * s, 8 * s, 8 * s) }
+    if (chosen) {
+      const [bx, by] = [Math.max(x0, x1), Math.min(y0, y1)]
+      pen.fillStyle = '#c0392b'; pen.beginPath(); pen.arc(bx, by, 10 * s, 0, 2 * Math.PI); pen.fill()
+      pen.strokeStyle = '#fff'; pen.lineWidth = 2 * s; pen.beginPath()
+      pen.moveTo(bx - 4 * s, by - 4 * s); pen.lineTo(bx + 4 * s, by + 4 * s); pen.moveTo(bx + 4 * s, by - 4 * s); pen.lineTo(bx - 4 * s, by + 4 * s); pen.stroke()
+    }
+  })
+  pen.textBaseline = 'alphabetic'
+}
+
+function listThings() {
+  const list = $('thing-list'); list.innerHTML = ''
+  things.forEach((thing, i) => {
+    const item = document.createElement('li'); item.className = i === selected ? 'selected' : ''
+    const name = document.createElement('span'); name.textContent = thing.label
+    const remove = document.createElement('button'); remove.type = 'button'; remove.className = 'small'; remove.textContent = 'Remove'
+    remove.setAttribute('aria-label', `Remove the box around ${thing.label}`)
+    remove.onclick = () => { things.splice(i, 1); selected = -1; redraw(); update() }
+    item.append(name, remove); list.append(item)
+  })
+}
+
+function update() {
+  $('editing').hidden = !photo || marking
+  listThings()
+  if (photo && !marking && corners.length < 4) setMarkStatus((markProblem ? markProblem + ' ' : '') + `Click corner ${corners.length + 1} of the table top: ${CORNER_NAMES[corners.length]}. Corners may be outside the photo, in the grey border.`, Boolean(markProblem))
+  $('fill').disabled = busy || marking
+  const chatting = Boolean(session) && !busy
+  $('message').disabled = $('send').disabled = !chatting
+  document.querySelectorAll('.examples button').forEach(b => { b.disabled = !chatting })
+  $('message').placeholder = session ? 'Ask Claude to change the table' : 'Fill the table first'
+}
+
+// ---- filling ----
+async function post(path, body) {
+  const reply = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+  const data = await reply.json()
+  if (!reply.ok) throw new Error(data.error || reply.statusText)
+  return data
+}
+
+function whyNotReady() {
+  if (stream && !photo) return 'Press “Take photo” first (the live webcam view is not a photo yet).'
+  if (!photo) return 'Take a photo with the webcam, or upload one, first.'
+  if (marking) return 'Still marking the photo; one moment.'
+  if (corners.length < 4) return `Mark all four table corners first: ${4 - corners.length} to go (next: ${CORNER_NAMES[corners.length]}).`
+  const width = Number($('width').value), depth = $('depth').value.trim()
+  if (!(width >= 30 && width <= 300)) return 'Type the table’s width (its front edge, corner 1 to 2) in cm, between 30 and 300.'
+  if (depth && !(Number(depth) >= 15 && Number(depth) <= 300)) return 'Depth must be between 15 and 300 cm, or empty to take it from the photo.'
+  return null
+}
+
+$('fill-form').onsubmit = async event => {
+  event.preventDefault()
+  const problem = whyNotReady()
+  if (problem) { setStatus(problem, true); return }
+  busy = true; update()
+  setStatus('Filling the table (a few seconds; a theme that is not saved yet is looked up with Claude first)…')
+  try {
+    const data = await post('/api/scene', { photo: photoUrl, corners, things: things.map(t => t.box), width_cm: $('width').value, depth_cm: $('depth').value, theme: $('theme').value, seed: $('seed').value })
+    session = data.session
+    show(data)
+    $('log').innerHTML = ''
+    say('claude', `I put ${data.objects.length} objects on the table. Ask me to change it.`)
+    setStatus(`Done in ${data.seconds} s.`)
+  } catch (error) {
+    setStatus('Could not fill the table: ' + error.message, true)
+  } finally { busy = false; update() }
+}
+
+function show(data) {
+  images = data.images
+  showImage(shown)
+  const [long, short] = data.table_m.map(m => Math.round(m * 100))
+  $('facts').textContent = `Table ${long} × ${short} cm` + (data.depth_estimated ? ' (depth from the photo)' : '')
+    + (data.focal_estimated ? '' : '; field of view assumed (the photo could not tell it)')
+    + `. ${data.already_there} thing(s) already there. Theme: ${data.theme || 'none'}, seed ${data.seed}.`
+    + (data.boxes_only ? ' Objects are drawn as boxes: put Kevin’s 3D models in grant_experiments/assets/meshes for real ones.' : '')
+    + (data.notes && data.notes.length ? ' Notes: ' + data.notes.join('; ') + '.' : '')
+  $('objects').innerHTML = ''
+  for (const o of data.objects) {
+    const item = document.createElement('li')
+    item.textContent = o.name + (o.on_top_of !== null ? ` (on ${o.on_top_of})` : '')
+    if (o.colour) { const s = document.createElement('span'); s.className = 'swatch'; s.style.background = o.colour; s.title = o.colour; item.append(s) }
+    $('objects').append(item)
+  }
+}
+const ALT = { overlay: 'Your photo with the generated objects on the table', numbered: 'Your photo with each generated object numbered', top: 'The table from above: grey is what was already there' }
+function showImage(kind) {
+  shown = kind
+  for (const k of ['overlay', 'numbered', 'top']) $('tab-' + k).setAttribute('aria-selected', String(k === kind))
+  if (images[kind]) { $('result').src = images[kind]; $('result').alt = ALT[kind] }
+}
+for (const k of ['overlay', 'numbered', 'top']) $('tab-' + k).onclick = () => showImage(k)
+
+// ---- chat ----
+function say(who, text) {
+  const line = document.createElement('div'); line.className = 'msg ' + who
+  const bubble = document.createElement('span'); bubble.textContent = text
+  line.append(bubble); $('log').append(line); $('log').scrollTop = $('log').scrollHeight
+}
+async function send(message) {
+  if (!message || !session) return
+  say('you', message)
+  busy = true; update()
+  const thinking = document.createElement('div'); thinking.className = 'msg claude'; thinking.innerHTML = '<span>…</span>'; $('log').append(thinking)
+  try {
+    const data = await post('/api/chat', { session, message })
+    thinking.remove(); say('claude', data.reply); show(data)
+  } catch (error) {
+    thinking.remove(); say('claude', '(' + error.message + ')')
+  } finally { busy = false; update(); $('message').focus() }
+}
+$('chat-form').onsubmit = event => { event.preventDefault(); const m = $('message').value.trim(); $('message').value = ''; send(m) }
+document.querySelectorAll('.examples button').forEach(b => { b.onclick = () => send(b.textContent) })
+update()
+</script>
+</body>
+</html>

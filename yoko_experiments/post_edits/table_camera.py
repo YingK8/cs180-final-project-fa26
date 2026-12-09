@@ -45,13 +45,15 @@ def cross_2d(a, b):
     return a[..., 0] * b[..., 1] - a[..., 1] * b[..., 0]
 
 
-def check_corners(corners, image_size):
-    """The four clicked corners as an array, or ValueError saying what is wrong with them."""
+def check_corners(corners, image_size, outside=0.05):
+    """The four clicked corners as an array, or ValueError saying what is wrong with them. A corner may be up to
+    `outside` photo widths (heights) beyond the photo's edge, for tables the frame cuts off."""
     corners = np.asarray(corners, float)
     if corners.shape != (4, 2) or not np.isfinite(corners).all():
         raise ValueError('click exactly four table corners')
     width, height = image_size
-    if (corners < -0.05 * width).any() or (corners[:, 0] > 1.05 * width).any() or (corners[:, 1] > 1.05 * height).any():
+    if (corners[:, 0] < -outside * width).any() or (corners[:, 1] < -outside * height).any() \
+            or (corners[:, 0] > (1 + outside) * width).any() or (corners[:, 1] > (1 + outside) * height).any():
         raise ValueError('a corner lies outside the photo')
     edges = np.roll(corners, -1, 0) - corners
     turns = cross_2d(edges, np.roll(edges, -1, 0))
@@ -72,10 +74,10 @@ def focal_from_rectangle(corners, principal):
     return math.sqrt(f2) if np.isfinite(f2) and f2 > 0 else None
 
 
-def solve_camera(corners, image_size, width_m, depth_m=None, fov_deg=DEFAULT_FOV_DEG):
+def solve_camera(corners, image_size, width_m, depth_m=None, fov_deg=DEFAULT_FOV_DEG, outside=0.05):
     """Camera intrinsics and pose from the clicked table corners (front left, front right, back right, back left,
     in photo pixels) and the table's width (the first edge). Without depth_m the depth comes from the photo."""
-    corners = check_corners(corners, image_size)
+    corners = check_corners(corners, image_size, outside)
     width, height = image_size
     principal = np.array([width / 2, height / 2])
     focal = focal_from_rectangle(corners, principal)
