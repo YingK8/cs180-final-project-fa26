@@ -1,0 +1,19 @@
+# style_chat.py, webcam_app.py and render_scenes.py on this machine (python -m pip install -r yoko_experiments/post_edits/requirements.txt)
+anthropic
+numpy
+pillow
+scipy
+shapely
+mapbox-earcut
+trimesh
+pyrender
+pyglet<2
+# webcam_app.py: the two-phase pipeline and the local web server
+torch
+mujoco
+matplotlib
+starlette
+uvicorn
+python-multipart
+httpx
+# pyrender pins PyOpenGL 3.1.0, which fails today; afterwards: pip install --no-deps PyOpenGL==3.1.7

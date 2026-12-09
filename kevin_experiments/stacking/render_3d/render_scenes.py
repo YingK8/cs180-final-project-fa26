@@ -21,6 +21,8 @@ Scene format (a JSON list of these objects):
                 objects move at once (physics)
   focus         optional: object index for a close-up camera
   frame_seconds optional: seconds per pose frame, for the caption
+  styles        optional: one entry per object, null or {"colour": [r, g, b],
+                "strength": 0 to 1}: the object is recoloured (see restyle)
 Without trajectories or poses the scene is drawn still, then turned.
 
 Output in /kaggle/working: {name}.gif and {name}.png (last frame) per scene,
@@ -57,7 +59,13 @@ import trimesh
 from PIL import Image, ImageDraw, ImageFont
 
 # On this machine: python render_scenes.py <folder with meshes.zip, library.json, scenes_to_render.json> <output folder>
-INPUT_DIR, OUTPUT_DIR = (Path('/kaggle/input'), Path('/kaggle/working')) if ON_KAGGLE else map(Path, sys.argv[1:3])
+# Imported (yoko_experiments/post_edits/style_chat.py), the importer sets INPUT_DIR and OUTPUT_DIR.
+if ON_KAGGLE:
+    INPUT_DIR, OUTPUT_DIR = Path('/kaggle/input'), Path('/kaggle/working')
+elif __name__ == '__main__':
+    INPUT_DIR, OUTPUT_DIR = map(Path, sys.argv[1:3])
+else:
+    INPUT_DIR = OUTPUT_DIR = None
 WIDTH, HEIGHT = 640, 480
 STEP_STRIDE = {'one_by_one': 5, 'together': 2}  # flow steps per frame
 HOLD_FRAMES, TURN_FRAMES = 15, 36
@@ -130,6 +138,55 @@ def grey_box(box):
     mesh = trimesh.creation.box(extents=np.maximum(box[3:6], 1e-3))
     mesh.visual.face_colors = MISSING_COLOUR
     return [mesh]
+
+
+def tinted(rgb, colour, strength):
+    """uint8 colours (..., 3) mixed toward `colour` by `strength`. Each
+    colour keeps its brightness relative to the object's brightest colours,
+    so shading, patterns and labels stay visible on the new colour."""
+    rgb = np.asarray(rgb, float) / 255
+    brightness = rgb @ np.array([0.299, 0.587, 0.114])
+    brightness = np.clip(brightness / max(np.quantile(brightness, 0.95), 0.05), 0, 1)
+    target = brightness[..., None] * np.asarray(colour, float) / 255
+    return np.round(255 * ((1 - strength) * rgb + strength * target)).astype(np.uint8)
+
+
+def tinted_image(image, colour, strength):
+    pixels = np.asarray(image.convert('RGBA'))
+    rgba = np.dstack([tinted(pixels[..., :3], colour, strength), pixels[..., 3]])
+    return Image.fromarray(rgba, 'RGBA').convert(image.mode if image.mode in ('RGB', 'RGBA') else 'RGBA')
+
+
+def restyle(meshes, style):
+    """Copies of one object's meshes recoloured by `style`, {"colour":
+    [r, g, b], "strength": 0 to 1} (see tinted): textures, base colours and
+    face or vertex colours. The given meshes, which model_meshes_loader shares
+    between objects, are left as they were."""
+    colour, strength = style['colour'], float(style.get('strength', 1.0))
+    styled = []
+    for mesh in meshes:
+        mesh = mesh.copy()
+        if mesh.visual.kind == 'texture':
+            material = mesh.visual.material.copy()
+            if isinstance(material, trimesh.visual.material.PBRMaterial):
+                if material.baseColorTexture is not None:
+                    material.baseColorTexture = tinted_image(material.baseColorTexture, colour, strength)
+                else:
+                    factor = material.baseColorFactor if material.baseColorFactor is not None else [255] * 4
+                    material.baseColorFactor = [*tinted(factor[:3], colour, strength), factor[3]]
+            else:
+                if material.image is not None:
+                    material.image = tinted_image(material.image, colour, strength)
+                material.diffuse = [*tinted(material.diffuse[:3], colour, strength), material.diffuse[3]]
+            mesh.visual.material = material
+        elif mesh.visual.kind == 'vertex':
+            vertex_colours = mesh.visual.vertex_colors
+            mesh.visual.vertex_colors = np.column_stack([tinted(vertex_colours[:, :3], colour, strength), vertex_colours[:, 3]])
+        else:
+            face_colours = mesh.visual.face_colors
+            mesh.visual.face_colors = np.column_stack([tinted(face_colours[:, :3], colour, strength), face_colours[:, 3]])
+        styled.append(mesh)
+    return styled
 
 
 def box_pose(box):
@@ -298,6 +355,9 @@ def main():
                 missing.append(class_name)
             object_meshes.append(grey_box(box) if uid is None
                                  else placed_meshes(load(uid), box))
+        styles = scene.get('styles') or [None] * len(object_meshes)
+        object_meshes = [restyle(meshes, style) if style else meshes
+                         for meshes, style in zip(object_meshes, styles)]
         render_scene(scene, object_meshes)
         rendered.append({'name': scene['name'], 'title': scene['title'],
                          'objects without a model': missing})
@@ -306,4 +366,5 @@ def main():
             json.dumps(rendered, indent=1))
 
 
-main()
+if __name__ == '__main__':
+    main()

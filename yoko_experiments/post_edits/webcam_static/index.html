@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Webcam tabletop</title>
+<style>
+  :root { --ink: #1d2327; --muted: #5b6770; --line: #d5dbe0; --panel: #f6f8f9; --accent: #1f6feb; --bad: #b42318; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--ink); background: #fff; }
+  header { padding: 16px 24px; border-bottom: 1px solid var(--line); }
+  header h1 { margin: 0; font-size: 20px; }
+  header p { margin: 4px 0 0; color: var(--muted); }
+  main { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(320px, 1fr); gap: 20px; padding: 20px 24px; }
+  @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
+  section { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; margin-bottom: 16px; }
+  h2 { margin: 0 0 8px; font-size: 16px; }
+  .hint { color: var(--muted); margin: 0 0 10px; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 8px 0; }
+  button, select, input { font: inherit; }
+  button { padding: 7px 14px; border-radius: 8px; border: 1px solid #aab4bc; background: #fff; color: var(--ink); cursor: pointer; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  button:disabled { opacity: .5; cursor: default; }
+  button:focus-visible, select:focus-visible, input:focus-visible { outline: 3px solid #8cb8ff; outline-offset: 1px; }
+  input[type=number], select, #message { padding: 6px 8px; border: 1px solid #aab4bc; border-radius: 6px; background: #fff; }
+  input[type=number] { width: 7em; }
+  label { display: inline-flex; gap: 6px; align-items: center; }
+  .stage { position: relative; background: #111; border-radius: 8px; overflow: hidden; }
+  video, canvas, .stage img { display: block; width: 100%; height: auto; }
+  canvas { cursor: crosshair; }
+  #status { min-height: 1.4em; margin: 6px 0 0; }
+  #status.error { color: var(--bad); }
+  .results img { width: 100%; border-radius: 8px; border: 1px solid var(--line); background: #fff; }
+  .tabs { display: flex; gap: 6px; margin-bottom: 8px; }
+  .tabs button[aria-selected=true] { background: var(--ink); color: #fff; border-color: var(--ink); }
+  #facts { color: var(--muted); font-size: 13px; margin: 8px 0 0; }
+  #objects { font-size: 13px; columns: 2; margin: 8px 0 0; padding-left: 1.4em; }
+  #objects .swatch { display: inline-block; width: .8em; height: .8em; border: 1px solid #0003; border-radius: 2px; margin-left: 4px; vertical-align: -1px; }
+  #log { height: 300px; overflow-y: auto; background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; }
+  .msg { margin: 6px 0; white-space: pre-wrap; }
+  .msg.you { text-align: right; }
+  .msg span { display: inline-block; padding: 6px 10px; border-radius: 10px; max-width: 88%; text-align: left; }
+  .msg.you span { background: #dbe8ff; }
+  .msg.claude span { background: #eef1f3; }
+  #chat-form { display: flex; gap: 8px; margin-top: 8px; }
+  #message { flex: 1; }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Webcam tabletop</h1>
+  <p>Photograph a real table, mark its corners, fill it with generated objects, then restyle them by chatting.</p>
+</header>
+<main>
+  <div>
+    <section aria-labelledby="h-photo">
+      <h2 id="h-photo">1. Photo</h2>
+      <p class="hint">Point the webcam at the table so all four corners of its top are in view, from the front and a little above.</p>
+      <div class="stage">
+        <video id="video" autoplay playsinline muted class="hidden" aria-label="Webcam preview"></video>
+        <canvas id="photo" class="hidden" aria-label="Photo: click the table corners"></canvas>
+      </div>
+      <div class="row">
+        <button id="start-camera">Start webcam</button>
+        <button id="take" class="primary hidden">Take photo</button>
+        <button id="retake" class="hidden">Retake</button>
+        <label>or <input type="file" id="upload" accept="image/*" aria-label="Upload a photo"></label>
+      </div>
+    </section>
+
+    <section aria-labelledby="h-corners">
+      <h2 id="h-corners">2. Mark the table top</h2>
+      <p class="hint">Click its four corners in order: <b>front left, front right, back right, back left</b>. The first edge (front) is the width you type below.</p>
+      <p id="corner-hint" aria-live="polite">Take or upload a photo first.</p>
+      <div class="row">
+        <button id="undo-corner" disabled>Undo corner</button>
+        <button id="clear-corners" disabled>Clear corners</button>
+      </div>
+    </section>
+
+    <section aria-labelledby="h-table">
+      <h2 id="h-table">3. Fill it</h2>
+      <div class="row">
+        <label>Width (front edge) <input type="number" id="width" min="30" max="300" step="1" value="120"> cm</label>
+        <label>Depth <input type="number" id="depth" min="15" max="300" step="1" placeholder="from photo"> cm</label>
+      </div>
+      <div class="row">
+        <label>Table type <select id="table-type"></select></label>
+      </div>
+      <div class="row">
+        <button id="generate" class="primary" disabled>Generate</button>
+        <button id="again" disabled>New arrangement</button>
+      </div>
+      <p id="status" role="status" aria-live="polite"></p>
+    </section>
+  </div>
+
+  <div>
+    <section class="results" aria-labelledby="h-result">
+      <h2 id="h-result">Result</h2>
+      <div class="tabs" role="tablist" aria-label="Pictures">
+        <button role="tab" id="tab-overlay" aria-selected="true">Your photo</button>
+        <button role="tab" id="tab-numbered" aria-selected="false">Numbered</button>
+        <button role="tab" id="tab-view" aria-selected="false">3D view</button>
+      </div>
+      <img id="result" alt="The generated objects will appear here" src="data:image/gif;base64,R0lGODlhAQABAAAAACw=">
+      <p id="facts"></p>
+      <ol id="objects" start="0" aria-label="Objects"></ol>
+    </section>
+
+    <section aria-labelledby="h-chat">
+      <h2 id="h-chat">Chat</h2>
+      <p class="hint">Change colours in words: “make the cups pink”, “only the one on the left”, “a bit darker”, “undo”. Objects can be named by their number.</p>
+      <div id="log" aria-live="polite"></div>
+      <form id="chat-form">
+        <input id="message" autocomplete="off" placeholder="Generate a scene first" disabled aria-label="Message">
+        <button id="send" class="primary" disabled>Send</button>
+      </form>
+    </section>
+  </div>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+const video = $('video'), canvas = $('photo'), context = canvas.getContext('2d');
+const CORNER_NAMES = ['front left', 'front right', 'back right', 'back left'];
+let stream = null, photoBlob = null, photoImage = null, corners = [], session = null, busy = false, shown = 'overlay', images = {};
+
+function setStatus(text, isError = false) { $('status').textContent = text; $('status').classList.toggle('error', isError); }
+
+async function startCamera() {
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false });
+  } catch (error) {
+    setStatus('Could not open the webcam (' + error.name + '). Allow camera access, or upload a photo.', true);
+    return;
+  }
+  video.srcObject = stream;
+  video.classList.remove('hidden'); canvas.classList.add('hidden');
+  $('start-camera').classList.add('hidden'); $('take').classList.remove('hidden'); $('retake').classList.add('hidden');
+}
+
+function stopCamera() { if (stream) { stream.getTracks().forEach((t) => t.stop()); stream = null; } video.classList.add('hidden'); }
+
+function usePhoto(source, width, height) {
+  canvas.width = width; canvas.height = height;
+  context.drawImage(source, 0, 0, width, height);
+  photoImage = new Image();
+  photoImage.src = canvas.toDataURL('image/jpeg', 0.92);
+  canvas.toBlob((blob) => { photoBlob = blob; }, 'image/jpeg', 0.92);
+  canvas.classList.remove('hidden');
+  corners = []; redraw(); updateButtons();
+}
+
+$('start-camera').onclick = startCamera;
+$('take').onclick = () => {
+  usePhoto(video, video.videoWidth, video.videoHeight);
+  stopCamera();
+  $('take').classList.add('hidden'); $('retake').classList.remove('hidden');
+};
+$('retake').onclick = startCamera;
+$('upload').onchange = () => {
+  const file = $('upload').files[0];
+  if (!file) return;
+  const image = new Image();
+  image.onload = () => { stopCamera(); $('take').classList.add('hidden'); $('start-camera').classList.remove('hidden'); usePhoto(image, image.naturalWidth, image.naturalHeight); };
+  image.src = URL.createObjectURL(file);
+};
+
+canvas.addEventListener('click', (event) => {
+  if (!photoBlob || corners.length >= 4) return;
+  const box = canvas.getBoundingClientRect();
+  corners.push([(event.clientX - box.left) * canvas.width / box.width, (event.clientY - box.top) * canvas.height / box.height]);
+  redraw(); updateButtons();
+});
+$('undo-corner').onclick = () => { corners.pop(); redraw(); updateButtons(); };
+$('clear-corners').onclick = () => { corners = []; redraw(); updateButtons(); };
+
+function redraw() {
+  if (!photoImage) return;
+  const draw = () => {
+    context.drawImage(photoImage, 0, 0, canvas.width, canvas.height);
+    const r = Math.max(6, canvas.width / 150);
+    context.lineWidth = Math.max(2, canvas.width / 400);
+    context.strokeStyle = '#ffd400'; context.fillStyle = '#ffd400';
+    context.beginPath();
+    corners.forEach(([x, y], i) => (i ? context.lineTo(x, y) : context.moveTo(x, y)));
+    if (corners.length === 4) context.closePath();
+    context.stroke();
+    context.font = `${Math.round(r * 2.2)}px system-ui`;
+    corners.forEach(([x, y], i) => {
+      context.beginPath(); context.arc(x, y, r, 0, 2 * Math.PI); context.fill();
+      context.fillText(String(i + 1), x + r * 1.3, y - r * 1.3);
+    });
+  };
+  photoImage.complete ? draw() : (photoImage.onload = draw);
+}
+
+function updateButtons() {
+  const ready = photoBlob !== null && corners.length === 4;
+  $('corner-hint').textContent = !canvas.width || canvas.classList.contains('hidden') ? 'Take or upload a photo first.'
+    : corners.length < 4 ? `Click corner ${corners.length + 1}: ${CORNER_NAMES[corners.length]}.` : 'All four corners marked.';
+  $('undo-corner').disabled = !corners.length || busy;
+  $('clear-corners').disabled = !corners.length || busy;
+  $('generate').disabled = !ready || busy;
+  $('again').disabled = !ready || busy || !session;
+  $('message').disabled = !session || busy;
+  $('send').disabled = !session || busy;
+  $('message').placeholder = session ? 'Ask for a colour change' : 'Generate a scene first';
+}
+
+async function generate() {
+  busy = true; updateButtons();
+  setStatus('Generating: filling the table and letting physics settle it (about 10 seconds)…');
+  const form = new FormData();
+  form.append('photo', photoBlob, 'photo.jpg');
+  form.append('corners', JSON.stringify(corners));
+  form.append('width_cm', $('width').value);
+  form.append('depth_cm', $('depth').value);
+  form.append('table_type', $('table-type').value);
+  form.append('seed', '');
+  try {
+    const reply = await fetch('/api/scene', { method: 'POST', body: form });
+    const data = await reply.json();
+    if (!reply.ok) throw new Error(data.error || reply.statusText);
+    session = data.session;
+    showResult(data);
+    $('log').innerHTML = '';
+    say('claude', `${data.objects.length} objects placed. Ask me to change their colours.`);
+    setStatus(`Done: phase 1 ${data.phase1_seconds} s, physics ${data.phase2_seconds} s.`);
+  } catch (error) {
+    setStatus('Could not generate: ' + error.message, true);
+  } finally {
+    busy = false; updateButtons();
+  }
+}
+$('generate').onclick = generate;
+$('again').onclick = generate;
+
+function showResult(data) {
+  images = data.images;
+  showImage(shown);
+  const depth = data.depth_estimated ? `${Math.round(data.depth_m * 100)} cm deep (from the photo)` : `${Math.round(data.depth_m * 100)} cm deep`;
+  const focal = data.focal_estimated ? `focal length ${Math.round(data.focal_px)} px from the corners` : 'focal length assumed (photo taken nearly straight down)';
+  $('facts').textContent = `Table ${Math.round(data.width_m * 100)} cm wide, ${depth}; ${focal}. ${data.table_type.replace(/_/g, ' ')}, arrangement ${data.seed}.`
+    + (data.fell_off_table ? ` ${data.fell_off_table} object(s) fell off in the physics step.` : '')
+    + (data.grey_boxes ? ' Objects are grey boxes: start the app with --library for real models.' : '');
+  $('objects').innerHTML = '';
+  data.objects.forEach((o) => {
+    const item = document.createElement('li');
+    item.textContent = o.cls.replace(/_/g, ' ') + (o.fell ? ' (fell off)' : '');
+    if (o.colour) { const swatch = document.createElement('span'); swatch.className = 'swatch'; swatch.style.background = o.colour; swatch.title = o.colour; item.append(swatch); }
+    $('objects').append(item);
+  });
+}
+
+function showImage(kind) {
+  shown = kind;
+  ['overlay', 'numbered', 'view'].forEach((k) => $('tab-' + k).setAttribute('aria-selected', String(k === kind)));
+  if (images[kind]) {
+    $('result').src = images[kind];
+    $('result').alt = { overlay: 'Your photo with the generated objects on the table', numbered: 'Your photo with each object numbered', view: '3D view of the generated table, objects numbered' }[kind];
+  }
+}
+['overlay', 'numbered', 'view'].forEach((k) => { $('tab-' + k).onclick = () => showImage(k); });
+
+function say(who, text) {
+  const line = document.createElement('div');
+  line.className = 'msg ' + who;
+  const bubble = document.createElement('span');
+  bubble.textContent = text;
+  line.append(bubble); $('log').append(line);
+  $('log').scrollTop = $('log').scrollHeight;
+}
+
+$('chat-form').onsubmit = async (event) => {
+  event.preventDefault();
+  const message = $('message').value.trim();
+  if (!message || !session) return;
+  $('message').value = '';
+  say('you', message);
+  busy = true; updateButtons();
+  try {
+    const reply = await fetch('/api/chat', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ session, message }) });
+    const data = await reply.json();
+    if (!reply.ok) throw new Error(data.error || reply.statusText);
+    say('claude', data.reply);
+    showResult(data);
+  } catch (error) {
+    say('claude', '(error: ' + error.message + ')');
+  } finally {
+    busy = false; updateButtons(); $('message').focus();
+  }
+};
+
+fetch('/api/table_types').then((r) => r.json()).then((data) => {
+  data.table_types.forEach((t) => {
+    const option = document.createElement('option');
+    option.value = t; option.textContent = t.replace(/_/g, ' ');
+    if (t === 'dining_table') option.selected = true;
+    $('table-type').append(option);
+  });
+});
+updateButtons();
+</script>
+</body>
+</html>
