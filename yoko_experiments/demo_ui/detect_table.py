@@ -192,7 +192,8 @@ def detect(rgb, use_net=False):
     for name, score, box in sorted(named, key=lambda n: -n[1]):     # and confident ones the edges missed
         if score >= ADD_SCORE and not any(iou(box, t['box']) > 0.2 or overlap_share(box, t['box']) > 0.5 for t in things):
             things.append({'box': [round(v, 1) for v in box], 'label': name, 'score': round(score, 2)})
-    return {'corners': corners.round(1).tolist(), 'things': things, 'problem': None, 'edge_support': round(edges['support'], 2)}
+    return {'corners': corners.round(1).tolist(), 'things': things, 'problem': None, 'edge_support': round(edges['support'], 2),
+            'round': edges.get('round', False)}
 
 
 def name_things(rgb, boxes):

@@ -26,9 +26,10 @@ from tablefill import fill as F
 from tablefill.model import EULER_STEPS, SOURCE_NAMES, TABLE, TABLE_TYPES, box_footprint_corners, outline_points
 from tablefill.scan import CELL
 
-HEAT_SAMPLES = 128         # flow runs per object for the heatmap (the first F.DRAWS are the fill's own tries)
-HEAT_BLUR_M = 0.03
-TOP = 6                    # types shown per list
+HEAT_SAMPLES = 32          # flow runs per object for the heatmap (the first F.DRAWS are the fill's own tries)
+HEAT_BLUR_M = 0.03         # blur at 128 runs; fewer runs blur wider (Scott's rule), filling in between them
+FLOW_EVERY = 2             # flow steps kept for the live view (of EULER_STEPS), for each run
+TOP = 10                   # types shown per list
 TOP_SCALE = 4              # px per cm in the view from above
 PHOTO_WIDTH = 960
 
@@ -37,22 +38,28 @@ def label(name):
     return draw.label(name)
 
 
-def top_odds(probabilities, names, chosen=None, count=TOP, model_alone=None):
+def top_odds(probabilities, names, chosen=None, count=TOP, model_alone=None, scores=None, copies=None, boost=None):
     """[{'name', 'p', 'chosen'}] for the most likely types, with the chosen one always included; with model_alone,
-    also each type's odds from the model alone ('model_p')."""
+    also each type's odds from the model alone ('model_p'); with scores and copies, the prompt's score for the type
+    ('score', 0..1), how many are already placed ('copies'), and what the two multiply its odds by ('boost'), before
+    the odds are scaled back to add up to 1."""
     order = [int(k) for k in torch.argsort(probabilities, descending=True)[:count]]
     if chosen is not None and chosen not in order:
         order[-1] = chosen
+    if model_alone is not None:            # also the model's own favourites, to show what the prompt pushed down
+        order += [k for k in map(int, torch.argsort(model_alone[:len(probabilities)], descending=True)[:3]) if k not in order]
     return [{'name': label(names[k]) if k < len(names) else 'stop', 'p': round(float(probabilities[k]), 4), 'chosen': k == chosen,
-             **({'model_p': round(float(model_alone[k]), 4)} if model_alone is not None else {})}
-            for k in order if float(probabilities[k]) > 0]
+             **({'model_p': round(float(model_alone[k]), 4)} if model_alone is not None else {}),
+             **({'score': round(float(scores[k]), 3), 'copies': int(copies[k]), 'boost': float(f'{float(boost[k]):.3g}')} if scores is not None and k < len(names) else {})}
+            for k in order if float(probabilities[k]) > 0 or (model_alone is not None and float(model_alone[k]) > 0.01)]
 
 
 @torch.no_grad()
-def traced_fill(scan, loaded, theme, seed=0, max_objects=25, strength=2.0, draws=F.DRAWS, source='MesaTask',
-                table_type=None, library=None, heat_samples=HEAT_SAMPLES, on_step=None):
+def traced_fill(scan, loaded, theme, seed=0, max_objects=25, keep_going=False, strength=2.0, repeat_penalty=F.REPEAT_PENALTY, min_support_p=0.0, use_rule=True, max_retries=F.MAX_RETRIES, draws=F.DRAWS, source='MesaTask',
+                table_type=None, library=None, heat_samples=HEAT_SAMPLES, on_step=None, stop=None):
     """(FillResult, steps): Grant's fill, and one dict per step (see the module's docstring). on_step(step) is
-    called as each step is decided, so a page can show it while the rest is still being worked out."""
+    called as each step is decided, so a page can show it while the rest is still being worked out. stop() is asked
+    before each object; when it says True, the fill ends there with what it has placed."""
     model, names, bank = loaded.model, loaded.class_names, loaded.bank
     scales = model.scales
     generator = torch.Generator().manual_seed(seed)
@@ -115,6 +122,9 @@ def traced_fill(scan, loaded, theme, seed=0, max_objects=25, strength=2.0, draws
             on_step(step)
 
     while len(boxes) < max_objects:
+        if stop is not None and stop():                       # the person stopped it: keep what is placed so far
+            emit({'number': len(boxes), 'kind': 'stop', 'tries': [], 'how': 'you stopped it here'})
+            break
         generated = list(range(len(boxes)))
         padding = torch.zeros(1, len(boxes), dtype=torch.bool)
         scene, scene_padding, support_tokens = model.encode_scene(outline, sources, types, scales.box_to_pose(boxes)[None],
@@ -124,7 +134,7 @@ def traced_fill(scan, loaded, theme, seed=0, max_objects=25, strength=2.0, draws
         step = {'number': len(boxes), 'tries': [], 'model_odds': top_odds(own, names), 'model_stop': round(float(own[-1]), 4)}
         banned = set()
         placed = False
-        for _ in range(F.MAX_RETRIES):
+        for _ in range(max_retries):
             fits = torch.tensor([c not in banned and theme_bias[c] > -math.inf and class_fits(c, generated) for c in range(len(names))] + [True])
             step['crossed_out'] = {'off_theme': int((theme_bias == -math.inf).sum()),
                                    'do_not_fit': int(sum(1 for c in range(len(names)) if theme_bias[c] > -math.inf and not fits[c]))}
@@ -142,17 +152,18 @@ def traced_fill(scan, loaded, theme, seed=0, max_objects=25, strength=2.0, draws
             else:
                 stop_chance = float(logits.masked_fill(~fits, -float('inf')).softmax(-1)[-1])
                 draw_value = float(torch.rand(1, generator=generator))
-                step['stop'] = {'chance': round(stop_chance, 4), 'drawn': round(draw_value, 4)}
-                if draw_value < stop_chance:
+                step['stop'] = {'chance': round(stop_chance, 4), 'drawn': round(draw_value, 4), 'ignored': keep_going}
+                if not keep_going and draw_value < stop_chance:          # keep_going: only the limit or a full table ends it
                     step.update(kind='stop', how=f'the model\'s chance of stopping, among the types that still fit, was '
                                                  f'{stop_chance:.0%}; the random draw ({draw_value:.2f}) fell under it, so the table is done')
                     emit(step)
                     break
                 copies = torch.bincount(boxes[:, 6].long(), minlength=len(names)).float()
-                tilted = (logits[:-1] + theme_bias - F.REPEAT_PENALTY * copies).masked_fill(~fits[:-1], -float('inf'))
+                tilted = (logits[:-1] + theme_bias - repeat_penalty * copies).masked_fill(~fits[:-1], -float('inf'))
                 odds = tilted.softmax(-1)
                 next_class = int(torch.multinomial(odds, 1, generator=generator))
-                step['odds'] = top_odds(odds, names, next_class, model_alone=own)
+                step['odds'] = top_odds(odds, names, next_class, model_alone=own, scores=scores, copies=copies,
+                                         boost=(theme_bias - repeat_penalty * copies).exp())
                 step['how'] = (f'drawn at random from these odds ({float(odds[next_class]):.0%} for it): the model\'s scores, '
                                f'plus the theme\'s, minus a penalty for each copy already placed, among the types that fit')
             sizes = class_sizes(next_class)
@@ -171,10 +182,14 @@ def traced_fill(scan, loaded, theme, seed=0, max_objects=25, strength=2.0, draws
             for j in on_objects:
                 allowed[j + 1] = True
             support_odds = support_logits.masked_fill(~allowed, -float('inf')).softmax(-1)
+            if min_support_p > 0:         # unlikely supports (a teapot on a teapot) are not drawn; the likeliest always stays
+                unlikely = (support_odds < min_support_p) & (support_odds < support_odds.max())
+                support_odds = support_odds.masked_fill(unlikely, 0.0)
+                support_odds = support_odds / support_odds.sum()
             support = int(torch.multinomial(support_odds, 1, generator=generator)) - 1
             extra = torch.Generator().manual_seed(seed * 1000 + len(boxes) * 10 + len(step['tries']))
             box, where = traced_place(model, scales, scene, scene_padding, support_tokens, support, next_class, size_t, boxes,
-                                      free, scan.grid, draws, generator, heat_samples, extra)
+                                      free, scan.grid, draws, generator, heat_samples, extra, use_rule)
             if box is None:
                 banned.add(next_class)
                 notes.append(f'no free spot for {names[next_class]}')
@@ -189,6 +204,7 @@ def traced_fill(scan, loaded, theme, seed=0, max_objects=25, strength=2.0, draws
             boxes = torch.cat([boxes, torch.tensor(box, dtype=torch.float32)[None]])
             supports.append(support)
             models.append(uids_by_class[next_class][option] if next_class in uids_by_class else None)
+            step['model'] = models[-1]
             if support == TABLE:
                 cells, _ = F.footprint_cells(scan.grid, np.r_[box[:3], box[3:5] + 2 * F.GAP, box[5:]])
                 inside = ((cells >= 0) & (cells < scan.grid.shape)).all(1)
@@ -199,8 +215,7 @@ def traced_fill(scan, loaded, theme, seed=0, max_objects=25, strength=2.0, draws
             break
         if not placed:
             if step.get('kind') != 'stop':
-                step.update(kind='stop', how='nothing more could be placed: ' + ('; '.join(t['name'] + ' ' + t['why'] for t in step['tries'])
-                                                                                 or 'no type fits'))
+                step.update(kind='stop', how='table full')     # the items tried and turned away stay in step['tries']
                 emit(step)
             break
     else:
@@ -210,8 +225,17 @@ def traced_fill(scan, loaded, theme, seed=0, max_objects=25, strength=2.0, draws
     return result, steps
 
 
+def flow_path(to_box, frames):
+    """[frame][run] = x, y, z, turn, every FLOW_EVERY-th flow step. The model's turn is half an angle, so it is only
+    known up to a half turn (a box looks the same): it is unwrapped along each run, so it turns smoothly instead of
+    jumping by half a turn."""
+    path = np.stack([to_box(f)[:, [0, 1, 2, 7]] for f in frames[::FLOW_EVERY]])
+    path[..., 3] = np.unwrap(path[..., 3], period=math.pi, axis=0)
+    return path.round(3).tolist()
+
+
 def traced_place(model, scales, scene, scene_padding, support_tokens, support, next_class, size, boxes, free, grid,
-                 draws, generator, heat_samples, extra_generator):
+                 draws, generator, heat_samples, extra_generator, use_rule=True):
     """Grant's place(), also returning what happened: (box or None, {'landings', 'tries', 'kept', 'how'}). The
     fill's DRAWS tries take their noise from the fill's generator, as in Grant's place(); the heatmap's other runs
     from extra_generator."""
@@ -219,12 +243,17 @@ def traced_place(model, scales, scene, scene_padding, support_tokens, support, n
     anchors = torch.zeros(1, 3) if support == TABLE else torch.cat([boxes[support, :2], boxes[support, 2:3] + boxes[support, 5:6] / 2])[None]
     placements = torch.cat([torch.randn(draws, 4, generator=generator), torch.randn(runs - draws, 4, generator=extra_generator)])
     expand = lambda values: values.expand(runs, *values.shape[1:])
+    frames = [placements]                                     # each run's state along the flow, noise first
     for step in range(EULER_STEPS):
         t = torch.full((runs,), step / EULER_STEPS)
         placements = placements + model.placement_velocity(expand(scene), expand(scene_padding), expand(support_tokens[:, support + 1]),
                                                            placements, t, torch.tensor([next_class]).expand(runs), expand(size)).float() / EULER_STEPS
-    landed = scales.placement_to_box(placements, expand(size), torch.tensor([next_class]).expand(runs), expand(anchors)).numpy()
-    candidates, others = landed[:draws], boxes.numpy()
+        frames.append(placements)
+    to_box = lambda p: scales.placement_to_box(p, expand(size), torch.tensor([next_class]).expand(runs), expand(anchors)).numpy()
+    landed = to_box(placements)
+    # use_rule=False: every run is a try, and with none free the object is not placed (no rule moves it), so whatever
+    # is placed has a run of the model that ends exactly there
+    candidates, others = (landed[:draws] if use_rule else landed), boxes.numpy()
 
     def valid(box):
         if support == TABLE:
@@ -235,12 +264,16 @@ def traced_place(model, scales, scene, scene_padding, support_tokens, support, n
 
     oks = [bool(valid(box)) for box in candidates]
     where = {'landings': landed[:, :2].round(4).tolist(), 'tries': [[*map(float, box[:2]), ok] for box, ok in zip(candidates, oks)],
-             'runs': runs, 'draws': draws}
+             'runs': runs, 'draws': draws,
+             'flow': flow_path(to_box, frames)}
     for k, (box, ok) in enumerate(zip(candidates, oks)):
         if ok:
-            where.update(kept=k, how=f'of the first {draws} runs (the fill\'s tries), {sum(oks)} landed on free '
+            where.update(kept=k, how=f'of {len(candidates)} runs (the tries), {sum(oks)} landed on free '
                                      f'{"table" if support == TABLE else "space on top"}; it kept the first, run {k + 1}')
             return box, where
+    if not use_rule:
+        where.update(kept=None, how=f'none of the {len(candidates)} runs landed on free space, so it was not placed')
+        return None, where
     proposal = candidates[:, :2].mean(0)
     if support != TABLE:
         box = candidates[0].copy()
@@ -269,8 +302,10 @@ def traced_place(model, scales, scene, scene_padding, support_tokens, support, n
 
 # ---- pictures ----
 
-HEAT_STOPS = np.array([0.0, 0.12, 0.4, 0.7, 1.0])
-HEAT_COLOURS = np.array([[40, 10, 90, 0], [80, 20, 130, 110], [190, 50, 120, 165], [250, 140, 60, 200], [255, 245, 170, 230]], float)
+HEAT_STOPS = np.array([0.0, 0.25, 0.5, 0.75, 1.0])      # blue where few runs land, through green and yellow, to orange at the
+HEAT_COLOURS = np.array([[40, 60, 220, 0], [30, 170, 235, 130], [60, 215, 110, 170], [250, 225, 40, 200], [255, 140, 20, 225]], float)
+                                                         # peak (not red: red marks what already stands there); see-through where none land
+OBSTACLE_SCALE = 4         # px per cell in the obstacles picture
 
 
 def coloured(heat):
@@ -279,9 +314,12 @@ def coloured(heat):
 
 
 def heat_map(scan, landings):
-    """Share of runs landing in each cell of the table's map, blurred, scaled so the peak is 1."""
-    counts = scan.grid.mark(np.asarray(landings, float).reshape(-1, 2)).astype(float)
-    heat = ndimage.gaussian_filter(counts, HEAT_BLUR_M / CELL, mode='constant')
+    """Share of runs landing in each cell of the table's map, blurred, scaled so the peak is 1. A kernel density:
+    the blur widens as n^(-1/6) when there are fewer runs, so 32 runs give a smooth map, not 32 spots."""
+    landings = np.asarray(landings, float).reshape(-1, 2)
+    counts = scan.grid.mark(landings).astype(float)
+    blur = HEAT_BLUR_M * (128 / max(len(landings), 1)) ** (1 / 6)
+    heat = ndimage.gaussian_filter(counts, blur / CELL, mode='constant')
     return heat / heat.max() if heat.max() > 0 else heat
 
 
@@ -289,17 +327,31 @@ def footprint(box):
     return box_footprint_corners(torch.tensor(np.asarray(box, np.float32))[None])[0].numpy()
 
 
+def obstacles(scan):
+    """What already stands on the table, red: hatched, with a dashed edge. RGBA over the table's map (rows: far
+    side first), OBSTACLE_SCALE px a cell."""
+    k = OBSTACLE_SCALE
+    mask = np.kron((scan.inside & scan.occupied).T[::-1], np.ones((k, k), bool))
+    v, u = np.indices(mask.shape)
+    out = np.zeros((*mask.shape, 4), np.uint8)
+    out[mask] = (230, 50, 50, 45)
+    out[mask & ((u + v) % 12 < 3)] = (230, 50, 50, 190)                       # hatching
+    edge = mask & ~ndimage.binary_erosion(mask, iterations=2)
+    out[edge & ((u + v) // 10 % 2 == 0)] = (230, 50, 50, 255)                 # dashed edge
+    return out
+
+
 def from_above(scan, result_boxes, step):
-    """The table from above for one step: what was there (grey), what was placed before (outlined), the heatmap,
-    the fill's tries (green: on free table, red: blocked) and where the object went."""
+    """The table from above for one step: what was there (red), what was placed before (outlined), the heatmap
+    and where the object went."""
     grid = scan.grid
     w, h = grid.shape[0] * TOP_SCALE, grid.shape[1] * TOP_SCALE
     to_px = lambda xy: [((x - grid.x0) / CELL * TOP_SCALE, h - (y - grid.y0) / CELL * TOP_SCALE) for x, y in np.asarray(xy).reshape(-1, 2)]
     base = np.full((grid.shape[1], grid.shape[0], 4), (40, 44, 48, 255), np.uint8)
     inside, occupied = scan.inside.T[::-1], scan.occupied.T[::-1]
     base[inside] = (205, 196, 178, 255)
-    base[inside & occupied] = (128, 128, 128, 255)
     picture = Image.fromarray(base, 'RGBA').resize((w, h), Image.NEAREST)
+    picture.alpha_composite(Image.fromarray(obstacles(scan), 'RGBA').resize((w, h), Image.NEAREST))
     landings = (step.get('where') or {}).get('landings')
     if landings:
         heat = coloured(heat_map(scan, landings).T[::-1])
@@ -307,9 +359,6 @@ def from_above(scan, result_boxes, step):
     pen = ImageDraw.Draw(picture)
     for box in result_boxes:
         pen.polygon(to_px(footprint(box)), outline=(30, 30, 30), width=2)
-    for x, y, ok in (step.get('where') or {}).get('tries', []):
-        (px, py), = to_px([x, y])
-        pen.ellipse((px - 4, py - 4, px + 4, py + 4), fill=(60, 200, 90) if ok else (230, 60, 60), outline=(0, 0, 0))
     if step.get('box'):
         pen.polygon(to_px(footprint(step['box'])), outline=(255, 255, 255), width=3)
     return picture.convert('RGB')
@@ -322,8 +371,7 @@ def table_to_photo(scan, K):
 
 
 def on_photo(rgb, K, scan, result_boxes, step):
-    """The photo with one step's heatmap laid on the table top, earlier objects' footprints, the fill's tries and
-    where the object went."""
+    """The photo with one step's heatmap laid on the table top, earlier objects' footprints and where the object went."""
     height, width = rgb.shape[:2]
     scale = min(1.0, PHOTO_WIDTH / width)
     picture = Image.fromarray(rgb).resize((round(width * scale), round(height * scale)), Image.BILINEAR).convert('RGBA')
@@ -346,9 +394,6 @@ def on_photo(rgb, K, scan, result_boxes, step):
     pen = ImageDraw.Draw(picture)
     for box in result_boxes:
         pen.polygon(project(footprint(box)), outline=(255, 255, 255, 200), width=2)
-    for x, y, ok in (step.get('where') or {}).get('tries', []):
-        (px, py), = project([[x, y]])
-        pen.ellipse((px - 5, py - 5, px + 5, py + 5), fill=(60, 200, 90, 255) if ok else (230, 60, 60, 255), outline=(0, 0, 0, 255))
     if step.get('box'):
         pen.polygon(project(footprint(step['box'])), outline=(255, 255, 255, 255), width=4)
     return picture.convert('RGB')
@@ -358,7 +403,12 @@ def for_page(step, scan, K, rgb, earlier, data_url):
     """The step as JSON for the page, with its two pictures. earlier: the boxes placed before it."""
     out = {k: v for k, v in step.items() if k not in ('free_after',)}
     where = dict(out.get('where') or {})
-    where.pop('landings', None)
+    landings = where.pop('landings', None)
+    if landings:                  # the heatmap alone, over the table's map (rows: far side first), for the 3D view
+        heat = coloured((heat_map(scan, landings) * scan.inside).T[::-1])
+        g = scan.grid
+        out['heat'] = {'png': data_url(Image.fromarray(heat, 'RGBA'), 'PNG'),
+                       'extent': [g.x0, g.y0, g.x0 + g.shape[0] * CELL, g.y0 + g.shape[1] * CELL]}
     if where:
         out['where'] = where
     if step.get('kind') == 'object':

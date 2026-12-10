@@ -1,38 +1,122 @@
-# Fill my table, from a webcam
+# Fill this table
 
 Grant's `tablefill` (`grant_experiments/`) fills a real table, scanned by an iPhone with LiDAR, with objects that fit
-around what is already on it. This demo runs the same pipeline from an ordinary webcam photo. It adds a chat in
-which Claude changes the result: "make it an office desk", "add two mugs", "remove 3", "make the bowls pink",
-"undo".
+around what is already on it. This demo runs the same pipeline from one ordinary camera photo, on a computer or a
+phone. One prompt both fills the table and then changes it through Claude: "breakfast for two", then "add two
+mugs", "remove 3", "make the bowls pink", "undo".
 
 ## Run
 
 ```bash
 cd grant_experiments && uv sync && cd ..
 uv run --project grant_experiments --with torchvision python yoko_experiments/demo_ui/app.py
-# open http://localhost:8766 and allow the webcam
+# open http://localhost:8766
 ```
 
-`--with torchvision` lets the app name what it finds ("laptop", "book"). The first start downloads its weights,
-about 170 MB. Without it, everything still works, including finding the table and the things on it, but the boxes
-are labelled "thing".
+`--with torchvision` lets the app name what it finds; the first start downloads about 170 MB of weights.
 
-1. **Photo and table.** Take a photo with the webcam, or upload one, from the front and a little above. The table
-   top and the things on it are marked automatically from edges and colour, in about 2 s. Fix the marks if they are off:
-   - Drag the green corners. Corner 1 to 2 is the front edge, whose width you type. Corners may sit in the grey
-     border around the photo when the frame cuts the table off.
-   - Each thing gets a pink outline traced from its own edges. That outline, not its box, is what hides new objects
-     and keeps them off the table.
-   - Drag an orange box to move it, or drag its corner squares to resize it. The outline is traced again inside
-     the new box.
-   - Drag on an empty spot to box something that was missed.
-   - Remove a box with its red ×, the Delete key, or the list below the photo.
-   - "Click the corners myself" starts the corners over.
-2. **Fill it.**
-   - Type the width (the front edge). The depth is optional, because the photo gives it.
-   - Choose a theme and press Fill. Grant's fill loop (Kevin's model) places the objects, and Grant's renderer
-     draws them into the photo with shadows. This takes about 5 s.
-3. **Chat.** The page shows the photo, a numbered version, and the view from above.
+It is made to run on the computer and be shown on a projector: cards with black rounded edges float on a white
+page (full screen: ⌃⌘F in Chrome on a Mac). The camera can be the computer's webcam, or an iPhone as a Continuity
+Camera. On the computer itself, http://localhost needs no certificate.
+
+**3D models in the live view.** Each object's model is served at `/mesh/<uid>.glb` from Kevin's library and fitted to
+its box as Grant's renderer fits it. A box stands in until it has loaded.
+
+The page is the camera:
+
+1. **Connect camera:** the green pill, bottom right. It opens the first camera; with more than one, the pill widens
+   into a list of them. The round button left of it uploads a saved photo instead.
+2. **One button, on the bottom-right corner**, centred on the screen's rounded corner, does the rest:
+   - solid white: take the photo;
+   - ↺: retake;
+   - red with a square, while it fills: stop, keeping what is placed so far;
+   - green ✓ when done: take a new photo.
+3. **The table and what is on it** are marked automatically from edges and colour, in about 2 s:
+   - Green dots and outline: the table top. Drag a dot to fix it. If none were found, tap the four corners in any
+     order. The two lowest on the screen are taken as the front edge, nearest the camera.
+   - Red, hatched, dashed shapes: the convex hull of each thing already on the table. Drag one to move it (its
+     outline is traced again), drag on an empty spot to add one, tap one and its red × (or Delete) to remove it.
+4. **The prompt**, centred along the bottom. The first prompt is the theme and fills the table; empty fills it with
+   no theme. Every prompt after that goes to Claude, which changes the table.
+5. While it fills, each object's heatmap is shown on the photo, and the panel lists the odds for every item (see
+   below). At the end the result is shown; "result" in the panel brings it back after looking at a step.
+
+While it fills, the screen splits into two cards.
+
+- **Left: the table, in 3D.** A pill in the top right says "Next object: bowl". On the table: what already stands
+  there (red, hatched, dashed edge), the object's heatmap (blue through green and yellow to orange at the peak, see-through where no run lands), and its
+  bounding box riding the one run that succeeded (the try the fill kept) from noise to its place, leaving a faint
+  box every 5 steps; the other runs are not shown (the heatmap sums them up). The turn is unwrapped along the run
+  (it is only known up to a half turn). Every object is placed by the model alone (`use_rule=False` in
+  `explain.traced_fill`): all 32 runs are tries, the first that lands on free space is kept, and with none free the
+  object is not placed and another item is drawn. Grant's fill would instead move it to the nearest free spot by a
+  rule, which looked like a teleport. Only boxes
+  are placed while it fills. The fill does not stop by itself: it goes on until 40 objects or until nothing more
+  fits; the red button stops it, and the replay, keeping what is placed.
+- **OK (the green ✓).** The boxes become their 3D models one by one: each the model its size was drawn from (as in
+  Grant's fill), so it fits its box. With the "Tim's" switch on (top right, shown with the ✓), Tim's
+  `bridge.choose_real` picks them instead, for the whole table at once: nearest in size after one scale, a bonus for
+  the box's own class, a flat top under anything stacked, a penalty for reuse. That needs MuJoCo: start the app with
+  `--with mujoco` added.
+- **Right: the model's card, in step with the animation.** It moves to the next object only when the left
+  card's animation for it is done; the model runs ahead in the background. Pills: the item, its size, its
+  chance. The odds show the model alone for a second, then each bar rescales by the prompt and the rows re-sort,
+  under a red "conditioned on: …" pill. Then what it rests on, and the transformer's output for each object
+  placed: class, position, size, turn.
+
+## The table's size and shape
+
+After the photo is marked, each edge has a label. Tap one to type that edge's length. Two lengths, the front (or
+back) and a side, give the whole rectangle; two opposite ones are averaged; a side alone sets the scale and the
+photo's own proportions give the front. With none, a 120 cm front edge is assumed.
+
+A round top is found by the detector (`edge_table.round_rim`: the top's region fills its ellipse, by IoU of at least
+`ROUND_FIT`, better than any four-sided shape). Its four marks then sit on the rim, as the ends of two diameters at
+right angles; the label in the middle takes the diameter, and the switch under it turns a table round or back. The
+four rim points are the corners of a square inside the circle, so the camera is solved exactly as for a rectangle
+(`webcam_scan.scan_from_photo(round_table=True)`). The detector takes its ellipse's axes as those diameters, which is
+exact from far away and a little off in a close, slanted photo: drag the marks onto the rim if the circle is off.
+
+## The board and the live view (switched off)
+
+The page no longer looks for the board: it was too unstable. The table's scale is estimated from the photo with a
+120 cm front edge (`DEFAULT_WIDTH_CM`), and the 3D view is drawn on the photo. To bring the board back, call
+`findBoard` again where the photo loads (`photo.onload` in `index.html`). As it was:
+
+Open `<the app's address>/tag`: a board of 4 x 3 ArUco markers (ids 0 to 11, a quarter of a marker's side apart).
+Print it at 100% scale, or show it on a tablet lying flat, and lay it on the table, in view. Measure one black
+square; if it is not 3.6 cm, start the app with `--tag-cm` and what you measured. Any of the markers will do: the
+ones hidden behind things are simply left out.
+
+- **Scale.** The page finds the markers in the photo (js-aruco2, dictionary ARUCO_MIP_36h12) and `tag.py` measures
+  the table's width and depth on the board's plane. Without a board, a 120 cm front edge is assumed (`DEFAULT_WIDTH_CM`).
+- **Live view** (camera only, not an uploaded photo). After the photo the camera stays on. When the fill starts, the
+  stage shows the camera with the objects drawn on the table by three.js, and you can walk around the table: each
+  frame the page finds the markers again and works out the camera's pose from all their corners (a least-squares
+  planar homography, with the lens worked out from the photo), smoothed over frames (`SMOOTH`). The board has to stay
+  in view; the objects hide after about half a second without it.
+- **The flow, replayed.** Each object arrives with its 50 flow steps (every second one kept, `FLOW_EVERY` in
+  `explain.py`) for all 32 runs. The page replays the one that succeeded over 2 s, and it ends exactly where the box
+  is placed.
+
+A web page on an iPhone or iPad cannot use ARKit or the LiDAR, so tracking comes from the tag alone. The page loads
+js-aruco2 and three.js from cdn.jsdelivr.net, so the device needs the internet as well as the app's Wi-Fi.
+
+## On a phone
+
+A phone browser opens the live camera only over HTTPS. Make a certificate once and serve on the Wi-Fi:
+
+```bash
+openssl req -x509 -newkey rsa:2048 -nodes -days 365 -subj /CN=tablefill \
+  -keyout yoko_experiments/demo_ui/key.pem -out yoko_experiments/demo_ui/cert.pem
+uv run --project grant_experiments --with torchvision python yoko_experiments/demo_ui/app.py \
+  --host 0.0.0.0 --cert yoko_experiments/demo_ui/cert.pem --key yoko_experiments/demo_ui/key.pem
+```
+
+The app prints the address to open on the phone (same Wi-Fi). Accept the certificate warning once. Then Share → Add
+to Home Screen installs it as an app: full screen, its own icon. Without `--cert`, the page still works over plain
+HTTP, but Connect camera opens the phone's own camera app for one photo instead of a live view. `--host 0.0.0.0`
+lets anyone on that Wi-Fi use the app; leave it out on a shared network.
 
 **3D models.** Put Kevin's MesaTask library (`meshes.zip` and `library.json`) in `grant_experiments/assets/meshes/`,
 as for Grant's tool. Without it, every object is a box coloured by its type. The boxes are still lit, shadowed and
@@ -99,7 +183,7 @@ When torchvision is installed, Mask R-CNN (`detect_table.py`) names the boxes af
 
 Grant's pipeline wants a depth image. `webcam_scan.py` makes one:
 
-1. **The camera.** The four clicked corners and the width give the camera's focal length and position
+1. **The camera.** The four corners and the width (from the tag, or assumed) give the camera's focal length and position
    (`yoko_experiments/post_edits/table_camera.py`, a planar homography). A photo taken straight down cannot give
    the focal length, so a 65° field of view is assumed for those.
 2. **Depth inside the clicked rectangle** is the table top, as a plane. Elsewhere it is a floor 75 cm lower.
@@ -120,25 +204,24 @@ Grant's pipeline wants a depth image. `webcam_scan.py` makes one:
 
 ## Watching the model decide
 
-During a fill, "Inside the model" (next to the result) shows each step as soon as it is decided, and any step can
-be picked again afterwards. `explain.py` runs Grant's fill loop with the same model calls in the same order, and
-writes down each decision. A test checks that it places exactly what Grant's fill places for the same seed. Each
-step shows:
+During a fill, the panel next to the photo (below it on a phone) shows each object as soon as it is decided; tap
+one to see it again. For each object it lists the items the model could pick:
 
-- **What comes next.** The odds the type was drawn from: the model's scores plus the theme's (2 × log score),
-  minus 0.7 per copy already placed, among the types that still fit. The model's own odds are shown under them,
-  so you can see what the theme changed. Also shown: the stop chance and the random draw that decided it, and
-  any types tried first that did not fit.
-- **Its size.** Which 3D-model sizes fitted, and that one was drawn at random. The model does not choose sizes.
-- **What it rests on.** The model's odds for the table and each placed object.
-- **Where.** The heatmap shows where 128 runs of the flow model land the object's centre, on the photo ("Where it
-  could go") and from above. The dots are the fill's 16 tries: green on free table, red blocked. The steps where
-  none was free, so Grant's fallback rule picked the nearest free spot, are marked "rule". On a cluttered table
-  that is often half of them, because the model never sees the real things on the table.
+- **Grey bar:** the model's own odds, without the prompt.
+- **Green bar** (orange for the one drawn): the odds it was drawn from, after the prompt.
+- **×N / ÷N:** what the prompt did to that item. The prompt gives each type a score from 0 to 1 (Claude, or a saved
+  list), and the fill multiplies the type's odds by score², and by e^-0.7 for each copy already placed. The odds
+  are then scaled back to add up to 100%, and types that no longer fit anywhere are left out.
 
-The heatmap's extra 112 runs use random numbers of their own, so they do not change the table. They add about
-2 s per object; untick "show heatmaps" to skip them. "How the model works, honestly" on the page sums this up.
-The page polls `GET /api/job` for the steps of a fill started with `POST /api/scene` and `stream: true`.
+The list holds the top picks after the prompt, plus the model's own top 3, so items the prompt pushed down show too.
+Steps asked for by name, and the stop, say so instead. `explain.py` runs Grant's fill loop with the same model calls
+in the same order and writes each decision down; a test checks that it places exactly what Grant's fill places for
+the same seed.
+
+The heatmap is where 32 runs of the flow model land the object's centre, blurred into a smooth map. Its 16 runs
+beyond the fill's own 16 tries use random numbers of their own, so they do not change the table; they add about
+0.1 s per object. The page polls `GET /api/job` for the steps of a fill started with `POST /api/scene` and
+`stream: true`.
 
 ## Test
 
@@ -158,6 +241,8 @@ library. They check:
 
 ## Limits
 
+- Live view: real things do not hide the objects, and they jitter a little, more the further they are from the board.
+  A recoloured object is tinted, not repainted as in the photo.
 - Rectangular table tops only. Corners may be cut off by the frame, but not by much: at most 60% of the photo's width or height outside it.
 - Things are found only inside the table outline. A tall thing at the back edge gets a box up to that edge; drag its
   top up. Things in the table's own colour with no clear outline can be missed. Clutter and strong patterns on the

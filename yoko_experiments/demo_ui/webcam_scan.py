@@ -25,6 +25,7 @@ REPO = HERE.parents[1]
 sys.path.insert(0, str(REPO / 'grant_experiments/src'))
 sys.path.insert(0, str(REPO / 'yoko_experiments/post_edits'))
 import table_camera as C  # noqa: E402
+import tag as T  # noqa: E402
 from tablefill import scan as S  # noqa: E402
 
 FLOOR_BELOW_M = 0.75        # where the floor is assumed to be, below the table top
@@ -81,14 +82,15 @@ def thing_on_table(K, rotation, translation, box_px):
     return footprint, (low + high) / 2
 
 
-def depth_image(K, rotation, translation, size, half_extents, walls):
+def depth_image(K, rotation, translation, size, half_extents, walls, round_table=False):
     """The depth the phone would have measured (metres), at `size` = (width, height) pixels of the photo's K.
     walls: (depth, mask of `size`) for each thing: where the mask is set, the thing is that far away."""
     width, height = size
     v, u = np.mgrid[:height, :width]
     pixels = np.column_stack([u.ravel(), v.ravel()]).astype(float)
     on_table, depth = to_table_plane(K, rotation, translation, pixels)
-    inside = np.isfinite(depth) & (np.abs(on_table[:, 0]) <= half_extents[0]) & (np.abs(on_table[:, 1]) <= half_extents[1])
+    inside = np.isfinite(depth) & ((np.hypot(on_table[:, 0], on_table[:, 1]) <= half_extents[0]) if round_table else
+                                   (np.abs(on_table[:, 0]) <= half_extents[0]) & (np.abs(on_table[:, 1]) <= half_extents[1]))
     floor_t = translation - rotation[:, 2] * FLOOR_BELOW_M               # a point on the floor, camera frame
     rays = np.column_stack([pixels, np.ones(len(pixels))]) @ np.linalg.inv(K).T
     with np.errstate(divide='ignore', invalid='ignore'):
@@ -120,16 +122,32 @@ def tight_box(mask):
     return [float(xs.min()), float(ys.min()), float(xs.max() + 1), float(ys.max() + 1)] if len(xs) else None
 
 
-def scan_from_photo(rgb, corners, width_m, depth_m=None, things_px=(), silhouettes=None):
+def outline_px(corners, round_table=False, points=72):
+    """The table top's outline in the photo: its four corners, or for a round table the circle through its four
+    rim points (the ends of two diameters at right angles, so the corners of a square inside the circle)."""
+    corners = np.asarray(corners, float)
+    if not round_table:
+        return corners
+    H = T.homography([[0, -1], [1, 0], [0, 1], [-1, 0]], corners)
+    angle = np.linspace(0, 2 * np.pi, points, endpoint=False)
+    return T.apply(H, np.c_[np.cos(angle), np.sin(angle)])
+
+
+def scan_from_photo(rgb, corners, width_m, depth_m=None, things_px=(), silhouettes=None, round_table=False):
     """(Frame, TableScan, camera) for a photo (h, w, 3 uint8) whose table corners were clicked (front left, front
-    right, back right, back left) and whose front edge is width_m long. things_px: boxes (x0, y0, x1, y1) around
-    things already on the table; silhouettes: for each box, (mask, (x0, y0)) from edge_table.silhouette, or None.
+    right, back right, back left) and whose front edge is width_m long. A round table: corners are four points on its
+    rim (see outline_px) and width_m its diameter. things_px: boxes (x0, y0, x1, y1) around things already on the
+    table; silhouettes: for each box, (mask, (x0, y0)) from edge_table.silhouette, or None.
     Raises ValueError, with a message for the user, when the clicks do not work."""
     height, width = rgb.shape[:2]
+    if round_table:                                  # the rim points are a square's corners: side = diameter / sqrt 2
+        width_m = depth_m = width_m / np.sqrt(2)
     camera = C.solve_camera(corners, (width, height), width_m, depth_m, outside=MAX_OUTSIDE)
     K = np.array([[camera['focal'], 0, camera['cx']], [0, camera['focal'], camera['cy']], [0, 0, 1.0]])
     rotation, translation = camera['rotation'], camera['translation']
     size_x, size_y = camera['width_m'], camera['depth_m']
+    if round_table:
+        size_x = size_y = camera['width_m'] * np.sqrt(2)            # the diameter
 
     silhouettes = list(silhouettes) if silhouettes is not None else [None] * len(things_px)
     depth_width = min(width, MAX_DEPTH_WIDTH)
@@ -161,7 +179,7 @@ def scan_from_photo(rgb, corners, width_m, depth_m=None, things_px=(), silhouett
         walls.append((float(front[2]), small))
 
     depth_K = np.diag([depth_size[0] / width, depth_size[1] / height, 1.0]) @ K
-    depth = depth_image(depth_K, rotation, translation, depth_size, (size_x / 2, size_y / 2), walls)
+    depth = depth_image(depth_K, rotation, translation, depth_size, (size_x / 2, size_y / 2), walls, round_table)
     frame = S.Frame(depth, np.ascontiguousarray(rgb[..., :3]), K)
 
     # Grant's table frame has x along the long side
@@ -171,6 +189,9 @@ def scan_from_photo(rgb, corners, width_m, depth_m=None, things_px=(), silhouett
     pose[:3, 3] = translation
     long_side, short_side = max(size_x, size_y), min(size_x, size_y)
     outline = np.array([[-long_side, -short_side], [long_side, -short_side], [long_side, short_side], [-long_side, short_side]]) / 2
+    if round_table:
+        angle = np.linspace(0, 2 * np.pi, 72, endpoint=False)
+        outline = np.c_[np.cos(angle), np.sin(angle)] * long_side / 2
     lo, hi = outline.min(0), outline.max(0)
     grid = S.Grid(float(lo[0]), float(lo[1]), tuple(int(n) for n in np.ceil((hi - lo) / S.CELL).astype(int) + 1))
     centres = grid.centres().reshape(-1, 2)

@@ -542,9 +542,42 @@ def find_table(rgb, prior_mask=None):
         support = edge_support(snapped, edges)
         score = support * math.sqrt(region.mean())                  # outlined by edges, and big
         if best is None or score > best[2]:
-            best = (snapped, support, score)
+            best = (snapped, support, score, region)
     if best is None:
         return {'corners': None, 'boxes': [], 'support': 0.0}
-    corners, score, _ = best
-    boxes = things_on_table(lab, edges, corners)
-    return {'corners': corners / factor, 'boxes': [list(np.array(b) / factor) for b in boxes], 'support': float(score)}
+    corners, score, _, region = best
+    rim = round_rim(region, corners)
+    if rim is not None:                       # a round top: its four rim points stand in for the corners
+        corners, outline = in_table_order(rim[0]), rim[1]
+    boxes = things_on_table(lab, edges, corners if rim is None else outline)
+    return {'corners': corners / factor, 'boxes': [list(np.array(b) / factor) for b in boxes], 'support': float(score),
+            'round': rim is not None}
+
+
+ROUND_FIT = 0.92           # share of overlap (IoU) with its ellipse for a top to count as round
+
+
+def round_rim(region, corners):
+    """(four rim points (4, 2), outline (n, 2)) when the region's top is an ellipse rather than four-sided, else None.
+    The ellipse has the region's own spread (second moments); its axes' ends stand for two diameters at right angles
+    (exact when seen from far away; a little off in a close, slanted photo)."""
+    mask = ndimage.binary_fill_holes(region)
+    labels, count = ndimage.label(mask)
+    if count == 0:
+        return None
+    mask = labels == np.bincount(labels.ravel())[1:].argmax() + 1
+    ys, xs = np.nonzero(mask)
+    if len(xs) < 200:
+        return None
+    centre = np.array([xs.mean(), ys.mean()])
+    spread, axes = np.linalg.eigh(np.cov(np.c_[xs, ys].T))
+    half = 2 * np.sqrt(np.maximum(spread, 1e-9))          # a filled ellipse's half axes from its variance
+    v, u = np.indices(mask.shape)
+    local = (np.c_[u.ravel(), v.ravel()] - centre) @ axes
+    ellipse = (((local / half) ** 2).sum(1) <= 1).reshape(mask.shape)
+    iou_of = lambda a: (a & mask).sum() / max((a | mask).sum(), 1)
+    if iou_of(ellipse) < ROUND_FIT or iou_of(ellipse) < iou_of(polygon_mask(corners, mask.shape)) + 0.02:
+        return None
+    rim = centre + np.array([[half[0], 0], [0, half[1]], [-half[0], 0], [0, -half[1]]]) @ axes.T
+    angle = np.linspace(0, 2 * np.pi, 72, endpoint=False)
+    return rim, centre + (np.c_[np.cos(angle), np.sin(angle)] * half) @ axes.T

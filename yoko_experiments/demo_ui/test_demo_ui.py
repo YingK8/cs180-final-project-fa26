@@ -13,6 +13,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import numpy as np
+import pytest
 from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).parent))
@@ -23,7 +24,9 @@ import app as A  # noqa: E402
 import detect_table as D  # noqa: E402
 import edge_table as ET  # noqa: E402
 import explain as X  # noqa: E402
+import tag as Tg  # noqa: E402
 from tablefill import fill, model, synthetic, theme  # noqa: E402
+from tablefill.model import EULER_STEPS  # noqa: E402
 
 TABLE = (1.2, 0.7)
 _cache = {}
@@ -220,6 +223,62 @@ def test_add_more_keeps_what_is_there_and_does_not_overlap():
             assert not taken[cells[:, 0], cells[:, 1]].any()
 
 
+TAG_SIDE = A.TAG_CM / 100
+
+
+def tag_on_photo():
+    """The board lying on the made-up table, turned, as the page would find it: each marker's id and the photo pixels
+    of its corners, clockwise on the screen from its top left (the far side is the top), and the same corners on the
+    table."""
+    frame, corners, boxes = made_up_photo()
+    _, table, _ = W.scan_from_photo(frame.rgb, corners, TABLE[0], TABLE[1], boxes)
+    turn = np.array([[0.8, -0.6], [0.6, 0.8]]) @ np.diag([1, -1])          # the board's y runs toward the front
+    markers = [{'id': k, 'corners': []} for k in range(Tg.COLS * Tg.ROWS)]
+    on_board, _ = Tg.board_points([{'id': m['id'], 'corners': np.zeros((4, 2))} for m in markers], TAG_SIDE)
+    on_table = np.array([0.1, -0.05]) + on_board @ turn.T
+    pixels = W.project(table, frame.K, np.c_[on_table, np.zeros(len(on_table))])
+    for k, m in enumerate(markers):
+        m['corners'] = pixels[4 * k:4 * k + 4].tolist()
+    return markers, on_table, table, frame.K
+
+
+def test_the_tag_gives_the_scale_and_its_place_on_the_table():
+    markers, on_table, table, K = tag_on_photo()
+    _, corners, _ = made_up_photo()
+    on_board, board_px = Tg.board_points(markers[:5], TAG_SIDE)            # some markers hidden
+    width, depth = Tg.table_size(corners, on_board, board_px)
+    assert abs(width - TABLE[0]) < 0.02 and abs(depth - TABLE[1]) < 0.02, (width, depth)
+    M = Tg.tag_from_table(X.table_to_photo(table, K), on_board, board_px)
+    in_tag = np.c_[on_table[:20], np.zeros(20), np.ones(20)] @ M.T
+    assert np.allclose(in_tag[:, :2], on_board, atol=0.003) and np.allclose(in_tag[:, 2], 0, atol=1e-6)
+    assert np.allclose(M[:3, :3] @ [0, 0, 1], [0, 0, -1], atol=1e-6)        # the table's up is the board's -z
+
+
+def test_the_page_finds_the_camera_pose_from_the_tag():
+    """The page's pose maths (index.html, between its "pose maths" lines), run with node: a tag seen from a known
+    camera gives that camera back."""
+    import shutil
+    import subprocess
+    if not shutil.which('node'):
+        print('node is not installed: the pose maths in the page were not checked')
+        return
+    page = (Path(__file__).parent / 'index.html').read_text()
+    maths = page.split('// ---- pose maths')[1].split('// ---- end pose maths')[0].split('\n', 1)[1]
+    check = maths + """
+const K = { f: 1100, cx: 650, cy: 350 }, side = 0.045, board = { cols: 4, rows: 3, pitch_m: 0.045 * 1.25 }, a = 0.7, b = -0.4
+const R = [[Math.cos(b), 0, Math.sin(b)], [Math.sin(a) * Math.sin(b), Math.cos(a), -Math.sin(a) * Math.cos(b)], [-Math.cos(a) * Math.sin(b), Math.sin(a), Math.cos(a) * Math.cos(b)]]
+const t = [0.06, -0.03, 0.9], see = ([x, y]) => {
+  const p = [0, 1, 2].map(i => R[i][0] * x + R[i][1] * y + t[i]); return [K.f * p[0] / p[2] + K.cx, K.f * p[1] / p[2] + K.cy] }
+const [onBoard] = boardPoints([1, 4, 6, 11].map(id => ({ id, corners: [[0, 0], [0, 0], [0, 0], [0, 0]] })), board, side)
+const P = poseFromPoints(onBoard, onBoard.map(see), K), want = [...R[0], t[0], ...R[1], t[1], ...R[2], t[2], 0, 0, 0, 1]
+const worst = Math.max(...P.map((v, i) => Math.abs(v - want[i])))
+if (worst > 1e-6) { console.log(JSON.stringify(P)); process.exit(1) }
+console.log('ok', worst)
+"""
+    run = subprocess.run(['node', '-e', check], capture_output=True, text=True)
+    assert run.returncode == 0 and run.stdout.startswith('ok'), run.stdout + run.stderr
+
+
 def test_the_traced_fill_decides_what_grants_fill_decides():
     frame, corners, boxes = made_up_photo()
     _, table, _ = W.scan_from_photo(frame.rgb, corners, TABLE[0], None, boxes)
@@ -233,6 +292,10 @@ def test_the_traced_fill_decides_what_grants_fill_decides():
         if step['kind'] != 'object':
             continue
         assert step['how'] and step['where']['how'] and len(step['where']['landings']) == 40
+        flow = np.array(step['where']['flow'])                       # [frame][run] = x, y, z, turn: noise to landing
+        assert flow.shape == (EULER_STEPS // X.FLOW_EVERY + 1, 40, 4)
+        assert np.allclose(flow[-1, :, :2], step['where']['landings'], atol=2e-3)
+        assert (np.abs(np.diff(flow[..., 3], axis=0)) <= np.pi / 2 + 1e-3).all()          # the turn never jumps
         assert len(step['where']['tries']) == fill.DRAWS and abs(sum(o['p'] for o in step['support_odds']) - 1) < 1e-3
         if step['odds']:
             assert sum(o['chosen'] for o in step['odds']) == 1 and all('model_p' in o for o in step['odds'])
@@ -302,11 +365,11 @@ def test_web_app_end_to_end():
 
     try:
         page = urllib.request.urlopen(url + '/').read().decode()
-        assert 'Fill my table, from a webcam' in page and '"kitchen"' in page
+        assert '<title>Fill this table</title>' in page and 'standalone' in urllib.request.urlopen(url + '/manifest.json').read().decode()
         buffer = io.BytesIO()
         Image.fromarray(frame.rgb).save(buffer, 'JPEG', quality=92)
         photo = 'data:image/jpeg;base64,' + base64.b64encode(buffer.getvalue()).decode()
-        scene = dict(photo=photo, corners=corners.tolist(), things=boxes, width_cm='120', depth_cm='', theme='kitchen', seed='0')
+        scene = dict(photo=photo, corners=corners.tolist(), things=boxes, theme='kitchen')                   # no width: 120 cm is assumed
         real_detect = D.detect
         D.detect = lambda rgb, **options: {'corners': corners.tolist(), 'things': [{'box': boxes[0], 'label': 'book', 'score': 0.9}], 'problem': None}
         try:
@@ -314,6 +377,8 @@ def test_web_app_end_to_end():
         finally:
             D.detect = real_detect
         assert status == 200 and np.allclose(marked['corners'], corners, atol=0.2) and marked['things'][0]['label'] == 'book'
+        x0, y0, x1, y1 = boxes[0]
+        assert len(marked['things'][0]['hull']) >= 3 and all(x0 - 1 <= x <= x1 + 1 and y0 - 1 <= y <= y1 + 1 for x, y in marked['things'][0]['hull'])
         real_name = D.name_things
         D.name_things = lambda rgb, boxes: ['laptop'] + [None] * (len(boxes) - 1)
         try:
@@ -326,6 +391,11 @@ def test_web_app_end_to_end():
         status, made = post('/api/scene', scene)
         assert status == 200, made
         assert made['objects'] and made['already_there'] == 4 and made['boxes_only'] and abs(made['table_m'][1] - 0.7) < 0.02
+        assert made['models_placed'] is False and all(b['mesh'] is None for b in made['ar']['boxes'])   # boxes until OK
+        status, placed = post('/api/models', {'session': made['session']})
+        assert status == 200 and placed['models_placed'] is True, placed
+        status, sided = post('/api/scene', {**scene, 'depth_cm': 70})                     # only a side typed: it sets the scale
+        assert status == 200 and abs(sided['table_m'][0] - TABLE[0]) < 0.03, sided.get('table_m')
         pictures = {k: Image.open(io.BytesIO(base64.b64decode(v.split(',', 1)[1]))) for k, v in made['images'].items()}
         assert pictures['overlay'].size == (960, 720) and pictures['numbered'].size == (960, 720)
         assert np.abs(np.asarray(pictures['overlay'], int) - frame.rgb).mean() > 1      # objects were drawn in
@@ -344,6 +414,25 @@ def test_web_app_end_to_end():
         assert state['done'] and not state['error'] and state['theme']['text'] == 'kitchen'
         assert [s['kind'] for s in steps].count('object') == len(state['result']['objects']) and steps[-1]['kind'] == 'stop'
         assert all(s['images']['photo'].startswith('data:image/jpeg') for s in steps if s['kind'] == 'object')
+        assert all(s['heat']['png'].startswith('data:image/png') and len(s['heat']['extent']) == 4 for s in steps if s['kind'] == 'object')
+        assert any('boost' in row and 'model_p' in row for s in steps if s['kind'] == 'object' for row in s['odds'])
+
+        markers, _, _, _ = tag_on_photo()
+        status, tagged = post('/api/scene', {**scene, 'tag': markers})              # with a tag: real scale, live view
+        assert status == 200 and tagged['scale_from'] == 'tag' and abs(tagged['table_m'][0] - TABLE[0]) < 0.03, tagged.get('table_m')
+        assert len(tagged['ar']['boxes']) == len(tagged['objects']) and made['ar']['tag_from_table'] is None
+        assert tagged['ar']['camera']['focal'] > 0 and np.asarray(tagged['ar']['tag_from_table']).shape == (4, 4)
+
+        status, started = post('/api/scene', {**scene, 'stream': True})                     # stopped by the page
+        assert post('/api/stop', {'job': started['job']})[0] == 200
+        for _ in range(600):
+            with urllib.request.urlopen(f'{url}/api/job?id={started["job"]}&since=0', timeout=30) as response:
+                state = json.load(response)
+            if state['done']:
+                break
+            threading.Event().wait(0.2)
+        assert not state['error'] and state['steps'][-1]['how'] == 'you stopped it here'
+        assert len(state['result']['objects']) == [s['kind'] for s in state['steps']].count('object')
 
         count = len(made['objects'])
         status, pink = post('/api/chat', {'session': made['session'], 'message': 'make the first one pink'})
@@ -370,3 +459,64 @@ if __name__ == '__main__':
         test()
         print('ok', name, flush=True)
     print(f'{len(tests)} tests passed')
+
+
+def test_a_round_table_from_four_rim_points_and_its_detection():
+    frame, corners, _ = made_up_photo()
+    _, table, _ = W.scan_from_photo(frame.rgb, corners, TABLE[0], TABLE[1])     # only to see the made-up table's plane
+    r = 0.3
+    rim = D.in_table_order(W.project(table, frame.K, np.array([[0, -r, 0], [r, 0, 0], [0, r, 0], [-r, 0, 0]])))
+    _, round_table, camera = W.scan_from_photo(frame.rgb, rim, 2 * r, round_table=True)
+    assert np.allclose(round_table.size, [2 * r, 2 * r]) and abs(camera['focal'] - frame.K[0, 0]) < 0.05 * frame.K[0, 0], camera['focal']
+    assert np.allclose(np.hypot(*round_table.outline_xy.T), r)
+    angle = np.linspace(0, 2 * np.pi, 72, endpoint=False)            # the page draws this circle through the rim points
+    on_table = np.c_[r * np.cos(angle), r * np.sin(angle), np.zeros(72)]
+    assert np.allclose(W.outline_px(rim, True), W.project(table, frame.K, on_table), atol=0.5)
+    h, w = 300, 400                                                  # the detector: an ellipse is round, a box is not
+    v, u = np.indices((h, w))
+    ellipse = ((u - 200) / 150) ** 2 + ((v - 160) / 80) ** 2 <= 1
+    box = (abs(u - 200) < 150) & (abs(v - 160) < 80)
+    box_corners = np.array([[50, 240], [350, 240], [350, 80], [50, 80]], float)
+    assert ET.round_rim(ellipse, box_corners) is not None and ET.round_rim(box, box_corners) is None
+
+
+def test_tims_matching_gives_each_box_a_real_size_model():
+    """The "Tim's" switch: his choose_real picks a model per box, fitted at the library's real size (the files are not
+    in metres). Needs the 3D models and MuJoCo (uv run --with mujoco)."""
+    import importlib.util
+    app = A.App()
+    if not app.models_found or importlib.util.find_spec('mujoco') is None:
+        pytest.skip('needs the 3D models and MuJoCo')
+    frame, corners, boxes = made_up_photo()
+    _, table, _ = W.scan_from_photo(frame.rgb, corners, 1.6, None, boxes)
+    result, _ = X.traced_fill(table, app.loaded, theme.resolve('cafe', app.loaded.class_names), seed=0,
+                              library=app.fill_library(), heat_samples=0, max_objects=8)
+    matches = app.match_scene(result, seed=0)
+    assert len(matches) == len(result.boxes) and all(m.asset_id for m in matches)
+    for m, box in zip(matches, result.boxes):
+        fit = np.asarray(app.mesh_info(m.asset_id, box, m)['fit'])
+        model = app.library.base.model(m.asset_id)
+        height = (fit[:3, :3] @ (np.asarray(model.high) - np.asarray(model.low)))[2]   # the model's height after the fit
+        assert np.isclose(abs(height), m.ext[2] * m.scale, rtol=0.02)
+
+
+def test_the_models_drop_with_physics_and_come_to_rest():
+    """The OK drops every model in MuJoCo (App.settle): each ends still, on the table or on something, near its box.
+    Needs the 3D models and MuJoCo."""
+    import importlib.util
+    from types import SimpleNamespace
+    app = A.App()
+    if not app.models_found or importlib.util.find_spec('mujoco') is None:
+        pytest.skip('needs the 3D models and MuJoCo')
+    frame, corners, boxes = made_up_photo()
+    _, table, _ = W.scan_from_photo(frame.rgb, corners, 1.6, None, boxes)
+    result, _ = X.traced_fill(table, app.loaded, theme.resolve('cafe', app.loaded.class_names), seed=0,
+                              library=app.fill_library(), heat_samples=0, max_objects=8)
+    session = SimpleNamespace(result=result, matches=[], seed=0)
+    paths = app.settle(session)
+    assert len(paths) == len(result.boxes) and all(p is not None for p in paths)
+    for path, box in zip(paths, result.boxes):
+        path = np.asarray(path)
+        assert len(path) > 3 and path[0, 2] > path[-1, 2]                              # it fell
+        assert np.abs(path[-1] - path[-2]).max() < 1e-3                                # and is still
+        assert path[-1, 2] > -0.005 and np.linalg.norm(path[-1, :2] - box[:2]) < 0.05    # on top, near its place

@@ -2,311 +2,369 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Fill my table, from a webcam</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Fill table">
+<link rel="manifest" href="/manifest.json">
+<link rel="icon" href="/icon.svg">
+<link rel="apple-touch-icon" href="/icon.svg">
+<title>Fill this table</title>
 <style>
-  :root { color-scheme: dark; --bg: #14171a; --panel: #1c2125; --line: #333c43; --ink: #eef1f3; --muted: #a9b4bc; --accent: #2f7d4f; --accent-line: #3f9a64; --bad: #ff8a80; --you: #24425f; --claude: #262d32; --table: #4be07b; --thing: #ffb347; }
+  :root { color-scheme: light; --ink: #333; --muted: #5f6b74; --line: #d5dade; --soft: #f1f3f5; --accent: #333;
+          --bad: #c0392b; --r: 28px; --d: 40px; --b: 34px; --inset: calc(var(--r) - var(--d) / 2); --edge: 2px solid #000 }
   * { box-sizing: border-box }
-  body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif }
-  header { padding: 16px 24px 4px }
-  header h1 { margin: 0; font-size: 22px }
-  header p { margin: 4px 0 0; color: var(--muted) }
-  main { display: grid; grid-template-columns: minmax(0, 1fr) minmax(330px, 1.55fr); gap: 20px; padding: 16px 24px 24px }
-  @media (max-width: 950px) { main { grid-template-columns: 1fr } }
-  section { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; margin-bottom: 16px }
-  h2 { margin: 0 0 6px; font-size: 16px }
-  .hint { color: var(--muted); margin: 0 0 10px; font-size: 14px }
-  .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; margin: 8px 0 }
-  label { display: inline-flex; flex-direction: column; gap: 3px; font-size: 13px; color: var(--muted) }
-  label.inline { flex-direction: row; align-items: center; gap: 6px }
-  input, button, select { font: inherit; padding: 7px 12px; border-radius: 8px; border: 1px solid #4a545c; background: #262d32; color: var(--ink) }
-  input[type=number] { width: 7.5ch } #theme { width: 20ch }
-  button { cursor: pointer }
-  button.primary { background: var(--accent); border-color: var(--accent-line) }
-  button.small { padding: 2px 8px; font-size: 13px }
-  button:disabled, input:disabled { opacity: .5; cursor: default }
-  :focus-visible { outline: 3px solid #6fb7ff; outline-offset: 1px }
-  .stage { background: #0d0f11; border-radius: 8px; overflow: hidden; min-height: 120px; display: grid; place-items: center }
-  .stage p { color: var(--muted); margin: 40px 16px }
-  video, canvas { display: block; width: 100%; height: auto }
-  canvas { touch-action: none }
-  #mark-status, #status { min-height: 1.4em; margin: 8px 0 0; color: var(--muted) }
-  .error { color: var(--bad) !important }
-  .legend { display: flex; gap: 16px; flex-wrap: wrap; font-size: 13px; color: var(--muted); margin: 6px 0 0 }
-  .legend i { display: inline-block; width: 18px; height: 0; border-top: 3px solid; vertical-align: middle; margin-right: 5px }
-  #thing-list { list-style: none; padding: 0; margin: 6px 0 0; display: flex; flex-wrap: wrap; gap: 6px }
-  #thing-list li { background: #262d32; border: 1px solid #4a545c; border-radius: 8px; padding: 3px 4px 3px 10px; font-size: 13px; display: flex; gap: 6px; align-items: center }
-  #thing-list li.selected { border-color: var(--thing) }
-  .tabs { display: flex; gap: 6px; margin-bottom: 8px; flex-wrap: wrap }
-  .tabs button[aria-selected=true] { background: var(--ink); color: var(--bg); border-color: var(--ink) }
-  #result { width: 100%; border-radius: 8px; background: #22272b; display: block; min-height: 160px }
-  #facts { color: var(--muted); font-size: 13px; margin: 8px 0 0 }
-  #objects { font-size: 13px; columns: 2; margin: 8px 0 0; padding-left: 1.6em }
-  .swatch { display: inline-block; width: .8em; height: .8em; border: 1px solid #fff6; border-radius: 2px; margin-left: 4px; vertical-align: -1px }
-  #log { height: 320px; overflow-y: auto; background: #171b1e; border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px }
-  .msg { margin: 6px 0; white-space: pre-wrap }
-  .msg.you { text-align: right }
-  .msg span { display: inline-block; padding: 6px 10px; border-radius: 10px; max-width: 88%; text-align: left }
-  .msg.you span { background: var(--you) }
-  .msg.claude span { background: var(--claude) }
-  #chat-form { display: flex; gap: 8px; margin-top: 8px }
-  #message { flex: 1 }
-  .examples { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px }
-  .examples button { font-size: 13px; padding: 4px 10px }
-  .result-grid { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(280px, 1fr); gap: 16px; align-items: start }
-  @media (max-width: 1300px) { .result-grid { grid-template-columns: 1fr } }
-  #explain h3 { margin: 0 0 4px; font-size: 15px }
-  #explain h4 { margin: 10px 0 4px; font-size: 15px }
-  #explain h5 { margin: 10px 0 3px; font-size: 13px; color: var(--ink) }
-  #explain p { margin: 3px 0; font-size: 13px; color: var(--muted) }
-  #phase { min-height: 1.4em }
-  #phase.working::before { content: ''; display: inline-block; width: .7em; height: .7em; border-radius: 50%; background: #fb8861; margin-right: 6px; animation: pulse 1s infinite alternate }
+  @font-face { font-family: Penlore; src: url(/fonts/Penlore.otf) format('opentype'); font-display: swap }   /* fonts/Penlore-license.txt */
+  html, body { height: 100% }
+  body { margin: 0; background: #000; color: var(--ink); font: 15px/1.4 Penlore, system-ui, -apple-system, "Segoe UI", sans-serif;
+         display: flex; flex-direction: column; height: 100dvh; overflow: hidden;
+         padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left) }
+  header { padding: 14px 24px 10px }
+  h1 { margin: 0; font-size: 17px; color: #fff }
+  button, select { font: inherit; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line); background: #fff; color: var(--ink); cursor: pointer }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff }
+  button:disabled { opacity: .5; cursor: default }
+  :focus-visible { outline: 3px solid #2b7bd6; outline-offset: 2px }
+  /* bottom right: the camera pill, its end centred on the rounded corner, with upload to its left. Once the camera is on, the pill becomes
+     the shutter on that corner: solid white to take the photo, ↺ to retake, red with a square while it fills, a tick */
+  #upload-button { position: absolute; bottom: calc(var(--r) - var(--b) / 2); right: calc(var(--r) - var(--b) / 2 + 150px + 8px); width: var(--b); height: var(--b); padding: 0;
+                   border: 0; border-radius: 50%; background: #000; color: #fff; box-shadow: 0 2px 10px #0005; display: grid; place-items: center }
+  #upload-button svg { width: 17px; height: 17px }
+  #cam { position: absolute; bottom: calc(var(--r) - var(--b) / 2); right: calc(var(--r) - var(--b) / 2); max-width: calc(100% - 2 * var(--r) - 56px);
+         width: 150px; border-radius: calc(var(--b) / 2); background: var(--accent); color: #fff; box-shadow: 0 2px 10px #0005; overflow: hidden;
+         display: flex; flex-direction: column-reverse;
+         transition: width .3s ease, right .3s ease, bottom .3s ease, border-radius .3s ease, background-color .3s ease, color .3s ease }
+  #cam:not([data-state=connect]):not(.open) { width: var(--d); right: var(--inset); bottom: var(--inset); border-radius: 50%; background: #000; color: #fff }
+  #cam:not([data-state=connect]):not(.open) #cam-toggle { height: var(--d); padding: 0; text-align: center; font-size: 22px; display: grid; place-items: center }
+  #cam[data-state=stop]:not(.open) { background: #e53935 }
+  #cam[data-state=stop]:not(.open) #cam-toggle::before { content: ''; width: 13px; height: 13px; border-radius: 3px; background: #fff }
+  #cam[data-state=done]:not(.open) { background: #333; color: #fff }
+  #cam.open { width: 260px; background: #fff; color: var(--ink) }
+  #cam-toggle { width: 100%; height: var(--b); border: 0; background: none; color: inherit; font-weight: 600; text-align: left; padding: 0 14px;
+                white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+  #cam-list { list-style: none; margin: 0; padding: 0 6px 6px; display: none }
+  #cam.open #cam-list { display: block; animation: fade .3s ease }
+  @keyframes fade { from { opacity: 0 } }
+  #cam-list button { width: 100%; border: 0; border-radius: 12px; background: none; text-align: left; padding: 6px 10px;
+                     white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+  #cam-list button[aria-selected=true] { background: var(--soft); font-weight: 600 }
+
+  /* cards with rounded edges on a dark grey page (it is projected) */
+  .layout { flex: 1; min-height: 0; display: flex; justify-content: center; padding: 0 24px 24px }
+  .stage { flex: 0 1 auto; height: 100%; aspect-ratio: var(--aspect, 4 / 3); min-width: 0; position: relative;   /* full height, as wide as the camera's picture */
+          border-radius: var(--r); border: var(--edge); overflow: hidden; background: #fff; transition: flex .5s ease }
+  .stage > video, .stage > canvas, .stage > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain }
+  #photo { touch-action: none }
+  #edge-input { position: absolute; width: 92px; height: 28px; margin: -14px 0 0 -46px; border: 2px solid var(--ink); border-radius: 14px;
+                padding: 0 10px; font: inherit; text-align: center; background: #fff; z-index: 5 }
+  #live { pointer-events: none }
+  #empty { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; color: #888; text-align: center; padding: 24px }
+  #hover { position: absolute; margin: 0; transform: translate(12px, -130%); pointer-events: none; z-index: 4; white-space: nowrap;
+           padding: 3px 10px; border-radius: 999px; background: #fff; color: var(--ink); font-weight: 600; box-shadow: 0 2px 8px #0006 }
+  #hover[hidden] { display: none }
+  /* top right: the next object, then Tim's switch on the corner */
+  #corner { position: absolute; top: calc(var(--r) - var(--b) / 2); right: calc(var(--r) - var(--b) / 2); display: flex; gap: 8px; z-index: 3 }
+  #tims { height: var(--b); margin: 0;
+          padding: 0 8px 0 16px; border-radius: calc(var(--b) / 2); background: #fff; color: var(--ink); font-weight: 600;
+          display: flex; align-items: center; gap: 10px; box-shadow: 0 2px 10px #0005; cursor: pointer }
+  #tims[hidden] { display: none }
+  #tims input { appearance: none; margin: 0; width: 38px; height: 22px; border-radius: 11px; background: var(--line); position: relative;
+                cursor: pointer; transition: background .2s }
+  #tims input::after { content: ''; position: absolute; top: 2px; left: 2px; width: 18px; height: 18px; border-radius: 50%; background: #fff;
+                       box-shadow: 0 1px 3px #0006; transition: transform .2s }
+  #tims input:checked { background: var(--accent) }
+  #tims input:checked::after { transform: translateX(16px) }
+  #next { height: var(--b); margin: 0; padding: 0 16px;
+          border-radius: calc(var(--b) / 2); background: #2f9e57; color: #fff; font-weight: 600; display: flex; align-items: center;
+          box-shadow: 0 2px 10px #0005; animation: pop .25s ease-out }
+  #again { position: absolute; top: var(--inset); left: var(--inset); width: var(--d); height: var(--d); padding: 0; border: 0; border-radius: 50%;
+           background: #000; color: #fff; font-size: 21px; box-shadow: 0 2px 10px #0005; z-index: 3; animation: pop .25s ease-out }
+  #again[hidden] { display: none }
+  #again:not([hidden]) ~ #status { left: calc(var(--inset) + var(--d) + 10px) }
+  #cam[data-state=again]:not(.open) { background: #fff }
+  #cam:is([data-state=shoot], [data-state=retake]):not(.open) { background: #fff; color: #000 }
+  #cam.light:is([data-state=shoot], [data-state=retake]):not(.open) { background: #000; color: #fff }
+  #cam.cheer { animation: cheer .5s ease-out }
+  @keyframes cheer { 30% { transform: scale(1.25) rotate(-12deg) } 60% { transform: scale(.95) rotate(8deg) } }
+  #status { position: absolute; top: calc(var(--r) - var(--b) / 2 + 4px); left: calc(var(--r) - var(--b) / 2); max-width: calc(55% - var(--r)); margin: 0;
+            padding: 5px 12px; border-radius: 999px; background: #fffe; font-size: 14px; text-align: center; box-shadow: 0 2px 10px #0003 }
+  #status:empty { display: none }
+  #status.error { color: var(--bad) }
+  #status.working::before { content: ''; display: inline-block; width: .6em; height: .6em; border-radius: 50%; background: #fb8861; margin-right: 6px; animation: pulse 1s infinite alternate }
   @keyframes pulse { from { opacity: .25 } to { opacity: 1 } }
-  .timeline { list-style: none; padding: 0; margin: 6px 0; display: flex; flex-wrap: wrap; gap: 5px }
-  .timeline button { font-size: 12px; padding: 2px 8px; border-radius: 999px }
-  .timeline button[aria-pressed=true] { background: var(--ink); color: var(--bg); border-color: var(--ink) }
-  .timeline button.rule { border-style: dashed }
-  .timeline button.stop { color: var(--muted) }
-  #step-above { width: 100%; border-radius: 6px; display: block; margin: 4px 0 }
-  .bars { display: grid; grid-template-columns: minmax(80px, auto) 1fr auto; gap: 2px 8px; align-items: center; font-size: 12px }
-  .bars .name.chosen { color: #fcdc8a; font-weight: 600 }
-  .bar { position: relative; height: 12px; background: #262d32; border-radius: 3px; overflow: hidden }
-  .bar i { position: absolute; left: 0; top: 0; bottom: 0; background: #3f9a64 }
-  .bar b { position: absolute; left: 0; bottom: 0; height: 3px; background: #a9b4bc }
-  .bar.chosen i { background: #fb8861 }
-  .bars .num { color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap }
-  .key { font-size: 12px; color: var(--muted); display: flex; gap: 12px; flex-wrap: wrap; margin: 4px 0 }
-  .key i { display: inline-block; width: 14px; height: 9px; border-radius: 2px; vertical-align: middle; margin-right: 4px }
-  .flag { display: inline-block; font-size: 11px; padding: 0 6px; border-radius: 999px; border: 1px dashed #fb8861; color: #fbb38a; margin-left: 6px }
-  details { margin-top: 10px; font-size: 13px; color: var(--muted) }
-  details summary { cursor: pointer; color: var(--ink) }
-  details li { margin: 3px 0 }
+
+  /* the prompt sits centred along the bottom, as tall as the shutter and clear of it */
+  #prompt { position: absolute; bottom: var(--inset); left: calc(var(--inset) + var(--d) + 10px); right: calc(var(--inset) + var(--d) + 10px);
+            max-width: 520px; margin: 0 auto; height: var(--d); border-radius: calc(var(--d) / 2); background: #e6e6e6;
+            box-shadow: 0 2px 10px #0005; display: flex; align-items: center; overflow: hidden; animation: pop .25s ease-out }
+  @keyframes pop { from { transform: scale(.4); opacity: 0 } }
+  #message { flex: 1; min-width: 0; border: 0; outline: 0; font: inherit; font-size: 15px; padding: 0 4px 0 16px; background: none }
+  #send { flex: none; width: 32px; height: 32px; margin: 4px; padding: 0; font-size: 17px }
+
+  /* while it fills, the camera card shrinks to the left half and the model's card grows on the right */
+  #odds-panel { flex: 0 0 0; min-width: 0; overflow: hidden auto; border-radius: var(--r); border: var(--edge); background: #fff;
+                padding: 0; margin-left: 0; font-size: 14px; opacity: 0; visibility: hidden;
+                transition: flex .5s ease, opacity .5s ease, padding .5s ease, margin .5s ease }
+  .layout.split #odds-panel { flex: 1 1 0; min-width: 36%; padding: 14px 18px; margin-left: 20px; opacity: 1; visibility: visible }
+  @media (max-width: 760px) {                     /* a phone held upright: the card goes underneath */
+    .layout { flex-direction: column }
+    .stage { flex: 1 1 0; height: auto; aspect-ratio: auto }
+    .layout.split #odds-panel { flex: 0 0 44dvh; margin: 16px 0 0 }
+  }
+  .output tbody tr { cursor: pointer }
+  .output tbody tr:hover { background: var(--soft) }
+  .output { width: 100%; border-collapse: collapse; font: 13px/1.45 ui-monospace, Menlo, monospace }
+  .output th, .output td { text-align: left; padding: 2px 6px; border-bottom: 1px solid var(--line); white-space: nowrap }
+  .output th { color: var(--muted); font-weight: 500 }
+  .output tr.chosen { background: #fff1e6 }
+  #above { display: block; width: 100%; max-height: 36dvh; object-fit: contain; border-radius: 12px; background: var(--soft); margin: 6px 0 10px }
+  h1, #odds-panel h3, #next, .pills .name, #tims { text-transform: uppercase; letter-spacing: .05em }
+  #odds-panel h3 { font-size: 14px; margin: 12px 0 4px }
+  #odds-panel h2 { font-size: 16px; margin: 2px 0 2px }
+  #odds-panel p { margin: 4px 0; color: var(--muted) }
+  .bars { position: relative }
+  .bars .row { display: grid; grid-template-columns: 96px 1fr 40px 44px; gap: 8px; align-items: center; height: 19px;
+               transition: transform .6s ease }
+  .bars .row.chosen .name { font-weight: 600 }
+  .bar { height: 8px; border-radius: 4px; background: #eef0f2; overflow: hidden }
+  .bar i { display: block; height: 100%; border-radius: 4px; background: #b9c0c6; transition: width .6s ease, background .6s }
+  .conditioned .bar i, #support .bar i { background: #333 }
+  .conditioned .row.chosen .bar i, #support .row.chosen .bar i { background: #fb8861 }
+  .num { font-variant-numeric: tabular-nums; text-align: right }
+  .boost { font-variant-numeric: tabular-nums; font-size: 13px; padding: 0 6px; border-radius: 999px; text-align: center; opacity: 0; transition: opacity .4s }
+  .conditioned .boost { opacity: 1 }
+  .boost.up { background: #1f7ae0; color: #fff; font-weight: 600 }
+  .boost.down { background: #e5322d; color: #fff; font-weight: 600 }
+  .pills { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 8px; font-size: 14px }
+  .pill { display: inline-flex; align-items: center; height: 24px; padding: 0 11px; border-radius: 12px; background: #eef0f2; color: var(--ink); font-weight: 500 }
+  .pill.name { background: #2f9e57; color: #fff; font-weight: 600 }
+  .key { display: flex; flex-wrap: wrap; gap: 4px 12px; color: var(--muted); font-size: 13px; margin: 6px 0 0 }
+  .key i { display: inline-block; width: 16px; border-radius: 2px; vertical-align: middle; margin-right: 4px }
   [hidden] { display: none !important }
 </style>
 </head>
 <body>
-<header>
-  <h1>Fill my table, from a webcam</h1>
-  <p>Photograph a real table and let the model fill the free space around what is already there. Then change it by chatting with Claude.</p>
-</header>
-<main>
-  <div>
-    <section aria-labelledby="h-photo">
-      <h2 id="h-photo">1. Photo and table</h2>
-      <p class="hint">Take the photo from the front and a little above. The table top and the things on it are marked for you; fix the marks if they are off.</p>
-      <div class="stage">
-        <p id="no-photo">No photo yet.</p>
-        <video id="video" autoplay playsinline muted hidden aria-label="Webcam preview"></video>
-        <canvas id="photo" hidden tabindex="0" aria-label="The photo with the table and the things on it marked. Drag the green corners or the orange boxes to fix them; drag on an empty spot to add a box; Delete removes the chosen box." aria-describedby="mark-status"></canvas>
-      </div>
-      <div class="row">
-        <button id="start-camera" type="button">Start webcam</button>
-        <button id="take" class="primary" type="button" hidden>Take photo</button>
-        <button id="retake" type="button" hidden>Retake</button>
-        <label class="inline">or <input type="file" id="upload" accept="image/*" aria-label="Upload a photo"></label>
-      </div>
-      <p id="mark-status" role="status" aria-live="polite"></p>
-      <div id="editing" hidden>
-        <div class="legend"><span><i style="border-color: var(--table)"></i>table top (corner 1–2 is the front edge)</span><span><i style="border-color: var(--thing); border-top-style: dashed"></i>already on the table (filled: its outline, from edges)</span></div>
-        <ul id="thing-list" aria-label="Things already on the table"></ul>
-        <div class="row">
-          <button id="redetect" type="button">Mark again automatically</button>
-          <button id="corners-by-hand" type="button">Click the corners myself</button>
-          <button id="clear-things" type="button">Remove all boxes</button>
-        </div>
-      </div>
-    </section>
-
-    <section aria-labelledby="h-fill">
-      <h2 id="h-fill">2. Fill it</h2>
-      <form id="fill-form" class="row" novalidate>
-        <label>Width (front edge), cm <input type="number" id="width" min="30" max="300" step="1" value="120" required></label>
-        <label>Depth, cm <input type="number" id="depth" min="15" max="300" step="1" placeholder="from photo"></label>
-        <label>Theme <input id="theme" list="themes" placeholder="kitchen, office…" autocomplete="off"></label>
-        <datalist id="themes"></datalist>
-        <label>Seed <input type="number" id="seed" value="0" min="0"></label>
-        <label class="inline" title="Runs the placement model 128 times per object instead of 16, to draw where it could go. About 2 s more per object; the table it makes is the same."><input type="checkbox" id="explain-on" checked> show heatmaps (slower)</label>
-        <button id="fill" class="primary" type="submit">Fill</button>
-      </form>
-      <p id="status" role="status" aria-live="polite"></p>
-    </section>
-  </div>
-
-  <div>
-    <section aria-labelledby="h-result">
-      <h2 id="h-result">Result</h2>
-      <div class="result-grid">
-      <div>
-      <div class="tabs" role="tablist" aria-label="Pictures">
-        <button role="tab" type="button" id="tab-overlay" aria-selected="true">Your photo</button>
-        <button role="tab" type="button" id="tab-numbered" aria-selected="false">Numbered</button>
-        <button role="tab" type="button" id="tab-top" aria-selected="false">From above</button>
-        <button role="tab" type="button" id="tab-model" aria-selected="false">Where it could go</button>
-      </div>
-      <img id="result" alt="The filled table will appear here" src="data:image/gif;base64,R0lGODlhAQABAAAAACw=">
-      <p id="facts"></p>
-      <ol id="objects" start="0" aria-label="Generated objects"></ol>
-      </div>
-
-      <div id="explain" aria-labelledby="h-explain">
-        <h3 id="h-explain">Inside the model</h3>
-        <p id="phase" role="status" aria-live="polite">Fill the table to watch the model decide, one object at a time.</p>
-        <p id="tally"></p>
-        <ol id="timeline" class="timeline" aria-label="Steps of the fill"></ol>
-        <div id="step-card" hidden>
-          <h4 id="step-title"></h4>
-          <img id="step-above" alt="">
-          <div class="key"><span><i style="background: linear-gradient(90deg, #501482, #be3278, #fa8c3c, #fff5aa)"></i>where the model's runs land</span><span><i style="background: #3cc85a; border-radius: 50%"></i>try on free table</span><span><i style="background: #e63c3c; border-radius: 50%"></i>try blocked</span><span><i style="background: #808080"></i>already there (the model can't see it)</span><span><i style="border: 2px solid #fff"></i>where it went</span></div>
-          <h5>1. What comes next</h5>
-          <div id="odds" class="bars"></div>
-          <div class="key" id="odds-key"><span><i style="background: #3f9a64"></i>odds it was drawn from</span><span><i style="background: #a9b4bc; height: 3px"></i>the model alone</span></div>
-          <p id="odds-how"></p>
-          <p id="stop-line"></p>
-          <p id="tries"></p>
-          <h5>2. Its size</h5>
-          <p id="size-line"></p>
-          <h5>3. What it rests on</h5>
-          <div id="support" class="bars"></div>
-          <h5>4. Where</h5>
-          <p id="where-line"></p>
-        </div>
-        <details id="theme-box" hidden><summary>What the theme adds</summary><div id="theme-detail"></div></details>
-        <details><summary>How the model works, honestly</summary>
-          <ol>
-            <li><b>What it sees.</b> Kevin's model is a transformer trained on MesaTask tables. It sees only the table's outline (64 points), a table type (from the theme), and the objects <i>it</i> has placed so far: their class, size, position and turn. It does not see your photo or the things already on your table. Those only block space on the free map (grey). Shown to the model as plain boxes, they made it stop after 0 to 3 objects.</li>
-            <li><b>What comes next.</b> It scores about 240 types plus "stop". It does not understand the theme. Claude, or a saved list, gives each type a score from 0 to 1, and the fill adds 2 × log(score) to the model's score. Each copy already placed costs 0.7. Types that cannot fit anywhere are crossed out, then one is drawn at random. Whether to stop comes from the model's own odds only.</li>
-            <li><b>Its size.</b> The model does not choose it. A 3D model of that type is drawn at random from Kevin's library, among the typical sizes that still fit.</li>
-            <li><b>What it rests on.</b> The model scores the table and each object placed so far. Only places it fits on are allowed.</li>
-            <li><b>Where.</b> Flow matching: start from random noise and take 50 small steps along a learned direction field, ending at a position and a turn. Different noise lands in different places, and the heatmap is where 128 runs land. The fill tries the first 16 in order and keeps the first whose footprint is on free table. If none is, a rule moves it to the free spot nearest their average. Those steps are marked <span class="flag">rule</span>.</li>
-            <li><b>The picture.</b> Grant's renderer draws Kevin's 3D models into your photo. Light comes from a fixed direction. The camera and depth are worked out from the four corners, not measured.</li>
-          </ol>
-        </details>
-      </div>
-      </div>
-    </section>
-
-    <section aria-labelledby="h-chat">
-      <h2 id="h-chat">Chat with Claude</h2>
-      <p class="hint">Change the theme, add or remove things, or recolour them. Objects can be named by their number.</p>
-      <div id="log" aria-live="polite"></div>
-      <form id="chat-form">
-        <input id="message" autocomplete="off" placeholder="Fill the table first" disabled aria-label="Message to Claude">
-        <button id="send" class="primary" disabled>Send</button>
-      </form>
-      <div class="examples" aria-label="Examples">
-        <button type="button" disabled>make it an office desk</button>
-        <button type="button" disabled>add two mugs</button>
-        <button type="button" disabled>remove the one on the far left</button>
-        <button type="button" disabled>make the bowls pink</button>
-        <button type="button" disabled>undo</button>
-      </div>
-    </section>
-  </div>
-</main>
+<header><h1>Fill this table</h1></header>
+<div class="layout" id="layout">
+  <main class="stage">
+    <p id="empty">Connect a camera, then photograph a table from the front and a little above.</p>
+    <video id="video" autoplay playsinline muted hidden aria-label="Camera preview"></video>
+    <canvas id="photo" hidden tabindex="0" aria-label="The photo with the table top marked in dark grey and the things on it in red. Drag a grey dot or a red shape to fix it; drag on an empty spot to add a thing; Delete removes the chosen one."></canvas>
+    <img id="result" hidden alt="">
+    <canvas id="live" hidden aria-label="The generated objects drawn on the table, in 3D"></canvas>
+    <p id="hover" class="pill" hidden></p>
+    <div id="corner"><p id="next" hidden aria-live="polite"></p>
+    <label id="tims" hidden title="On: Tim’s matching picks each box’s 3D model when you press ✓. Off: each box gets the model its size came from">Tim’s <input type="checkbox" id="tims-on" role="switch"></label></div>
+    <button id="upload-button" type="button" aria-label="Upload a photo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4M7 9l5-5 5 5M5 15v4a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-4"/></svg></button>
+    <input type="file" id="upload" accept="image/*" hidden>
+    <div id="cam">
+      <button id="cam-toggle" type="button" aria-expanded="false">Connect camera</button>
+      <ul id="cam-list" role="listbox" aria-label="Cameras"></ul>
+    </div>
+    <button id="again" type="button" hidden aria-label="Back" title="Back">←</button>
+    <p id="status" role="status" aria-live="polite"></p>
+    <input id="edge-input" type="number" min="1" step="0.5" inputmode="decimal" hidden aria-label="Length of this edge, in cm">
+    <form id="prompt" hidden>
+      <input id="message" autocomplete="off" enterkeyhint="send" aria-label="Prompt">
+      <button id="send" class="primary" aria-label="Send">↑</button>
+    </form>
+  </main>
+  <aside id="odds-panel" aria-labelledby="odds-title">
+    <h2 id="odds-title" class="pills"></h2>
+    <img id="above" hidden alt="">
+    <div id="odds" class="bars" aria-label="The odds of each item: the model alone, then rescaled by your prompt"></div>
+    <h3 id="support-title" hidden>What it rests on</h3><div id="support" class="bars"></div>
+    <h3>Transformer output</h3>
+    <table class="output"><thead><tr><th>#</th><th>class</th><th>x, y, z (cm)</th><th>size (cm)</th><th>turn</th></tr></thead>
+      <tbody id="output"></tbody></table>
+  </aside>
+</div>
+<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js" } }</script>
+<script src="https://cdn.jsdelivr.net/npm/js-aruco2@2.0.0/src/cv.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/js-aruco2@2.0.0/src/aruco.js"></script>
 <script>
-const THEMES = __THEMES__
 const $ = id => document.getElementById(id)
 const video = $('video'), canvas = $('photo'), pen = canvas.getContext('2d')
-const CORNER_NAMES = ['front left', 'front right', 'back right', 'back left']
 const MAX_OUTSIDE = 0.6          // corners may be this far outside the photo (photo widths); the server allows the same
-let stream = null, photo = null, photoUrl = null, photoW = 0, photoH = 0
-let corners = [], things = [], selected = -1, drag = null, margin = [0, 0], marking = false, markProblem = ''
-let session = null, busy = false, shown = 'overlay', images = {}, thingIds = 0, photoId = null
-let trace = { steps: [], theme: null, heat_runs: 128 }, chosenStep = -1, pinned = false
-for (const name of THEMES) $('themes').append(new Option(name))
+function fitStage(w, h) { if (w && h) document.querySelector('.stage').style.setProperty('--aspect', `${w} / ${h}`) }   // the card takes the picture's shape
+video.addEventListener('resize', () => fitStage(video.videoWidth, video.videoHeight))
+let stream = null, photo = null, photoUrl = null, photoW = 0, photoH = 0, photoId = null
+let corners = [], things = [], selected = -1, drag = null, margin = [0, 0], marking = false
+let edges = [null, null, null, null], roundTable = false, pillSpots = []   // typed lengths (cm): front, right, back, left; a round table's diameter is edges[0]
+let session = null, busy = false, images = {}, job = null, modelsPlaced = false
+let trace = { steps: [] }, chosenStep = -1, pinned = false, revealed = 0, oddsShown = null
 
-const setStatus = (text, bad = false) => { $('status').textContent = text; $('status').classList.toggle('error', bad) }
-const setMarkStatus = (text, bad = false) => { $('mark-status').textContent = text; $('mark-status').classList.toggle('error', bad) }
-
-// ---- photo ----
-async function startCamera() {
-  try {
-    stream = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false })
-  } catch (error) {
-    setMarkStatus(`Could not open the webcam (${error.name}). Allow camera access, or upload a photo.`, true)
-    return
-  }
-  video.srcObject = stream
-  video.hidden = false; canvas.hidden = true; $('no-photo').hidden = true; $('editing').hidden = true
-  $('start-camera').hidden = true; $('take').hidden = false; $('retake').hidden = true
+const setStatus = (text, bad = false, working = false) => {
+  $('status').textContent = text; $('status').classList.toggle('error', bad); $('status').classList.toggle('working', working)
 }
-function stopCamera() { if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null } video.hidden = true }
+function show(view) {             // what fills the stage: 'empty', 'video', 'photo', 'result', 'live' (camera + 3D), 'still' (photo + 3D)
+  // or 'spin' (the 3D alone, on white)
+  $('empty').hidden = view !== 'empty'; video.hidden = view !== 'video' && view !== 'live'; canvas.hidden = view !== 'photo'
+  $('result').hidden = view !== 'result' && view !== 'still'; $('live').hidden = !['live', 'still', 'spin'].includes(view)
+}
 
+// ---- camera ----
+let cameras = [], cameraId = ''
+async function listCameras() {
+  cameras = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'videoinput')
+  if (stream) cameraId = stream.getVideoTracks()[0].getSettings().deviceId || cameraId
+  $('cam-list').replaceChildren(...cameras.map((d, i) => {
+    const item = document.createElement('li'), b = document.createElement('button')
+    b.type = 'button'; b.setAttribute('role', 'option'); b.setAttribute('aria-selected', String(d.deviceId === cameraId))
+    b.textContent = d.label || `Camera ${i + 1}`
+    b.onclick = () => { openCameras(false); if (d.deviceId !== cameraId || !stream) startCamera(d.deviceId) }
+    item.append(b); return item
+  }))
+}
+// only the phone's camera: on the phone itself its back camera; on the computer the iPhone (Continuity Camera)
+const onPhone = /iPhone|iPad|Android/.test(navigator.userAgent)
+const phoneCamera = () => cameras.find(d => /iphone|phone|continuity/i.test(d.label))
+async function usePhoneCamera() {
+  const phone = phoneCamera()
+  if (onPhone || (phone && phone.deviceId === cameraId)) return true
+  if (phone) { await startCamera(phone.deviceId); return true }
+  setStatus('No phone camera found. Unlock your iPhone and keep it near the Mac (Continuity Camera), then tap Connect camera again.', true)
+  stopCamera(); show('empty'); update(); return false
+}
+function openCameras(open) {
+  $('cam').classList.toggle('open', open); $('cam-toggle').setAttribute('aria-expanded', String(open)); update()
+}
+$('again').onclick = () => session ? backToMarking() : startCamera()
+function backToMarking() {        // from the filled table back to its photo, with the outline and things as marked
+  stopLive(); session = null; modelsPlaced = false; images = {}
+  trace = { steps: [] }; chosenStep = -1; drawTrace()
+  fitStage(photoW, photoH); show('photo'); layout(); setStatus(''); update()
+}
+$('cam-toggle').onclick = async () => {
+  if ($('cam').classList.contains('open')) return openCameras(false)
+  const state = $('cam').dataset.state
+  if (state === 'shoot') {
+    if (!video.videoWidth) { setStatus('The camera is not ready yet; try again in a second.', true); return }
+    usePhoto(video, video.videoWidth, video.videoHeight); return          // the camera stays on for the live view
+  }
+  if (state === 'stop') {                                       // stop the fill and the replay: keep what is placed so far
+    if (job) { setStatus('Stopping after this object…', false, true); post('/api/stop', { job }).catch(() => {}) }
+    return skipFlows()
+  }
+  if (state === 'done') return placeModels()                    // OK: the boxes become 3D models
+  if (state === 'again') { const c = $('cam'); c.classList.remove('cheer'); void c.offsetWidth; c.classList.add('cheer'); return }   // 🎉
+  if (state === 'retake') return startCamera()
+  await startCamera()                                           // any camera first: the cameras' names need access
+  if (stream) await usePhoneCamera()                            // then only the phone's
+}
+async function startCamera(id = cameraId) {
+  if (!navigator.mediaDevices?.getUserMedia) {
+    // a phone browser only opens the live camera over HTTPS; its photo picker still offers the camera
+    $('upload').setAttribute('capture', 'environment'); $('upload').click(); return
+  }
+  stopCamera()                    // a browser may refuse a second camera while the first is open
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: {
+      ...(id ? { deviceId: { exact: id } } : { facingMode: 'environment' }), width: { ideal: 1920 }, height: { ideal: 1080 } } })
+  } catch (error) {
+    setStatus(`Could not open the camera (${error.name}). Allow camera access, or upload a photo.`, true); return
+  }
+  await listCameras()             // names are only given once access is allowed
+  video.srcObject = stream
+  resetScene(); show('video'); setStatus(''); update()
+}
+// the round camera button takes the opposite of what is behind it (the picture's corner): always visible
+const probe = document.createElement('canvas'); probe.width = probe.height = 8
+setInterval(() => {
+  const source = !video.hidden && video.videoWidth ? video : !canvas.hidden && canvas.width ? canvas : null
+  if (!source) return
+  const w = source.videoWidth || source.width, h = source.videoHeight || source.height, side = 0.2 * Math.min(w, h)
+  const pen = probe.getContext('2d', { willReadFrequently: true }); pen.drawImage(source, w - side, h - side, side, side, 0, 0, 8, 8)
+  const d = pen.getImageData(0, 0, 8, 8).data; let sum = 0
+  for (let i = 0; i < d.length; i += 4) sum += 0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2]
+  $('cam').classList.toggle('light', sum / 64 > 140)
+}, 400)
+function stopCamera() { if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null } }
+function resetScene() {
+  photo = null; session = null; corners = []; things = []; selected = -1; photoTag = null; edges = [null, null, null, null]; roundTable = false; stopLive()
+  trace = { steps: [] }; chosenStep = -1; images = {}; drawTrace()
+  $('message').value = ''
+}
+if (navigator.mediaDevices) navigator.mediaDevices.ondevicechange = async () => {
+  await listCameras()
+  const phone = phoneCamera()                                   // the iPhone came near while another camera was live
+  if (stream && !photo && phone && phone.deviceId !== cameraId) startCamera(phone.deviceId)
+}
+$('upload-button').onclick = () => { $('upload').removeAttribute('capture'); $('upload').click() }
+document.addEventListener('pointerdown', event => { if (!$('cam').contains(event.target)) openCameras(false) })
+$('upload').onchange = () => {
+  const file = $('upload').files[0]
+  $('upload').removeAttribute('capture')
+  if (!file) return
+  const image = new Image()
+  image.onload = () => { stopCamera(); usePhoto(image, image.naturalWidth, image.naturalHeight) }
+  image.src = URL.createObjectURL(file)
+}
 function usePhoto(source, width, height) {
   const grab = document.createElement('canvas'); grab.width = width; grab.height = height
   grab.getContext('2d').drawImage(source, 0, 0, width, height)
-  photoUrl = grab.toDataURL('image/jpeg', 0.92); photoW = width; photoH = height
-  photo = new Image(); photo.onload = () => { canvas.hidden = false; $('no-photo').hidden = true; markAutomatically() }; photo.src = photoUrl
-  corners = []; things = []; selected = -1
-}
-$('start-camera').onclick = startCamera
-$('retake').onclick = startCamera
-$('take').onclick = () => {
-  if (!video.videoWidth) { setMarkStatus('The webcam is not ready yet; try again in a second.', true); return }
-  usePhoto(video, video.videoWidth, video.videoHeight); stopCamera(); $('take').hidden = true; $('retake').hidden = false
-}
-$('upload').onchange = () => {
-  const file = $('upload').files[0]
-  if (!file) return
-  const image = new Image()
-  image.onload = () => { stopCamera(); $('take').hidden = true; $('start-camera').hidden = false; usePhoto(image, image.naturalWidth, image.naturalHeight) }
-  image.src = URL.createObjectURL(file)
+  resetScene()
+  photoUrl = grab.toDataURL('image/jpeg', 0.92); photoW = width; photoH = height; fitStage(width, height)
+  // ponytail: the board is not looked for (too unstable), so the scale is estimated; findBoard here brings it back
+  photo = new Image(); photo.onload = () => { show('photo'); markAutomatically() }; photo.src = photoUrl
+  update()
 }
 
-// ---- automatic marking ----
+// ---- marking the table and the things on it ----
 async function markAutomatically() {
   marking = true; layout(); update()
-  setMarkStatus('Looking for the table and the things on it…')
+  setStatus('Looking for the table and the things on it…', false, true)
   try {
     const found = await post('/api/detect', { photo: photoUrl })
-    corners = found.corners || []
-    photoId = found.photo_id
-    things = found.things.map(t => withMask({ box: t.box, label: t.label, id: ++thingIds, moved: false }, t.mask))
-    selected = -1; markProblem = found.problem || ''
+    corners = found.corners || []; photoId = found.photo_id; roundTable = Boolean(found.round)
+    things = found.things.map(t => ({ box: t.box, hull: t.hull }))
     layout()
-    if (found.problem) setMarkStatus(found.problem, true)
-    else setMarkStatus(`Found the table and ${things.length} thing${things.length === 1 ? '' : 's'} on it (${found.seconds} s). `
-      + 'If a mark is off, drag the green corners or the orange boxes. Drag on an empty spot to box something that was missed.')
-    nameThings(photoUrl)
+    setStatus((found.problem ? found.problem + ' Tap the table top’s four corners.' : 'Drag the marks if they are off, tap an edge’s label to type its length, then type what goes on it below.'), Boolean(found.problem))
   } catch (error) {
     corners = []; things = []; layout()
-    markProblem = 'Could not mark the photo automatically.'
-    setMarkStatus('Could not mark the photo automatically (' + error.message + '). Click the table’s four corners yourself.', true)
+    setStatus('Could not mark the photo (' + error.message + '). Tap the table top’s four corners.', true)
   } finally { marking = false; redraw(); update() }
-}
-function withMask(thing, url) {
-  // the thing's silhouette (found from edges and colour on the server), drawn inside its box
-  thing.mask = null
-  if (url) { const picture = new Image(); picture.onload = () => { thing.mask = picture; redraw() }; picture.src = url }
-  return thing
 }
 async function refreshOutline(thing) {
   if (!photoId || corners.length < 4) return
   const box = [...thing.box]
   try {
-    const { mask } = await post('/api/outline', { photo_id: photoId, corners, box, boxes: things.map(t => t.box) })
-    if (things.includes(thing) && thing.box.every((v, i) => v === box[i])) withMask(thing, mask)
-  } catch (error) { /* the box is still used as it is */ }
+    const { hull } = await post('/api/outline', { photo_id: photoId, corners, round: roundTable, box, boxes: things.map(t => t.box) })
+    if (things.includes(thing) && thing.box.every((v, i) => v === box[i])) { thing.hull = hull; redraw() }
+  } catch (error) { /* the box's own outline is used */ }
 }
-async function nameThings(url) {
-  // names come later (Mask R-CNN, a few seconds); a box keeps its name only if it has not been moved since
-  const asked = things.map(t => ({ id: t.id, box: [...t.box] }))
-  if (!asked.length) return
-  try {
-    const { names } = await post('/api/name', { photo: url, boxes: asked.map(a => a.box) })
-    if (url !== photoUrl) return
-    asked.forEach((a, i) => {
-      const thing = things.find(t => t.id === a.id)
-      if (thing && !thing.moved && names[i]) thing.label = names[i]
-    })
-    redraw(); update()
-  } catch (error) { /* names are a nicety */ }
+function inTableOrder(points) {
+  // front left, front right, back right, back left: the two lowest on the screen are the front, nearest the camera
+  const cx = points.reduce((a, p) => a + p[0], 0) / 4, cy = points.reduce((a, p) => a + p[1], 0) / 4
+  const c = [...points].sort((a, b) => Math.atan2(a[1] - cy, a[0] - cx) - Math.atan2(b[1] - cy, b[0] - cx))
+  let low = 0
+  for (let i = 1; i < 4; i++) if (c[i][1] + c[(i + 1) % 4][1] > c[low][1] + c[(low + 1) % 4][1]) low = i
+  const leftFirst = c[low][0] < c[(low + 1) % 4][0], start = leftFirst ? low : (low + 1) % 4, step = leftFirst ? 1 : -1
+  return [0, 1, 2, 3].map(k => c[(start + step * k + 8) % 4])
 }
-$('redetect').onclick = markAutomatically
-$('corners-by-hand').onclick = () => { corners = []; markProblem = ''; layout(); redraw(); update(); canvas.focus() }
-$('clear-things').onclick = () => { things = []; selected = -1; redraw(); update() }
 
-// ---- the editor: canvas = photo + a margin, so corners outside the photo can be seen and dragged ----
+// the table's outline: its corners, or for a round table the circle through its four rim points (as webcam_scan.py)
+function outlinePx() {
+  if (!roundTable || corners.length < 4) return corners
+  const H = homography([[0, -1], [1, 0], [0, 1], [-1, 0]], corners)
+  return Array.from({ length: 72 }, (_, k) => applyH(H, [Math.cos(k * Math.PI / 36), Math.sin(k * Math.PI / 36)]))
+}
+const applyH = (H, [x, y]) => { const w = H[2][0] * x + H[2][1] * y + H[2][2]; return [(H[0][0] * x + H[0][1] * y + H[0][2]) / w, (H[1][0] * x + H[1][1] * y + H[1][2]) / w] }
+function typedSize() {          // the lengths typed: the front (or diameter) and the side; two opposite ones are averaged
+  const mean = (a, b) => a && b ? (a + b) / 2 : a || b || null
+  return roundTable ? { round: true, width_cm: edges[0] } : { width_cm: mean(edges[0], edges[2]), depth_cm: mean(edges[1], edges[3]) }
+}
+function editEdge(index) {      // a box on the label to type the edge's length in
+  const spot = pillSpots.find(p => p.kind === 'edge' && p.index === index), v = view(), stage = $('photo').parentElement.getBoundingClientRect()
+  const input = $('edge-input')
+  input.style.left = (v.x - stage.left + (spot.x + margin[0]) * v.k) + 'px'; input.style.top = (v.y - stage.top + (spot.y + margin[1]) * v.k) + 'px'
+  input.value = edges[index] || ''; input.placeholder = roundTable ? 'diameter, cm' : 'cm'; input.hidden = false; setTimeout(() => input.focus())   // after the canvas takes the tap's focus
+  input.onkeydown = event => { if (event.key === 'Enter') input.blur(); if (event.key === 'Escape') { input.onblur = null; input.hidden = true } }
+  input.onblur = () => { const n = parseFloat(input.value); edges[index] = n > 0 ? n : null; input.hidden = true; redraw() }
+}
+
+// the canvas is the photo plus a margin, so corners outside the photo can be seen and dragged
 function layout() {
   let mx = 0.06 * photoW, my = 0.06 * photoH
   for (const [x, y] of corners) {
@@ -317,328 +375,581 @@ function layout() {
   canvas.width = Math.round(photoW + 2 * margin[0]); canvas.height = Math.round(photoH + 2 * margin[1])
   redraw()
 }
-const scale = () => canvas.width / canvas.getBoundingClientRect().width       // canvas pixels per screen pixel
-function photoPoint(event) {
-  const box = canvas.getBoundingClientRect()
-  return [(event.clientX - box.left) * canvas.width / box.width - margin[0], (event.clientY - box.top) * canvas.height / box.height - margin[1]]
+function view() {                 // where the canvas's picture sits on screen (object-fit: contain)
+  const r = canvas.getBoundingClientRect(), k = Math.min(r.width / canvas.width, r.height / canvas.height)
+  return { k, x: r.left + (r.width - canvas.width * k) / 2, y: r.top + (r.height - canvas.height * k) / 2 }
 }
+const photoPoint = event => { const v = view(); return [(event.clientX - v.x) / v.k - margin[0], (event.clientY - v.y) / v.k - margin[1]] }
 const clampPoint = ([x, y]) => [Math.min(Math.max(x, -MAX_OUTSIDE * photoW), (1 + MAX_OUTSIDE) * photoW), Math.min(Math.max(y, -MAX_OUTSIDE * photoH), (1 + MAX_OUTSIDE) * photoH)]
 const near = (a, b, r) => Math.hypot(a[0] - b[0], a[1] - b[1]) <= r
-const boxCorners = ([x0, y0, x1, y1]) => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]]
-const closeButton = ([x0, y0, x1, y1]) => [x1, y0]
+const outlineOf = t => t.hull && t.hull.length > 2 ? t.hull : [[t.box[0], t.box[1]], [t.box[2], t.box[1]], [t.box[2], t.box[3]], [t.box[0], t.box[3]]]
+const deleteSpot = t => [Math.max(...outlineOf(t).map(p => p[0])), Math.min(...outlineOf(t).map(p => p[1]))]
 
 function hit(p) {
-  const r = 14 * scale()
+  const r = 22 / view().k                                       // a finger's reach, in photo pixels
   for (let i = 0; i < corners.length; i++) if (near(p, corners[i], r)) return { kind: 'corner', index: i }
-  for (let i = things.length - 1; i >= 0; i--) {
-    const box = things[i].box
-    if (i === selected && near(p, closeButton(box), r)) return { kind: 'delete', index: i }
-    const at = boxCorners(box).findIndex(c => near(p, c, r))
-    if (at >= 0) return { kind: 'resize', index: i, corner: at }
-  }
+  for (const spot of pillSpots) if (Math.abs(p[0] - spot.x) <= spot.w / 2 && Math.abs(p[1] - spot.y) <= spot.h / 2) return spot
+  if (selected >= 0 && near(p, deleteSpot(things[selected]), r)) return { kind: 'delete', index: selected }
   for (let i = things.length - 1; i >= 0; i--) {
     const [x0, y0, x1, y1] = things[i].box
     if (p[0] >= x0 && p[0] <= x1 && p[1] >= y0 && p[1] <= y1) return { kind: 'move', index: i }
   }
   return null
 }
-
 canvas.addEventListener('pointerdown', event => {
   if (!photo || busy || marking) return
+  const typing = !$('edge-input').hidden
+  if (typing) $('edge-input').blur()               // a tap off the length box sets the length (its onblur)
   const p = photoPoint(event), target = hit(p)
+  if (typing && (!target || target.kind !== 'edge')) return   // ...and does nothing else
   canvas.setPointerCapture(event.pointerId)
-  if (!target && corners.length < 4) { corners.push(clampPoint(p)); drag = null; redraw(); update(); return }
-  if (!target) { things.push({ box: [p[0], p[1], p[0], p[1]], label: 'thing', id: ++thingIds, moved: true }); selected = things.length - 1; drag = { kind: 'resize', index: selected, corner: 2, fresh: true } }
-  else if (target.kind === 'delete') { things.splice(target.index, 1); selected = -1; drag = null; redraw(); update(); return }
-  else { drag = { ...target, from: p, box: target.kind !== 'corner' ? [...things[target.index].box] : null }; if (target.kind !== 'corner') { selected = target.index; things[target.index].moved = true } }
+  if (!target && corners.length < 4) {
+    corners.push(clampPoint(p)); if (corners.length === 4) { corners = inTableOrder(corners); layout() }
+    drag = null; redraw(); update(); return
+  }
+  if (!target) { things.push({ box: [p[0], p[1], p[0], p[1]], hull: null }); selected = things.length - 1; drag = { kind: 'new', index: selected, from: p } }
+  else if (target.kind === 'edge') { drag = null; editEdge(target.index); return }
+  else if (target.kind === 'shape') { roundTable = !roundTable; drag = null; things.forEach(refreshOutline) }
+  else if (target.kind === 'delete') { things.splice(target.index, 1); selected = -1; drag = null }
+  else if (target.kind === 'corner') drag = target
+  else { selected = target.index; const t = things[selected]; drag = { ...target, from: p, box: [...t.box], hull: t.hull && t.hull.map(q => [...q]) } }
   redraw(); update()
 })
 canvas.addEventListener('pointermove', event => {
-  if (!drag) { canvas.style.cursor = photo ? (hit(photoPoint(event)) ? 'grab' : 'crosshair') : 'default'; return }
+  if (!drag) return
   const p = clampPoint(photoPoint(event))
   if (drag.kind === 'corner') corners[drag.index] = p
-  else if (drag.kind === 'move') {
-    const [dx, dy] = [p[0] - drag.from[0], p[1] - drag.from[1]], b = drag.box
-    things[drag.index].box = [b[0] + dx, b[1] + dy, b[2] + dx, b[3] + dy]
-  } else if (drag.kind === 'resize') {
-    const box = things[drag.index].box
-    if (drag.corner === 0 || drag.corner === 3) box[0] = p[0]; else box[2] = p[0]
-    if (drag.corner === 0 || drag.corner === 1) box[1] = p[1]; else box[3] = p[1]
+  else if (drag.kind === 'new') {
+    const [ax, ay] = drag.from
+    things[drag.index].box = [Math.min(ax, p[0]), Math.min(ay, p[1]), Math.max(ax, p[0]), Math.max(ay, p[1])]
+  } else {
+    const [dx, dy] = [p[0] - drag.from[0], p[1] - drag.from[1]], b = drag.box, t = things[drag.index]
+    t.box = [b[0] + dx, b[1] + dy, b[2] + dx, b[3] + dy]
+    t.hull = drag.hull && drag.hull.map(([x, y]) => [x + dx, y + dy])
   }
   redraw()
 })
 canvas.addEventListener('pointerup', () => {
-  if (drag && drag.kind !== 'corner') {
-    const thing = things[drag.index], [x0, y0, x1, y1] = thing.box
-    thing.box = [Math.min(x0, x1), Math.min(y0, y1), Math.max(x0, x1), Math.max(y0, y1)]
-    if (thing.box[2] - thing.box[0] < 8 || thing.box[3] - thing.box[1] < 8) { if (drag.fresh) { things.splice(drag.index, 1); selected = -1 } }
-    else if (drag.kind === 'resize' || (drag.kind === 'move' && drag.box.some((v, i) => v !== thing.box[i]))) { thing.mask = null; refreshOutline(thing) }
+  if (!drag) return
+  if (drag.kind === 'corner') { if (corners.length === 4) corners = inTableOrder(corners); layout() }
+  else {
+    const t = things[drag.index]
+    if (drag.kind === 'new' && (t.box[2] - t.box[0] < 8 || t.box[3] - t.box[1] < 8)) { things.splice(drag.index, 1); selected = -1 }
+    else if (drag.kind === 'new' || t.box.some((v, i) => v !== drag.box[i])) refreshOutline(t)
   }
-  const wasCorner = drag && drag.kind === 'corner'
-  drag = null; if (wasCorner) layout(); redraw(); update()
+  drag = null; redraw(); update()
 })
 canvas.addEventListener('keydown', event => {
   if ((event.key === 'Delete' || event.key === 'Backspace') && selected >= 0) { things.splice(selected, 1); selected = -1; redraw(); update(); event.preventDefault() }
 })
 
+function hatch(size) {           // red diagonal stripes for the things already on the table
+  const tile = document.createElement('canvas'); tile.width = tile.height = size
+  const t = tile.getContext('2d'); t.strokeStyle = '#e63c3cb0'; t.lineWidth = size / 5
+  t.beginPath(); for (const o of [-size, 0, size]) { t.moveTo(o, size); t.lineTo(o + size, 0) } t.stroke()
+  return pen.createPattern(tile, 'repeat')
+}
 function redraw() {
   if (!photo || !photo.complete) return
   const s = canvas.width / 1000 + 0.5, [mx, my] = margin
-  pen.fillStyle = '#2a3036'; pen.fillRect(0, 0, canvas.width, canvas.height)
-  pen.drawImage(photo, mx, my, photoW, photoH)
-  pen.strokeStyle = '#ffffff55'; pen.lineWidth = 1; pen.strokeRect(mx, my, photoW, photoH)
   const at = ([x, y]) => [x + mx, y + my]
+  const path = points => { pen.beginPath(); points.forEach((c, i) => i ? pen.lineTo(...at(c)) : pen.moveTo(...at(c))) }
+  pen.fillStyle = '#fff'; pen.fillRect(0, 0, canvas.width, canvas.height)
+  pen.drawImage(photo, mx, my, photoW, photoH)
   // the table top
-  pen.lineWidth = 3 * s; pen.strokeStyle = '#4be07b'; pen.fillStyle = '#4be07b22'
-  pen.beginPath(); corners.forEach((c, i) => i ? pen.lineTo(...at(c)) : pen.moveTo(...at(c)))
-  if (corners.length === 4) { pen.closePath(); pen.fill() }
-  pen.stroke()
-  if (corners.length >= 2) {                                       // the front edge, whose length is the width
-    pen.lineWidth = 6 * s; pen.beginPath(); pen.moveTo(...at(corners[0])); pen.lineTo(...at(corners[1])); pen.stroke()
+  pen.lineWidth = 3 * s; pen.strokeStyle = '#333'
+  path(outlinePx()); if (corners.length === 4) pen.closePath(); pen.stroke()
+  for (const c of corners) { pen.fillStyle = '#333'; pen.beginPath(); pen.arc(...at(c), 9 * s, 0, 2 * Math.PI); pen.fill(); pen.strokeStyle = '#fff'; pen.lineWidth = 2 * s; pen.stroke() }
+  // things already there: their convex hulls
+  const stripes = hatch(Math.round(10 * s))
+  things.forEach((t, i) => {
+    path(outlineOf(t)); pen.closePath()
+    pen.fillStyle = '#e63c3c22'; pen.fill(); pen.fillStyle = stripes; pen.fill()
+    pen.setLineDash(i === selected ? [] : [6 * s, 5 * s]); pen.lineWidth = (i === selected ? 3 : 2) * s; pen.strokeStyle = '#e63c3c'; pen.stroke(); pen.setLineDash([])
+  })
+  for (const m of photoTag ? photoTag.markers : []) { path(m.corners); pen.closePath(); pen.strokeStyle = '#2b7bd6'; pen.lineWidth = 2 * s; pen.stroke() }   // the board
+  // labels to type each edge's length (a round table: its diameter), and a switch between rectangle and round
+  pillSpots = []
+  const pill = (text, [x, y], spot, filled) => {
+    pen.font = `600 ${Math.round(15 * s)}px Penlore, system-ui, sans-serif`
+    const w = pen.measureText(text).width + 20 * s, h = 24 * s, [cx, cy] = at([x, y])
+    pen.beginPath(); pen.roundRect(cx - w / 2, cy - h / 2, w, h, h / 2); if (filled) { pen.fillStyle = '#333'; pen.fill() }
+    pen.strokeStyle = '#333'; pen.lineWidth = 1.5 * s; pen.stroke()
+    pen.textAlign = 'center'; pen.textBaseline = 'middle'
+    if (!filled) { pen.strokeStyle = '#fff'; pen.lineWidth = 3 * s; pen.lineJoin = 'round'; pen.strokeText(text, cx, cy) }   // readable on any photo
+    pen.fillStyle = filled ? '#fff' : '#333'; pen.fillText(text, cx, cy)
+    pillSpots.push({ ...spot, x, y, w, h })
   }
-  pen.font = `bold ${Math.round(15 * s)}px system-ui`
-  corners.forEach((c, i) => {
-    const [x, y] = at(c)
-    pen.fillStyle = '#4be07b'; pen.beginPath(); pen.arc(x, y, 9 * s, 0, 2 * Math.PI); pen.fill()
-    pen.fillStyle = '#0b2614'; pen.textAlign = 'center'; pen.textBaseline = 'middle'; pen.fillText(String(i + 1), x, y + 0.5)
-    pen.fillStyle = '#4be07b'; pen.textAlign = 'left'; pen.fillText(CORNER_NAMES[i], x + 13 * s, y - 13 * s)
-  })
-  // things already there
-  things.forEach((thing, i) => {
-    const [x0, y0] = at(thing.box.slice(0, 2)), [x1, y1] = at(thing.box.slice(2))
-    const chosen = i === selected
-    if (thing.mask && !(drag && drag.index === i && drag.kind !== 'corner')) pen.drawImage(thing.mask, Math.min(x0, x1), Math.min(y0, y1), Math.abs(x1 - x0), Math.abs(y1 - y0))
-    pen.setLineDash(chosen ? [] : [5 * s, 7 * s]); pen.lineWidth = (chosen ? 2.5 : 1.5) * s; pen.strokeStyle = thing.mask && !chosen ? '#ffb34799' : '#ffb347'
-    pen.strokeRect(Math.min(x0, x1), Math.min(y0, y1), Math.abs(x1 - x0), Math.abs(y1 - y0)); pen.setLineDash([])
-    pen.font = `${Math.round(13 * s)}px system-ui`; pen.textAlign = 'left'; pen.textBaseline = 'bottom'
-    const label = thing.label, w = pen.measureText(label).width
-    pen.fillStyle = '#ffb347'; pen.fillRect(Math.min(x0, x1), Math.min(y0, y1) - 18 * s, w + 10 * s, 18 * s)
-    pen.fillStyle = '#2b1a00'; pen.fillText(label, Math.min(x0, x1) + 5 * s, Math.min(y0, y1) - 3 * s)
-    for (const [cx, cy] of boxCorners([x0, y0, x1, y1])) { pen.fillStyle = '#ffb347'; pen.fillRect(cx - 4 * s, cy - 4 * s, 8 * s, 8 * s) }
-    if (chosen) {
-      const [bx, by] = [Math.max(x0, x1), Math.min(y0, y1)]
-      pen.fillStyle = '#c0392b'; pen.beginPath(); pen.arc(bx, by, 10 * s, 0, 2 * Math.PI); pen.fill()
-      pen.strokeStyle = '#fff'; pen.lineWidth = 2 * s; pen.beginPath()
-      pen.moveTo(bx - 4 * s, by - 4 * s); pen.lineTo(bx + 4 * s, by + 4 * s); pen.moveTo(bx + 4 * s, by - 4 * s); pen.lineTo(bx - 4 * s, by + 4 * s); pen.stroke()
-    }
-  })
-  pen.textBaseline = 'alphabetic'
-}
-
-function listThings() {
-  const list = $('thing-list'); list.innerHTML = ''
-  things.forEach((thing, i) => {
-    const item = document.createElement('li'); item.className = i === selected ? 'selected' : ''
-    const name = document.createElement('span'); name.textContent = thing.label
-    const remove = document.createElement('button'); remove.type = 'button'; remove.className = 'small'; remove.textContent = 'Remove'
-    remove.setAttribute('aria-label', `Remove the box around ${thing.label}`)
-    remove.onclick = () => { things.splice(i, 1); selected = -1; redraw(); update() }
-    item.append(name, remove); list.append(item)
-  })
+  if (corners.length === 4 && !session && !busy) {
+    const middle = [0, 1].map(k => corners.reduce((a, c) => a + c[k], 0) / 4)
+    if (roundTable) pill(edges[0] ? `⌀ ${edges[0]} cm` : '⌀ ? cm', [middle[0], middle[1] - 16 * s], { kind: 'edge', index: 0 }, Boolean(edges[0]))
+    else corners.forEach((c, i) => { const d = corners[(i + 1) % 4]
+      pill(edges[i] ? `${edges[i]} cm` : '? cm', [(c[0] + d[0]) / 2, (c[1] + d[1]) / 2], { kind: 'edge', index: i }, Boolean(edges[i])) })
+    pill(roundTable ? '◯ round' : '▭ rectangle', [middle[0], middle[1] + 16 * s], { kind: 'shape' }, false)
+  }
+  if (selected >= 0 && things[selected]) {
+    const [bx, by] = at(deleteSpot(things[selected]))
+    pen.fillStyle = '#c0392b'; pen.beginPath(); pen.arc(bx, by, 11 * s, 0, 2 * Math.PI); pen.fill()
+    pen.strokeStyle = '#fff'; pen.lineWidth = 2 * s; pen.beginPath()
+    pen.moveTo(bx - 4 * s, by - 4 * s); pen.lineTo(bx + 4 * s, by + 4 * s); pen.moveTo(bx + 4 * s, by - 4 * s); pen.lineTo(bx - 4 * s, by + 4 * s); pen.stroke()
+  }
 }
 
 function update() {
-  $('editing').hidden = !photo || marking
-  listThings()
-  if (photo && !marking && corners.length < 4) setMarkStatus((markProblem ? markProblem + ' ' : '') + `Click corner ${corners.length + 1} of the table top: ${CORNER_NAMES[corners.length]}. Corners may be outside the photo, in the grey border.`, Boolean(markProblem))
-  $('fill').disabled = busy || marking
-  const chatting = Boolean(session) && !busy
-  $('message').disabled = $('send').disabled = !chatting
-  document.querySelectorAll('.examples button').forEach(b => { b.disabled = !chatting })
-  $('message').placeholder = session ? 'Ask Claude to change the table' : 'Fill the table first'
+  const live = Boolean(stream) && !photo
+  const open = $('cam').classList.contains('open')
+  const state = job || flowQueue.length ? 'stop' : session ? (modelsPlaced ? 'again' : 'done') : live ? 'shoot' : photo ? 'retake' : 'connect'
+  $('cam').dataset.state = state
+  $('cam-toggle').disabled = busy && !job || marking
+  $('cam-toggle').textContent = open ? 'Choose a camera' : { connect: 'Connect camera', retake: '↺', done: '✓', again: '🎉' }[state] || ''
+  $('cam-toggle').setAttribute('aria-label', open ? 'Choose a camera' : { connect: 'Connect camera', shoot: 'Take photo', retake: 'Retake',
+    stop: 'Stop filling and show the result', done: 'OK: place the 3D models', again: 'Done!' }[state])
+  $('upload-button').hidden = Boolean(stream) || Boolean(photo) || open
+  $('again').hidden = !photo || marking || state === 'stop'    // back, top left: to the marked photo, then to a new photo
+  $('again').setAttribute('aria-label', session ? 'Back to the table outline' : 'Take a new photo'); $('again').title = $('again').getAttribute('aria-label')
+  $('tims').hidden = !photo || modelsPlaced                   // set it any time before ✓; ✓ uses it
+  $('tims-on').disabled = busy && !job
+  $('prompt').hidden = !photo
+  $('message').disabled = $('send').disabled = busy || marking
+  $('message').placeholder = session ? 'Change it: add two mugs, make the bowls pink, undo…' : 'What goes on it? A theme, or leave empty'
+  if (photo && !marking && corners.length < 4 && !busy) setStatus(`Tap the table top’s corners: ${4 - corners.length} to go.`)
 }
 
-// ---- filling ----
+// ---- the prompt: the first one fills the table, later ones change it through Claude ----
 async function post(path, body) {
   const reply = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
   const data = await reply.json()
   if (!reply.ok) throw new Error(data.error || reply.statusText)
   return data
 }
-
-function whyNotReady() {
-  if (stream && !photo) return 'Press “Take photo” first (the live webcam view is not a photo yet).'
-  if (!photo) return 'Take a photo with the webcam, or upload one, first.'
-  if (marking) return 'Still marking the photo; one moment.'
-  if (corners.length < 4) return `Mark all four table corners first: ${4 - corners.length} to go (next: ${CORNER_NAMES[corners.length]}).`
-  const width = Number($('width').value), depth = $('depth').value.trim()
-  if (!(width >= 30 && width <= 300)) return 'Type the table’s width (its front edge, corner 1 to 2) in cm, between 30 and 300.'
-  if (depth && !(Number(depth) >= 15 && Number(depth) <= 300)) return 'Depth must be between 15 and 300 cm, or empty to take it from the photo.'
-  return null
-}
-
-$('fill-form').onsubmit = async event => {
+$('prompt').onsubmit = event => {
   event.preventDefault()
-  const problem = whyNotReady()
-  if (problem) { setStatus(problem, true); return }
+  const text = $('message').value.trim(); $('message').value = ''
+  if (session) { if (text) change(text) } else fillTable(text)
+}
+async function fillTable(theme) {
+  if (marking) { setStatus('Still marking the photo; one moment.', true); return }
+  if (corners.length < 4) { setStatus(`Tap the table top’s corners first: ${4 - corners.length} to go.`, true); return }
   busy = true; update()
-  setStatus('Filling the table. Watch each step on the right as the model decides it.')
-  const explainOn = $('explain-on').checked
-  trace = { steps: [], theme: null, heat_runs: explainOn ? 128 : 16 }; chosenStep = -1; pinned = false; drawTrace()
+  trace = { steps: [] }; chosenStep = -1; pinned = false; revealed = 0; oddsShown = null; modelsPlaced = false; drawTrace()
+  setStatus('Starting…', false, true)
   try {
-    const { job } = await post('/api/scene', { stream: true, explain: explainOn, photo: photoUrl, corners, things: things.map(t => t.box), width_cm: $('width').value, depth_cm: $('depth').value, theme: $('theme').value, seed: $('seed').value })
+    job = (await post('/api/scene', { stream: true, photo: photoUrl, corners, things: things.map(t => t.box), theme, tag: photoTag && photoTag.markers, ...typedSize() })).job
+    update()
     const data = await watch(job)
-    session = data.session
-    show(data)
-    $('log').innerHTML = ''
-    say('claude', `I put ${data.objects.length} objects on the table. Ask me to change it.`)
-    setStatus(`Done in ${data.seconds} s.`)
+    session = data.session; showResult(data)
+    setStatus(`${data.objects.length} objects in ${data.seconds} s. Type below to change it.`)
   } catch (error) {
     setStatus('Could not fill the table: ' + error.message, true)
-    setPhase('')
-  } finally { busy = false; update() }
+  } finally { busy = false; job = null; update() }
+}
+async function change(message) {
+  busy = true; update()
+  setStatus('Asking Claude…', false, true)
+  try {
+    const data = await post('/api/chat', { session, message })
+    showResult(data); setStatus(data.reply)
+  } catch (error) { setStatus(error.message, true) } finally { busy = false; update() }
+}
+function showResult(data) {
+  modelsPlaced = Boolean(data.models_placed); update()
+  if (data.trace) { trace = data.trace; if (!flowQueue.length) { revealed = trace.steps.length; chosenStep = revealed - 1 }; pinned = false; drawTrace() }
+  images = Object.assign({}, data.images)
+  if (!liveInfo || !data.ar) { setNext(''); return showImage(-1) }
+  if (!ar || !ar.on) liveInfo.boxes = data.ar.boxes             // the 3D view is still loading: it starts with these
+  else if (flowQueue.length) ar.final = data                    // after the last flow has played
+  else finish(data)
+}
+function showImage(step) {      // -1: the filled table; otherwise that step's heatmap on the photo
+  const s = trace.steps[step]
+  if (s && s.images) { $('result').src = s.images.photo; $('result').alt = `Where the model could put ${s.name}, step ${s.number}` }
+  else if (images.overlay) { $('result').src = images.overlay; $('result').alt = 'Your photo with the generated objects on the table' }
+  else return
+  show('result')
 }
 
-// ---- watching the model ----
+// ---- watching the model, one object at a time ----
 const wait = ms => new Promise(done => setTimeout(done, ms))
 async function watch(job) {
   for (;;) {
     const reply = await fetch(`/api/job?id=${encodeURIComponent(job)}&since=${trace.steps.length}`)
     const state = await reply.json()
     if (!reply.ok) throw new Error(state.error || reply.statusText)
-    if (state.theme && !trace.theme) trace.theme = state.theme
-    if (state.steps.length) {
-      trace.steps.push(...state.steps)
-      if (!pinned) chosenStep = trace.steps.length - 1
+    if (state.ar && !liveInfo) {
+      liveInfo = state.ar
+      startLive(liveInfo).catch(() => { liveInfo = null; flowQueue = []; showImage(chosenStep) })   // no three.js: the pictures
     }
-    setPhase(state.done ? '' : state.status, !state.done)
+    if (state.steps.length) {
+      const base = trace.steps.length
+      trace.steps.push(...state.steps)
+      if (liveInfo) flowQueue.push(...state.steps.map((step, k) => ({ step, index: base + k })).filter(i => i.step.kind === 'object' && i.step.where && i.step.where.flow))
+      if (!flowQueue.length) { revealed = trace.steps.length; if (!pinned) chosenStep = revealed - 1 }   // else the animation moves it on
+      update()                                                  // the button stops the replay too
+      if (!pinned && !liveInfo) showImage(chosenStep)
+      if (!liveInfo) { const last = trace.steps[trace.steps.length - 1]; setNext(last.kind === 'object' && !state.done ? last.name : '') }
+    }
+    if (!state.done) setStatus(state.status, false, true)
     drawTrace()
-    if (!pinned && state.steps.length && !state.done) showImage('model')
     if (state.error) throw new Error(state.error)
     if (state.done) return state.result
     await wait(350)
   }
 }
-function setPhase(text, working = false) {
-  $('phase').textContent = text || (trace.steps.length ? 'Done. Pick a step to see why it went where it did.' : 'Fill the table to watch the model decide, one object at a time.')
-  $('phase').classList.toggle('working', working)
-}
 const pct = p => p >= 0.995 ? '100%' : p >= 0.1 ? Math.round(p * 100) + '%' : p >= 0.001 ? (p * 100).toFixed(1) + '%' : '<0.1%'
-function bars(box, rows, withModel) {
-  box.innerHTML = ''
-  const top = Math.max(...rows.map(r => r.p), 1e-9)
-  for (const r of rows) {
-    const name = document.createElement('span'); name.className = 'name' + (r.chosen ? ' chosen' : ''); name.textContent = (r.chosen ? '▸ ' : '') + r.name
-    const bar = document.createElement('span'); bar.className = 'bar' + (r.chosen ? ' chosen' : '')
-    const fill = document.createElement('i'); fill.style.width = (100 * r.p / top) + '%'; bar.append(fill)
-    if (withModel && r.model_p !== undefined) { const m = document.createElement('b'); m.style.width = Math.min(100, 100 * r.model_p / top) + '%'; bar.append(m) }
-    const num = document.createElement('span'); num.className = 'num'
-    num.textContent = pct(r.p) + (withModel && r.model_p !== undefined ? ` (alone ${pct(r.model_p)})` : '')
-    box.append(name, bar, num)
-  }
-}
+const times = b => { const k = b >= 1 ? b : 1 / b, n = k < 10 ? k.toFixed(1) : String(Math.round(k)); return (b >= 1 ? '×' : '÷') + n }
 function drawTrace() {
-  const steps = trace.steps, objects = steps.filter(s => s.kind === 'object')
-  const byRule = objects.filter(s => s.where && s.where.kept === null).length
-  $('tally').textContent = objects.length ? `${objects.length} object${objects.length === 1 ? '' : 's'}${busy ? ' so far' : ''}: ${objects.length - byRule} where one of the model's tries landed, ${byRule} moved by the rule because none of its 16 tries was free.` : ''
-  $('timeline').innerHTML = ''
-  steps.forEach((s, i) => {
-    const item = document.createElement('li'), b = document.createElement('button')
-    b.type = 'button'; b.setAttribute('aria-pressed', String(i === chosenStep))
-    b.textContent = s.kind === 'object' ? `${s.number} ${s.name}` : '■ stop'
-    if (s.kind !== 'object') b.className = 'stop'
-    else if (s.where && s.where.kept === null) { b.className = 'rule'; b.title = 'Placed by the rule, not the model: none of its 16 tries was free' }
-    b.onclick = () => { chosenStep = i; pinned = i !== steps.length - 1 || busy; drawTrace(); if (s.images) showImage('model') }
-    item.append(b); $('timeline').append(item)
-  })
+  const steps = trace.steps.slice(0, revealed)               // only what the animation has reached
+  $('layout').classList.toggle('split', trace.steps.length > 0 || busy)
+  $('output').replaceChildren(...steps.filter(x => x.kind === 'object').map(x => {      // what the transformer gave, per object
+    const row = document.createElement('tr'), b = x.box, cm = v => (v * 100).toFixed(1)
+    const i = steps.indexOf(x), open = () => { chosenStep = i; pinned = busy || i !== steps.length - 1; drawTrace(); if (!liveInfo) showImage(x.images ? i : -1) }
+    row.className = x === steps[chosenStep] ? 'chosen' : ''; row.tabIndex = 0; row.title = 'Show this step'
+    row.onclick = open; row.onkeydown = event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); open() } }
+    for (const text of [x.number, x.type || x.name, `${cm(b[0])}, ${cm(b[1])}, ${cm(b[2])}`, `${cm(b[3])} × ${cm(b[4])} × ${cm(b[5])}`,
+                        `${Math.round(b[7] * 180 / Math.PI)}°`]) {
+      const cell = document.createElement('td'); cell.textContent = text; row.append(cell)
+    }
+    return row
+  }))
   const s = steps[chosenStep]
-  $('step-card').hidden = !s
-  if (trace.theme) {
-    const t = trace.theme
-    $('theme-box').hidden = false
-    $('theme-detail').innerHTML = ''
-    const p = document.createElement('p')
-    p.textContent = `“${t.text || 'no theme'}”: ${t.origin === 'saved' ? 'a saved list' : t.origin === 'none' ? 'no theme, so every type scores 1' : 'scores written by ' + (t.origin === 'claude code' ? 'Claude Code' : 'Claude') + ' just now'}. Table type given to the model: ${t.table_type.replace(/_/g, ' ')}. Types it does not list score ${t.off_theme_score}, so they are ${Math.round(1 / (t.off_theme_score ** 2))} times less likely than a type scoring 1.`
-      + (t.required.length ? ` Asked for by name, placed first: ${t.required.join(', ')}.` : '') + (t.excluded.length ? ` Never: ${t.excluded.join(', ')}.` : '')
-    const list = document.createElement('div'); list.className = 'bars'
-    $('theme-detail').append(p, list)
-    bars(list, t.top.map(r => ({ name: r.name, p: r.score })), false)
-    list.querySelectorAll('.num').forEach((n, k) => { n.textContent = 'score ' + t.top[k].score.toFixed(2) })
+  const key = s ? s.number + s.kind : 'none' + busy
+  if (key === oddsShown) return                               // already drawn (and maybe still animating)
+  oddsShown = key
+  clearTimeout(drawTrace.timer)
+  $('odds').innerHTML = ''; $('odds').classList.remove('conditioned'); $('support').innerHTML = ''
+  $('support-title').hidden = !(s && s.kind === 'object')
+  $('above').hidden = !(s && s.images)
+  if (s && s.images) { $('above').src = s.images.above; $('above').alt = `The table from above: where the model's runs land ${s.name}, and where it went` }
+  const pills = texts => $('odds-title').replaceChildren(...texts.map(([text, kind]) => {
+    const pill = document.createElement('span'); pill.className = 'pill ' + (kind || ''); pill.textContent = text; return pill
+  }))
+  if (!s) return pills(busy ? [['Choosing the first object…']] : [])
+  if (s.kind !== 'object') return pills([['Stopped', 'name'], [s.how]])
+  const chosen = s.odds.find(r => r.chosen)
+  pills([[s.name, 'name'], [`${s.size_cm.join(' × ')} cm`], [chosen ? pct(chosen.p) : 'asked for by name']])
+  for (const r of s.support_odds) barRow($('support'), r.name, r.p, r.chosen)
+  if (!s.odds.length) return
+  // the odds: the model alone first, then (after CONDITION_MS) rescaled by the prompt, each row sliding to its new place
+  const top = Math.max(...s.odds.map(r => Math.max(r.p, r.model_p || 0)), 1e-9), rows = new Map()
+  for (const r of [...s.odds].sort((a, b) => (b.model_p || 0) - (a.model_p || 0))) {
+    const x = barRow($('odds'), r.name, (r.model_p || 0) / top, r.chosen, pct(r.model_p || 0))
+    if (r.boost !== undefined && Math.abs(Math.log(r.boost)) > 0.05) { x.boost.className = 'boost ' + (r.boost >= 1 ? 'up' : 'down'); x.boost.textContent = times(r.boost) }
+    rows.set(r, x)
   }
-  if (!s) return
-  if (s.kind !== 'object') {
-    $('step-title').textContent = `Step ${s.number}: stop`
-    $('step-above').hidden = true
-    $('odds').innerHTML = ''; $('support').innerHTML = ''
-    $('odds-how').textContent = s.how
-    $('stop-line').textContent = s.model_stop !== undefined ? `The model alone gave stopping ${pct(s.model_stop)} before crossing out the types that no longer fit.` : ''
-    $('tries').textContent = ''; $('size-line').textContent = '—'; $('where-line').textContent = '—'
-    return
-  }
-  $('step-title').innerHTML = ''
-  $('step-title').append(`Step ${s.number}: ${s.name}`)
-  if (s.where && s.where.kept === null) { const f = document.createElement('span'); f.className = 'flag'; f.textContent = 'rule'; f.title = 'Its place came from a rule, not the model'; $('step-title').append(f) }
-  $('step-above').hidden = false
-  $('step-above').src = s.images.above
-  $('step-above').alt = `From above, step ${s.number}: where the model's ${s.where.runs} runs land ${s.name}, its 16 tries, and where it went`
-  const fromTheme = !s.odds.length
-  $('odds-key').hidden = fromTheme
-  if (fromTheme) bars($('odds'), [{ name: s.name, p: 1, chosen: true }], false)
-  else bars($('odds'), s.odds, true)
-  $('odds-how').textContent = 'Why ' + s.name + ': ' + s.how + '.'
-  $('stop-line').textContent = s.stop ? `Stop? The model alone: ${pct(s.model_stop)}. Among the types that fit: ${pct(s.stop.chance)}. The random draw was ${s.stop.drawn.toFixed(2)}, above that, so it went on.` : ''
-  const crossed = s.crossed_out || {}
-  $('tries').textContent = (s.tries.length ? 'Before it: ' + s.tries.map(t => `${t.name} (${t.why})`).join('; ') + '. ' : '')
-    + (crossed.do_not_fit !== undefined ? `${crossed.do_not_fit} types were crossed out because no size of them fits anywhere now${crossed.off_theme ? `, and ${crossed.off_theme} the theme rules out` : ''}.` : '')
-  $('size-line').textContent = `${s.size_cm.join(' × ')} cm, drawn at random from the ${s.size_options} 3D model size${s.size_options === 1 ? '' : 's'} of this type that fit. The model did not choose it.`
-  bars($('support'), s.support_odds, false)
-  $('where-line').textContent = `The heatmap is where the model's ${s.where.runs} runs land its centre. ` + s.where.how[0].toUpperCase() + s.where.how.slice(1) + '.'
-    + (s.support >= 0 ? ' It rests on another object, so its runs land around that object.' : '')
+  drawTrace.timer = setTimeout(() => {
+    const before = new Map([...rows].map(([r, x]) => [r, x.row.offsetTop]))
+    $('odds').classList.add('conditioned')
+    for (const [r, x] of rows) { x.fill.style.width = (100 * r.p / top) + '%'; x.num.textContent = pct(r.p) }
+    for (const r of [...rows.keys()].sort((a, b) => b.p - a.p)) $('odds').append(rows.get(r).row)     // re-sort
+    for (const [r, x] of rows) {                                // slide each row from where it was
+      x.row.style.transition = 'none'; x.row.style.transform = `translateY(${before.get(r) - x.row.offsetTop}px)`
+      requestAnimationFrame(() => requestAnimationFrame(() => { x.row.style.transition = ''; x.row.style.transform = '' }))
+    }
+  }, CONDITION_MS)
 }
+function barRow(into, label, share, chosen, text = pct(share)) {    // one row of bars: name, bar, scale chip, number
+  const row = document.createElement('div'); row.className = 'row' + (chosen ? ' chosen' : '')
+  const name = document.createElement('span'); name.className = 'name'; name.textContent = label
+  const bar = document.createElement('span'); bar.className = 'bar'; const fill = document.createElement('i'); fill.style.width = (100 * share) + '%'; bar.append(fill)
+  const boost = document.createElement('span'), num = document.createElement('span'); num.className = 'num'; num.textContent = text
+  row.append(name, bar, boost, num); into.append(row)
+  return { row, fill, boost, num }
+}
+// ---- the live view: each frame, the tag gives the camera's pose and three.js draws the objects there ----
+const GLTF_URL = 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/loaders/GLTFLoader.js'
+const ROOM_URL = 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/environments/RoomEnvironment.js'
+const FLOW_MS = 2000             // one object's flow replayed: noise to its place, in the model's own steps
+const GHOST_EVERY = 5            // a faint box every this many kept flow steps
+const SWAP_MS = 150              // on OK, one box becomes its model every this many ms
+const RULE_MS = 700               // an object a rule placed (no run succeeded): shown this long, with no path
+const SETTLE = 0.2               // the last share of a replay, in which the box glides from its run's end to its final place
+const SMOOTH = 0.35              // live view: how far each frame moves the camera pose toward the new one (1: no smoothing)
+const CONDITION_MS = 1000        // the odds show the model alone this long, then rescale by the prompt
+let photoTag = null, detector = null, ar = null, liveInfo = null, flowQueue = []
+const scratch = document.createElement('canvas')
+function findBoard(source, width, height, maxSide) {
+  // the board's markers found ({ markers: [{ id, corners }] }, corners clockwise on screen, in the source's pixels), or null
+  if (!window.AR) return null
+  detector ||= new AR.Detector({ dictionaryName: 'ARUCO_MIP_36h12' })
+  const k = Math.min(1, maxSide / Math.max(width, height)), w = Math.round(width * k), h = Math.round(height * k)
+  if (scratch.width !== w || scratch.height !== h) { scratch.width = w; scratch.height = h }
+  const g = scratch.getContext('2d', { willReadFrequently: true }); g.drawImage(source, 0, 0, w, h)
+  const markers = detector.detect(g.getImageData(0, 0, w, h)).map(m => ({ id: m.id, corners: m.corners.map(c => [c.x / k, c.y / k]) }))
+  return markers.length ? { markers } : null
+}
+// ---- pose maths (checked by test_demo_ui.py with node) ----
+function homography(src, dst) {  // 3x3 (rows) with dst ~ H src, least squares over 4 or more point pairs
+  const M = Array.from({ length: 8 }, () => new Array(8).fill(0)), b = new Array(8).fill(0)
+  const add = (row, value) => { for (let i = 0; i < 8; i++) { b[i] += row[i] * value; for (let j = 0; j < 8; j++) M[i][j] += row[i] * row[j] } }
+  src.forEach(([x, y], i) => { const [u, v] = dst[i]; add([x, y, 1, 0, 0, 0, -u * x, -u * y], u); add([0, 0, 0, x, y, 1, -v * x, -v * y], v) })
+  for (let c = 0; c < 8; c++) {
+    let p = c
+    for (let r = c + 1; r < 8; r++) if (Math.abs(M[r][c]) > Math.abs(M[p][c])) p = r
+    ;[M[c], M[p]] = [M[p], M[c]]; [b[c], b[p]] = [b[p], b[c]]
+    for (let r = 0; r < 8; r++) if (r !== c) { const f = M[r][c] / M[c][c]; for (let k = c; k < 8; k++) M[r][k] -= f * M[c][k]; b[r] -= f * b[c] }
+  }
+  const h = b.map((v, i) => v / M[i][i])
+  return [[h[0], h[1], h[2]], [h[3], h[4], h[5]], [h[6], h[7], 1]]
+}
+function orthonormal(P) {        // P: 4x4 row-major; its rotation made orthonormal again, keeping its first column
+  const col = j => [P[j], P[4 + j], P[8 + j]], unit = v => { const l = Math.hypot(...v); return v.map(x => x / l) }
+  const r1 = unit(col(0)), d = col(1), dot = r1[0] * d[0] + r1[1] * d[1] + r1[2] * d[2], r2 = unit(d.map((x, i) => x - dot * r1[i]))
+  const r3 = [r1[1] * r2[2] - r1[2] * r2[1], r1[2] * r2[0] - r1[0] * r2[2], r1[0] * r2[1] - r1[1] * r2[0]]
+  return [r1[0], r2[0], r3[0], P[3], r1[1], r2[1], r3[1], P[7], r1[2], r2[2], r3[2], P[11], 0, 0, 0, 1]
+}
+function boardPoints(markers, board, side) {   // [on the board (m), on the image] for each marker corner, as tag.py
+  const onBoard = [], image = [], s = side / 2
+  for (const m of markers) {
+    if (m.id >= board.cols * board.rows) continue
+    const cx = (m.id % board.cols - (board.cols - 1) / 2) * board.pitch_m, cy = (Math.floor(m.id / board.cols) - (board.rows - 1) / 2) * board.pitch_m
+    onBoard.push([cx - s, cy - s], [cx + s, cy - s], [cx + s, cy + s], [cx - s, cy + s]); image.push(...m.corners)
+  }
+  return [onBoard, image]
+}
+function poseFromPoints(onBoard, image, K) {
+  // 4x4 row-major, board frame -> camera (x right, y down, z forward), from the board's corners on the image: a planar
+  // homography, H = K [r1 r2 t] up to scale
+  const H = homography(onBoard, image)
+  const m = j => [(H[0][j] - K.cx * H[2][j]) / K.f, (H[1][j] - K.cy * H[2][j]) / K.f, H[2][j]]
+  const [m1, m2, m3] = [m(0), m(1), m(2)]
+  let l = 2 / (Math.hypot(...m1) + Math.hypot(...m2))
+  if (l * m3[2] < 0) l = -l                                     // the board is in front of the camera
+  return orthonormal([m1[0] * l, m2[0] * l, 0, m3[0] * l, m1[1] * l, m2[1] * l, 0, m3[1] * l, m1[2] * l, m2[2] * l, 0, m3[2] * l, 0, 0, 0, 1])
+}
+const blend = (a, b, w) => orthonormal(a.map((v, i) => v + (b[i] - v) * w))   // ponytail: plain smoothing; motion sensors could fill gaps
+// ---- end pose maths ----
 
-function show(data) {
-  if (data.trace) { trace = data.trace; chosenStep = trace.steps.length - 1; pinned = false; setPhase(''); drawTrace() }
-  images = Object.assign({}, data.images)
-  if (shown === 'model') shown = 'overlay'
-  showImage(shown)
-  const [long, short] = data.table_m.map(m => Math.round(m * 100))
-  $('facts').textContent = `Table ${long} × ${short} cm` + (data.depth_estimated ? ' (depth from the photo)' : '')
-    + (data.focal_estimated ? '' : '; field of view assumed (the photo could not tell it)')
-    + `. ${data.already_there} thing(s) already there. Theme: ${data.theme || 'none'}, seed ${data.seed}.`
-    + (data.boxes_only ? ' Objects are drawn as boxes: put Kevin’s 3D models in grant_experiments/assets/meshes for real ones.' : '')
-    + (data.notes && data.notes.length ? ' Notes: ' + data.notes.join('; ') + '.' : '')
-  $('objects').innerHTML = ''
-  for (const o of data.objects) {
-    const item = document.createElement('li')
-    item.textContent = o.name + (o.on_top_of !== null ? ` (on ${o.on_top_of})` : '')
-    if (o.colour) { const s = document.createElement('span'); s.className = 'swatch'; s.style.background = o.colour; s.title = o.colour; item.append(s) }
-    $('objects').append(item)
+async function startLive(info) {
+  if (!ar) {
+    const THREE = await import('three'), { GLTFLoader } = await import(GLTF_URL)
+    const renderer = new THREE.WebGLRenderer({ canvas: $('live'), alpha: true, antialias: true })
+    const scene = new THREE.Scene(), camera = new THREE.Camera()
+    renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap
+    renderer.toneMapping = THREE.ACESFilmicToneMapping
+    const { RoomEnvironment } = await import(ROOM_URL)               // soft reflections, so the models' materials read
+    scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture
+    scene.environmentIntensity = 0.35
+    const table = new THREE.Group(); table.matrixAutoUpdate = false
+    const outline = new THREE.Group(), objects = new THREE.Group(), flow = new THREE.Group()
+    // light from above the table (its frame has z up): a sun straight overhead casting soft shadows onto a see-through
+    // catcher on the top, and a sky/ground fill whose "up" follows the table (set each frame in track)
+    const sky = new THREE.HemisphereLight(0xffffff, 0x5a5550, 1.3)
+    const sun = new THREE.DirectionalLight(0xffffff, 2.4); sun.castShadow = true
+    sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0005; sun.shadow.normalBias = 0.01
+    const catcher = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShadowMaterial({ opacity: 0.3, depthWrite: false })); catcher.receiveShadow = true
+    table.add(outline, objects, flow, sun, sun.target, catcher); scene.add(table, sky)
+    ar = { THREE, renderer, scene, camera, table, outline, objects, flow, sky, sun, catcher, gltf: new GLTFLoader(), models: new Map() }
   }
+  if (liveInfo !== info) return                                 // retaken while three.js was loading
+  // live: the camera, tracked by the tag; still: the photo, with the camera's pose the scan worked out
+  const T = ar.THREE, live = Boolean(stream && photoTag && info.tag_from_table)
+  Object.assign(ar, { on: true, live, pose: live ? null : info.camera_from_table.flat(), lost: 0, size: '', final: null, heat: null, spin: null })
+  if (ar.top) { ar.table.remove(ar.top); ar.top = null }
+  ar.tagMatrix = live ? new T.Matrix4().set(...info.tag_from_table.flat()) : new T.Matrix4()
+  ar.outline.clear(); ar.objects.clear(); ar.flow.clear()
+  ar.outline.add(new T.LineLoop(new T.BufferGeometry().setFromPoints(info.outline.map(([x, y]) => new T.Vector3(x, y, 0.002))),
+                                new T.LineBasicMaterial({ color: 0x333333 })))
+  const xs = info.outline.map(p => p[0]), ys = info.outline.map(p => p[1])
+  const cx = (Math.min(...xs) + Math.max(...xs)) / 2, cy = (Math.min(...ys) + Math.max(...ys)) / 2
+  const reach = Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)) / 2 + 0.3
+  ar.catcher.position.set(cx, cy, 0.0008); ar.catcher.scale.set(2 * reach, 2 * reach, 1)
+  ar.sun.position.set(cx + 0.1, cy + 0.15, 2.5); ar.sun.target.position.set(cx, cy, 0)   // overhead, a little off so sides read
+  Object.assign(ar.sun.shadow.camera, { left: -reach, right: reach, top: reach, bottom: -reach, near: 0.5, far: 4 })
+  ar.sun.shadow.camera.updateProjectionMatrix()
+  if (info.obstacles) ar.outline.add(tablePicture(info.obstacles, 0.0015))      // what already stands there, red
+  if (info.boxes) rebuild(info.boxes)
+  if (live) { show('live'); video.play().catch(() => {}) } else { $('result').src = photoUrl; $('result').alt = 'Your photo'; show('still') }
+  requestAnimationFrame(track)
 }
-const ALT = { overlay: 'Your photo with the generated objects on the table', numbered: 'Your photo with each generated object numbered', top: 'The table from above: grey is what was already there', model: 'Your photo with the chosen step\'s heatmap: where the model could put that object' }
-function showImage(kind) {
-  if (kind === 'model') {
-    let s = trace.steps[chosenStep]
-    if (!s || !s.images) s = [...trace.steps].reverse().find(x => x.images)
-    if (!s) return
-    $('result').src = s.images.photo; $('result').alt = ALT.model + ` (step ${s.number}, ${s.name})`
-  } else if (images[kind]) { $('result').src = images[kind]; $('result').alt = ALT[kind] }
-  else return
-  shown = kind
-  for (const k of ['overlay', 'numbered', 'top', 'model']) $('tab-' + k).setAttribute('aria-selected', String(k === kind))
+function tablePicture({ png, extent: [x0, y0, x1, y1] }, z) {     // a picture over the table's map, lying on it
+  const T = ar.THREE, texture = new T.TextureLoader().load(png)
+  texture.colorSpace = T.SRGBColorSpace
+  const plane = new T.Mesh(new T.PlaneGeometry(x1 - x0, y1 - y0), new T.MeshBasicMaterial({ map: texture, transparent: true, depthWrite: false }))
+  plane.position.set((x0 + x1) / 2, (y0 + y1) / 2, z)
+  return plane
 }
-for (const k of ['overlay', 'numbered', 'top', 'model']) $('tab-' + k).onclick = () => showImage(k)
-
-// ---- chat ----
-function say(who, text) {
-  const line = document.createElement('div'); line.className = 'msg ' + who
-  const bubble = document.createElement('span'); bubble.textContent = text
-  line.append(bubble); $('log').append(line); $('log').scrollTop = $('log').scrollHeight
+function stopLive() {
+  liveInfo = null; flowQueue = []; setNext(''); revealed = trace.steps.length
+  if (ar) { ar.on = false; ar.objects.clear(); ar.flow.clear(); ar.heat = null }
 }
-async function send(message) {
-  if (!message || !session) return
-  say('you', message)
-  busy = true; update()
-  const thinking = document.createElement('div'); thinking.className = 'msg claude'; thinking.innerHTML = '<span>…</span>'; $('log').append(thinking)
+async function placeModels() {  // OK: every box becomes its 3D model
+  busy = true; update(); setStatus($('tims-on').checked ? 'Choosing a 3D model for each box (Tim’s matching)…' : 'Placing the 3D models…', false, true)
   try {
-    const data = await post('/api/chat', { session, message })
-    thinking.remove(); say('claude', data.reply); show(data)
-  } catch (error) {
-    thinking.remove(); say('claude', '(' + error.message + ')')
-  } finally { busy = false; update(); $('message').focus() }
+    const data = await post('/api/models', { session, tims: $('tims-on').checked })
+    images = Object.assign({}, data.images); modelsPlaced = true
+    if (liveInfo && ar && ar.on) rebuild(data.ar.boxes, SWAP_MS); else showImage(-1)
+    setStatus('')
+  } catch (error) { setStatus('Could not place the models (' + error.message + ').', true) }
+  finally { busy = false; update() }
 }
-$('chat-form').onsubmit = event => { event.preventDefault(); const m = $('message').value.trim(); $('message').value = ''; send(m) }
-document.querySelectorAll('.examples button').forEach(b => { b.onclick = () => send(b.textContent) })
+function skipFlows() {           // stop the replay: every waiting box goes straight to its place
+  if (!ar) { flowQueue = []; return update() }
+  for (const item of flowQueue) {
+    if (!item.start) { item.mesh = objectNode(item.step.box, item.step.colour); item.mesh.userData.name = item.step.name; ar.objects.add(item.mesh) }
+    else ar.flow.remove(item.trail)
+    placeNode(item.mesh, item.step.box[0], item.step.box[1], item.step.box[2], item.step.box[5], item.step.box[7])
+  }
+  flowQueue = []; if (ar.heat) { ar.flow.remove(ar.heat); ar.heat = null }
+  setNext(''); revealed = trace.steps.length; if (!pinned) chosenStep = revealed - 1; drawTrace()
+  if (ar.final) { finish(ar.final); ar.final = null }
+  update()
+}
+// when the fill is done: the photo goes, the table top (flattened out of the photo, on white) stays with the objects on
+// it, and slowly turns. What stood there before is now part of the table top's picture
+const SPIN_RAD_S = 0.35
+function startSpin(top) {
+  if (ar.heat) { ar.flow.remove(ar.heat); ar.heat = null }
+  ar.outline.children.filter(c => c.isMesh).forEach(c => ar.outline.remove(c))     // the red hatching
+  ar.top = tablePicture(top, 0.0004); ar.top.renderOrder = -1; ar.table.add(ar.top)   // drawn before the shadows on it
+  const [x0, y0, x1, y1] = top.extent
+  ar.spin = { start: performance.now(), centre: [(x0 + x1) / 2, (y0 + y1) / 2] }
+  show('spin')
+}
+function finish(data) {          // the fill is done and every flow has played
+  setNext('')
+  rebuild(data.ar.boxes)
+  if (!ar.live && data.ar.top) startSpin(data.ar.top)
+}
+function setNext(name) { $('next').hidden = !name; $('next').textContent = 'Next object: ' + name }
+// an object: box = x, y, z (centre), sizes x, y, z, type, turn, in the table frame (z up). Its 3D model (or a box
+// until the model has loaded, or without one) and its bounding box sit in a group at the bottom of the box, turned
+function placeNode(node, x, y, z, height, turn) { node.position.set(x, y, z - height / 2); node.rotation.set(0, 0, turn) }
+function loadModel(uid) {
+  if (!ar.models.has(uid)) ar.models.set(uid, ar.gltf.loadAsync(`/mesh/${encodeURIComponent(uid)}.glb`).then(g => g.scene))
+  return ar.models.get(uid)
+}
+function frameBox(box, colour, opacity = 1) {     // the bounding box's 12 edges, bottom at 0
+  const T = ar.THREE, edges = new T.LineSegments(new T.EdgesGeometry(new T.BoxGeometry(box[3], box[4], box[5])),
+                                                   new T.LineBasicMaterial({ color: colour, transparent: opacity < 1, opacity }))
+  edges.position.z = box[5] / 2
+  return edges
+}
+// each model keeps its own materials (colours, textures, vertex colours); a recoloured object is tinted
+function stylised(material, tint) {
+  const own = (Array.isArray(material) ? material : [material]).map(m => m.clone())
+  if (tint) own.forEach(m => m.color && m.color.lerp(new ar.THREE.Color(tint), 0.7))
+  return Array.isArray(material) ? own : own[0]
+}
+function objectNode(box, colour, mesh, tint, delay = 0) {     // a see-through box; its model replaces it after delay ms
+  const T = ar.THREE, node = new T.Group(), edges = frameBox(box, colour)
+  const stand = new T.Mesh(new T.BoxGeometry(box[3], box[4], box[5]), new T.MeshStandardMaterial({ color: colour, roughness: 0.7, transparent: true, opacity: 0.35 }))
+  const hit = new T.Mesh(stand.geometry, new T.MeshBasicMaterial({ visible: false })); hit.position.z = box[5] / 2
+  stand.position.z = box[5] / 2; stand.castShadow = true; node.add(stand, edges, hit); placeNode(node, box[0], box[1], box[2], box[5], box[7])
+  if (mesh) setTimeout(() => loadModel(mesh.uid).then(scene => {
+    const model = scene.clone(true); model.matrixAutoUpdate = false; model.matrix.set(...mesh.fit.flat())
+    model.traverse(o => { if (o.isMesh) { o.castShadow = true; o.material = stylised(o.material, tint) } })
+    node.remove(stand, edges); node.add(model)                   // the model alone: its bounding box goes
+    if (mesh.path) (ar.drops ||= []).push({ node, path: mesh.path, start: performance.now() })   // it drops in: see dropModels
+  }).catch(() => {}), delay)                                     // the box stays
+  return node
+}
+function rebuild(boxes, every = 0) {
+  ar.objects.clear()
+  boxes.forEach((b, k) => { const node = objectNode(b.box, b.colour, b.mesh, b.tint, k * every); node.userData.name = b.name; ar.objects.add(node) })
+}
+// hovering an object (its bounding box) names it in a pill by the pointer
+document.querySelector('.stage').addEventListener('pointermove', event => {
+  const tip = $('hover'), live = $('live')
+  if (!ar || !ar.on || live.hidden || !ar.table.visible) { tip.hidden = true; return }
+  const r = live.getBoundingClientRect(), k = Math.min(r.width / live.width, r.height / live.height)
+  const x0 = r.left + (r.width - live.width * k) / 2, y0 = r.top + (r.height - live.height * k) / 2
+  const ndc = new ar.THREE.Vector2(2 * (event.clientX - x0) / (live.width * k) - 1, 1 - 2 * (event.clientY - y0) / (live.height * k))
+  // the camera is a plain one with the photo's own lens (setFromCamera takes only three.js's standard ones), at the origin
+  const T = ar.THREE, through = new T.Vector3(ndc.x, ndc.y, 0.5).applyMatrix4(ar.camera.projectionMatrixInverse).normalize()
+  ar.ray = ar.ray || new T.Raycaster(); ar.ray.set(new T.Vector3(), through)
+  const found = ar.ray.intersectObjects(ar.objects.children, true)[0]
+  let node = found && found.object
+  while (node && node.parent !== ar.objects) node = node.parent
+  const name = node && node.userData.name
+  tip.hidden = !name
+  if (name) { const s = tip.parentElement.getBoundingClientRect(); tip.textContent = name
+              tip.style.left = event.clientX - s.left + 'px'; tip.style.top = event.clientY - s.top + 'px' }
+})
+document.querySelector('.stage').addEventListener('pointerleave', () => { $('hover').hidden = true })
+// a model drops as the server's physics (MuJoCo) worked out: its pose [x, y, z, qw, qx, qy, qz], 30 times a second,
+// from where it was let go to where it came to rest on the table or on another object
+const FRAME_MS = 1000 / 30
+function dropModels(now) {
+  ar.drops = (ar.drops || []).filter(d => {
+    const i = Math.min(d.path.length - 1, Math.floor((now - d.start) / FRAME_MS)), p = d.path[i]
+    d.node.position.set(p[0], p[1], p[2]); d.node.quaternion.set(p[4], p[5], p[6], p[3])
+    return i < d.path.length - 1
+  })
+}
+function setProjection(W, H) {     // three.js's projection from the photo's lens (its pixels scale with the video's)
+  const k = W / photoW, f = liveInfo.camera.focal * k, cx = liveInfo.camera.cx * k, cy = liveInfo.camera.cy * k, n = 0.02, far = 30
+  ar.K = { f, cx, cy }
+  ar.camera.projectionMatrix.set(2 * f / W, 0, 1 - 2 * cx / W, 0, 0, 2 * f / H, 2 * cy / H - 1, 0, 0, 0, -(far + n) / (far - n), -2 * far * n / (far - n), 0, 0, -1, 0)
+  ar.camera.projectionMatrixInverse.copy(ar.camera.projectionMatrix).invert()
+}
+function track(now) {
+  if (!ar || !ar.on) return
+  requestAnimationFrame(track)
+  const W = ar.live ? video.videoWidth : photoW, H = ar.live ? video.videoHeight : photoH
+  if (!W) return
+  if (ar.size !== W + 'x' + H) {
+    ar.size = W + 'x' + H; const w = Math.min(W, 1600); ar.renderer.setSize(w, Math.round(H * w / W), false); setProjection(W, H)
+  }
+  if (ar.live) {
+    const found = findBoard(video, W, H, 960), [onBoard, image] = found ? boardPoints(found.markers, liveInfo.board, liveInfo.tag_m) : [[]]
+    if (onBoard.length) { const pose = poseFromPoints(onBoard, image, ar.K); ar.pose = ar.pose ? blend(ar.pose, pose, SMOOTH) : pose; ar.lost = 0 }
+    else ar.lost++
+  }
+  ar.table.visible = Boolean(ar.pose) && (!ar.live || ar.lost < 30)   // live: about half a second without the tag
+  if (ar.pose) {
+    const T = ar.THREE, flip = new T.Matrix4().set(1, 0, 0, 0, 0, -1, 0, 0, 0, 0, -1, 0, 0, 0, 0, 1)   // camera axes -> three.js's
+    ar.table.matrix.copy(flip.multiply(new T.Matrix4().set(...ar.pose)).multiply(ar.tagMatrix))
+    if (ar.spin) {                                    // turn the table about its middle, seen from where the photo was taken
+      const [cx, cy] = ar.spin.centre, turn = (now - ar.spin.start) / 1000 * SPIN_RAD_S
+      ar.table.matrix.multiply(new T.Matrix4().makeTranslation(cx, cy, 0)).multiply(new T.Matrix4().makeRotationZ(turn))
+        .multiply(new T.Matrix4().makeTranslation(-cx, -cy, 0))
+    }
+    ar.table.matrixWorldNeedsUpdate = true
+    ar.sky.position.setFromMatrixColumn(ar.table.matrix, 2)             // the fill light's up is the table's up
+  }
+  playFlow(now)
+  dropModels(now)
+  ar.renderer.render(ar.scene, ar.camera)
+}
+function playFlow(now) {
+  // the first waiting object: on its heatmap, its bounding box rides the run that succeeded (the try the fill kept)
+  // from noise to its place, leaving faint boxes every few steps along a line. No run succeeded when a rule placed it:
+  // then the box just appears in its place
+  const item = flowQueue[0]
+  if (!item) return
+  const s = item.step, frames = s.where.flow, kept = s.where.kept, T = ar.THREE
+  if (!item.start) {
+    item.start = now; item.shown = 0; setNext(s.name)
+    revealed = Math.max(revealed, item.index + 1); if (!pinned) chosenStep = item.index; drawTrace()   // the right card, in step
+    if (ar.heat) ar.flow.remove(ar.heat)
+    if (s.heat) { ar.heat = tablePicture(s.heat, 0.001); ar.flow.add(ar.heat) }
+    item.mesh = objectNode(s.box, s.colour); item.mesh.userData.name = s.name; ar.objects.add(item.mesh)   // a box: the models come on OK
+    item.trail = new T.Group(); ar.flow.add(item.trail)
+    if (kept !== null && kept !== undefined)
+      item.trail.add(new T.Line(new T.BufferGeometry().setFromPoints(frames.map(f => new T.Vector3(f[kept][0], f[kept][1], f[kept][2]))),
+                                new T.LineBasicMaterial({ color: s.colour, transparent: true, opacity: 0.8 })))
+  }
+  const ruled = kept === null || kept === undefined, t = Math.min(1, (now - item.start) / (ruled ? RULE_MS : FLOW_MS))
+  if (ruled) placeNode(item.mesh, s.box[0], s.box[1], s.box[2], s.box[5], s.box[7])
+  else {
+    const f = t * (frames.length - 1), i = Math.min(frames.length - 2, Math.floor(f)), a = f - i
+    const at = k => frames[i][kept][k] * (1 - a) + frames[i + 1][kept][k] * a
+    for (; item.shown <= i; item.shown += GHOST_EVERY) {        // a faint box where the run was, every few steps
+      const g = frames[item.shown][kept], ghost = new T.Group(); ghost.add(frameBox(s.box, s.colour, 0.35))
+      placeNode(ghost, g[0], g[1], g[2], s.box[5], g[3]); item.trail.add(ghost)
+    }
+    // the box ends exactly in its place, turned the short way (a box looks the same after half a turn)
+    const end = frames[frames.length - 1][kept], turn = s.box[7] + Math.PI * Math.round((end[3] - s.box[7]) / Math.PI)
+    const g = Math.max(0, (t - (1 - SETTLE)) / SETTLE), mix = (p, q) => p + (q - p) * g * g * (3 - 2 * g)
+    placeNode(item.mesh, mix(at(0), s.box[0]), mix(at(1), s.box[1]), mix(at(2), s.box[2]), s.box[5], mix(at(3), turn))
+  }
+  if (t < 1) return
+  ar.flow.remove(item.trail); flowQueue.shift(); update()
+  if (!flowQueue.length) {
+    setNext(busy ? 'choosing…' : ''); revealed = trace.steps.length; if (!pinned) chosenStep = revealed - 1; drawTrace()
+    if (ar.final) { finish(ar.final); ar.final = null }
+  }
+}
 update()
 </script>
 </body>

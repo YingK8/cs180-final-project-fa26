@@ -24,3 +24,6 @@ data/
 .kaggle-outputs/
 kaggle.json
 *.log
+
+# HTTPS certificate and key for the demo on a phone
+yoko_experiments/demo_ui/*.pem
