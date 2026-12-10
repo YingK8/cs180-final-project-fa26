@@ -19,7 +19,6 @@ import argparse
 import base64
 import io
 import json
-import mimetypes
 import os
 import sys
 import secrets
@@ -30,7 +29,7 @@ from collections import OrderedDict
 from dataclasses import replace
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import parse_qs, unquote, urlparse
+from urllib.parse import parse_qs, urlparse
 
 import numpy as np
 from scipy import ndimage
@@ -47,7 +46,6 @@ from tablefill import draw, fill, model, render, theme
 
 HERE = Path(__file__).resolve().parent
 PAGE = HERE / 'index.html'
-RECORDINGS_FOLDER = HERE / 'recordings'      # videos for the page's Demos tab: drop .mp4 / .mov / .webm files in here
 PORT = 8766
 MAX_SESSIONS = 8
 MAX_PHOTOS = 8               # photos kept for silhouettes of edited boxes
@@ -680,47 +678,12 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
-    def recording_names(self):
-        return sorted(f.name for f in RECORDINGS_FOLDER.glob('*') if f.suffix.lower() in ('.mp4', '.mov', '.webm'))
-
-    def reply_recording(self, name):
-        if name not in self.recording_names():          # only a file the folder lists, so no path can leave it
-            return self.reply({'error': 'no such recording'}, status=404)
-        file = RECORDINGS_FOLDER / name
-        size = file.stat().st_size
-        first, last = 0, size - 1
-        asked = self.headers.get('Range', '')           # Safari only plays a video it can ask for in parts
-        if asked.startswith('bytes=') and ',' not in asked:
-            a, _, b = asked[len('bytes='):].partition('-')
-            try:
-                first, last = (int(a), min(int(b), last) if b else last) if a else (max(size - int(b), 0), last)
-            except ValueError:
-                asked = ''
-            if not 0 <= first <= last:
-                self.send_response(416); self.send_header('Content-Range', f'bytes */{size}'); self.end_headers()
-                return
-        self.send_response(206 if asked.startswith('bytes=') else 200)
-        self.send_header('Content-Type', mimetypes.guess_type(name)[0] or 'application/octet-stream')
-        self.send_header('Accept-Ranges', 'bytes')
-        self.send_header('Content-Length', str(last - first + 1))
-        if asked.startswith('bytes='):
-            self.send_header('Content-Range', f'bytes {first}-{last}/{size}')
-        self.end_headers()
-        with file.open('rb') as f:
-            f.seek(first)
-            left = last - first + 1
-            try:
-                while left > 0 and (chunk := f.read(min(left, 1 << 20))):
-                    self.wfile.write(chunk); left -= len(chunk)
-            except (BrokenPipeError, ConnectionResetError):   # the browser stops a part early when you seek
-                pass
-
     def do_GET(self):
         address = urlparse(self.path)
-        if address.path == '/api/recordings':
-            return self.reply(self.recording_names())
-        if address.path.startswith('/recordings/'):
-            return self.reply_recording(unquote(address.path[len('/recordings/'):]))
+        if address.path.startswith('/demo_photos/'):     # the saved photos behind the page's upload button
+            saved = {f.name: f for f in (HERE / 'demo_photos').glob('*.jpeg')}     # only a file the folder lists
+            if address.path[len('/demo_photos/'):] in saved:
+                return self.reply(saved[address.path[len('/demo_photos/'):]].read_bytes(), 'image/jpeg')
         if address.path == '/':
             return self.reply(PAGE.read_bytes(), 'text/html; charset=utf-8')
         if address.path == '/manifest.json':

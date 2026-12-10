@@ -259,6 +259,6 @@ library. They check:
 - "add" places new objects on the free table, not on top of objects already placed.
 - The light and shadows are Grant's fixed light, not the room's.
 
-## Recorded demos
+## Saved demo photos
 
-The page has two tabs, **Live** and **Demos**. Demos plays every `.mp4`, `.mov` or `.webm` file in `recordings/` (make the folder next to `app.py`); the caption is the file name.
+The upload button opens a small menu: the photos in `demo_photos/` (named in `DEMO_PHOTOS` in `index.html`), or a photo of your own.

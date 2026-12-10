@@ -20,18 +20,6 @@
   body { margin: 0; background: #000; color: var(--ink); font: 15px/1.4 Penlore, system-ui, -apple-system, "Segoe UI", sans-serif;
          display: flex; flex-direction: column; height: 100dvh; overflow: hidden;
          padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left) }
-  header { padding: 14px 24px 10px }
-  header { display: flex; align-items: center; gap: 18px }
-  h1 { margin: 0; font-size: 17px; color: #fff }
-  #tabs { display: flex; gap: 4px }
-  #tabs button { border: 0; background: none; color: #aaa; padding: 3px 12px }
-  #tabs button[aria-selected=true] { background: #fff; color: var(--ink) }
-  #demos { flex: 1; min-height: 0; overflow-y: auto; padding: 0 24px 24px; display: grid; gap: 20px; align-content: start;
-           grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr)) }
-  #demos figure { margin: 0; background: #fff; border-radius: var(--r); overflow: hidden }
-  #demos video { display: block; width: 100%; aspect-ratio: 16 / 9; background: #000 }
-  #demos figcaption { padding: 10px 18px 12px; font-weight: 500 }
-  #demos p { margin: 0; color: #aaa }
   button, select { font: inherit; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line); background: #fff; color: var(--ink); cursor: pointer }
   button.primary { background: var(--accent); border-color: var(--accent); color: #fff }
   button:disabled { opacity: .5; cursor: default }
@@ -43,6 +31,11 @@
   #upload-button { position: absolute; bottom: calc(var(--r) - var(--b) / 2); right: calc(var(--r) - var(--b) / 2 + 150px + 8px); width: var(--b); height: var(--b); padding: 0;
                    border: 0; border-radius: 50%; background: #000; color: #fff; box-shadow: 0 2px 10px #0005; display: grid; place-items: center }
   #upload-button svg { width: 17px; height: 17px }
+  /* the upload button's menu: the saved demo photos, then a photo of your own */
+  #demo-menu { position: absolute; bottom: calc(var(--r) + var(--b) / 2 + 8px); right: calc(var(--r) - var(--b) / 2); padding: 8px; display: flex; gap: 8px; align-items: stretch;
+               background: #fff; border-radius: 18px; box-shadow: 0 2px 14px #0005; animation: fade .2s ease; z-index: 2 }
+  #demo-menu button { padding: 0; border: 0; border-radius: 12px; overflow: hidden; background: var(--soft); min-width: 96px; height: 72px }
+  #demo-menu img { display: block; height: 100%; aspect-ratio: 4 / 3; object-fit: cover }
   #cam { position: absolute; bottom: calc(var(--r) - var(--b) / 2); right: calc(var(--r) - var(--b) / 2); max-width: calc(100% - 2 * var(--r) - 56px);
          width: 150px; border-radius: calc(var(--b) / 2); background: var(--accent); color: #fff; box-shadow: 0 2px 10px #0005; overflow: hidden;
          display: flex; flex-direction: column-reverse;
@@ -64,7 +57,7 @@
   #cam-list button[aria-selected=true] { background: var(--soft); font-weight: 600 }
 
   /* cards with rounded edges on a dark grey page (it is projected) */
-  .layout { flex: 1; min-height: 0; display: flex; justify-content: center; padding: 0 24px 24px }
+  .layout { flex: 1; min-height: 0; display: flex; justify-content: center; padding: 24px }
   .stage { flex: 0 1 auto; height: 100%; aspect-ratio: var(--aspect, 4 / 3); min-width: 0; position: relative;   /* full height, as wide as the camera's picture */
           border-radius: var(--r); border: var(--edge); overflow: hidden; background: #fff; transition: flex .5s ease }
   .stage > video, .stage > canvas, .stage > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain }
@@ -102,6 +95,10 @@
   #cam:is([data-state=shoot], [data-state=retake]):not(.open) { background: #fff; color: #000 }
   #cam.light:is([data-state=shoot], [data-state=retake]):not(.open) { background: #000; color: #fff }
   #cam.cheer { animation: cheer .5s ease-out }
+  /* 🎉: confetti and glitter falling over the stage */
+  .confetti { position: absolute; top: -16px; z-index: 4; pointer-events: none; animation: confetti linear forwards }
+  .confetti.glitter { border-radius: 50%; box-shadow: 0 0 6px 1px currentColor }
+  @keyframes confetti { 50% { translate: var(--sway) calc(var(--fall) / 2) } to { translate: 0 var(--fall); rotate: var(--spin); opacity: .7 } }
   @keyframes cheer { 30% { transform: scale(1.25) rotate(-12deg) } 60% { transform: scale(.95) rotate(8deg) } }
   #status { position: absolute; top: calc(var(--r) - var(--b) / 2 + 4px); left: calc(var(--r) - var(--b) / 2); max-width: calc(55% - var(--r)); margin: 0;
             padding: 5px 12px; border-radius: 16px; background: #fffe; font-size: 14px; box-shadow: 0 2px 10px #0003 }
@@ -156,6 +153,13 @@
   .num { font-variant-numeric: tabular-nums; text-align: right }
   .boost { font-variant-numeric: tabular-nums; font-size: 13px; padding: 0 6px; border-radius: 999px; text-align: center; opacity: 0; transition: opacity .4s }
   .conditioned .boost { opacity: 1 }
+  /* the draw: one strip of all the odds, each type as wide as its chance; the type is drawn at random along it */
+  #draw { margin: 10px 0 2px }
+  #draw .strip { display: flex; gap: 1px; height: 14px; border-radius: 7px; overflow: hidden; background: #eef0f2 }
+  #draw .strip i { background: #c3c9ce; min-width: 1px }
+  #draw .strip i.chosen { background: #2f9e57 }
+  #draw p { margin: 6px 0 0; font-size: 12.5px; color: var(--muted) }
+  #draw b { color: var(--ink) }
   .boost.up { background: #1f7ae0; color: #fff; font-weight: 600 }
   .boost.down { background: #e5322d; color: #fff; font-weight: 600 }
   .pills { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 8px; font-size: 14px }
@@ -180,10 +184,6 @@
 </style>
 </head>
 <body>
-<header><h1>Fill this table</h1>
-  <div id="tabs" role="tablist"><button type="button" role="tab" aria-selected="true" aria-controls="layout" data-tab="layout">Live</button><button type="button" role="tab" aria-selected="false" aria-controls="demos" data-tab="demos">Demos</button></div>
-</header>
-<section id="demos" hidden aria-label="Pre-recorded demos"></section>
 <div class="layout" id="layout">
   <main class="stage">
     <p id="empty">Connect a camera, then photograph a table from the front and a little above.</p>
@@ -194,8 +194,9 @@
     <p id="hover" class="pill" hidden></p>
     <p id="next" hidden aria-live="polite"></p>
     <div id="corner"><label id="tims" hidden title="On: Tim’s matching picks each box’s 3D model. Off: each box gets the model its size came from. Flip it after ✓ to place the models again the other way">Tim’s <input type="checkbox" id="tims-on" role="switch"></label></div>
-    <button id="upload-button" type="button" aria-label="Upload a photo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4M7 9l5-5 5 5M5 15v4a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-4"/></svg></button>
+    <button id="upload-button" type="button" aria-label="Use a saved demo photo, or upload one" aria-haspopup="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4M7 9l5-5 5 5M5 15v4a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-4"/></svg></button>
     <input type="file" id="upload" accept="image/*" hidden>
+    <div id="demo-menu" hidden></div>
     <div id="cam">
       <button id="cam-toggle" type="button" aria-expanded="false">Connect camera</button>
       <ul id="cam-list" role="listbox" aria-label="Cameras"></ul>
@@ -213,6 +214,7 @@
     <img id="above" hidden alt="">
     <h3 id="class-title" hidden>Next object likelihood</h3>
     <div id="odds" class="bars" aria-label="The odds of each item: the model alone, then rescaled by your prompt"></div>
+    <div id="draw" hidden><div class="strip" role="img"></div><p></p></div>
     <h3 id="support-title" hidden>Support head softmax</h3>
     <div id="support" class="bars"></div>
     <div class="now">
@@ -245,21 +247,19 @@ function show(view) {             // what fills the stage: 'empty', 'video', 'ph
   $('result').hidden = view !== 'result' && view !== 'still'; $('live').hidden = !['live', 'still', 'spin'].includes(view)
 }
 
-// ---- tabs: the live app, or the recorded demos (the videos in demo_ui/recordings/) ----
-for (const tab of $('tabs').children) tab.onclick = async () => {
-  for (const other of $('tabs').children) other.setAttribute('aria-selected', String(other === tab))
-  const demos = tab.dataset.tab === 'demos'
-  $('layout').hidden = demos; $('demos').hidden = !demos
-  for (const playing of $('demos').querySelectorAll('video')) playing.pause()
-  if (!demos || $('demos').childElementCount) return
-  const names = await fetch('/api/recordings').then(r => r.json()).catch(() => [])
-  if (!names.length) { const none = document.createElement('p'); none.textContent = 'No recordings yet. Put .mp4, .mov or .webm files in demo_ui/recordings/.'; return $('demos').append(none) }
-  $('demos').append(...names.map(name => {
-    const figure = document.createElement('figure'), film = document.createElement('video'), caption = document.createElement('figcaption')
-    film.controls = true; film.preload = 'metadata'; film.playsInline = true; film.src = '/recordings/' + encodeURIComponent(name)
-    caption.textContent = name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ')
-    figure.append(film, caption); return figure
-  }))
+function confetti() {              // 🎉: paper and glitter fall over the stage, then remove themselves
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return
+  const stage = document.querySelector('.stage'), colours = ['#e5322d', '#1f7ae0', '#2f9e57', '#f5b301', '#c04fd6', '#ff7a1a']
+  for (let i = 0; i < 140; i++) {
+    const bit = document.createElement('i'), glitter = i % 3 === 0, size = glitter ? 3 + Math.random() * 3 : 6 + Math.random() * 6
+    bit.className = 'confetti' + (glitter ? ' glitter' : '')
+    bit.style.cssText = `left:${Math.random() * 100}%;width:${size}px;height:${glitter ? size : size * 0.5}px;` +
+      `background:${glitter ? '#ffc93c' : colours[i % colours.length]};color:#ffd257;` +
+      `--fall:${stage.clientHeight + 40}px;--sway:${(Math.random() - 0.5) * 120}px;--spin:${(Math.random() - 0.5) * 1440}deg;` +
+      `animation-duration:${1.8 + Math.random() * 1.8}s;animation-delay:${Math.random() * 0.6}s`
+    bit.onanimationend = () => bit.remove()
+    stage.append(bit)
+  }
 }
 
 // ---- camera ----
@@ -306,7 +306,7 @@ $('cam-toggle').onclick = async () => {
     return skipFlows()
   }
   if (state === 'done') return placeModels()                    // OK: the boxes become 3D models
-  if (state === 'again') { const c = $('cam'); c.classList.remove('cheer'); void c.offsetWidth; c.classList.add('cheer'); return }   // 🎉
+  if (state === 'again') { const c = $('cam'); c.classList.remove('cheer'); void c.offsetWidth; c.classList.add('cheer'); confetti(); return }   // 🎉
   if (state === 'retake') return startCamera()
   await startCamera()                                           // any camera first: the cameras' names need access
   if (stream) await usePhoneCamera()                            // then only the phone's
@@ -349,8 +349,21 @@ if (navigator.mediaDevices) navigator.mediaDevices.ondevicechange = async () => 
   const phone = phoneCamera()                                   // the iPhone came near while another camera was live
   if (stream && !photo && phone && phone.deviceId !== cameraId) startCamera(phone.deviceId)
 }
-$('upload-button').onclick = () => { $('upload').removeAttribute('capture'); $('upload').click() }
-document.addEventListener('pointerdown', event => { if (!$('cam').contains(event.target)) openCameras(false) })
+const DEMO_PHOTOS = ['IMG_2793.jpeg', 'IMG_2794.jpeg']     // in demo_photos/, next to this page
+$('demo-menu').append(...DEMO_PHOTOS.map((name, i) => {
+  const b = document.createElement('button'), thumb = new Image()
+  b.type = 'button'; b.setAttribute('aria-label', `Saved demo photo ${i + 1}`); thumb.src = '/demo_photos/' + name; thumb.alt = ''
+  b.onclick = () => { $('demo-menu').hidden = true; stopCamera(); usePhoto(thumb, thumb.naturalWidth, thumb.naturalHeight) }
+  b.append(thumb); return b
+}), Object.assign(document.createElement('button'), {
+  type: 'button', textContent: 'Upload…',
+  onclick: () => { $('demo-menu').hidden = true; $('upload').removeAttribute('capture'); $('upload').click() },
+}))
+$('upload-button').onclick = () => { $('demo-menu').hidden = !$('demo-menu').hidden }
+document.addEventListener('pointerdown', event => {
+  if (!$('cam').contains(event.target)) openCameras(false)
+  if (!$('demo-menu').contains(event.target) && !$('upload-button').contains(event.target)) $('demo-menu').hidden = true
+})
 $('upload').onchange = () => {
   const file = $('upload').files[0]
   $('upload').removeAttribute('capture')
@@ -563,6 +576,7 @@ function update() {
   $('cam-toggle').setAttribute('aria-label', open ? 'Choose a camera' : { connect: 'Connect camera', shoot: 'Take photo', retake: 'Retake',
     stop: 'Stop filling and show the result', done: 'OK: place the 3D models', again: 'Done!' }[state])
   $('upload-button').hidden = Boolean(stream) || Boolean(photo) || open
+  if ($('upload-button').hidden) $('demo-menu').hidden = true
   $('again').hidden = !photo || marking || state === 'stop'    // back, top left: to the marked photo, then to a new photo
   $('again').setAttribute('aria-label', session ? 'Back to the table outline' : 'Take a new photo'); $('again').title = $('again').getAttribute('aria-label')
   $('tims').hidden = !photo                                   // ✓ uses it; flipped after ✓, it places the models again
@@ -675,7 +689,7 @@ function drawTrace() {
   if (key === oddsShown) return                               // already drawn (and maybe still animating)
   oddsShown = key
   clearTimeout(drawTrace.timer)
-  $('odds').innerHTML = ''; $('odds').classList.remove('conditioned'); $('support').innerHTML = ''
+  $('odds').innerHTML = ''; $('odds').classList.remove('conditioned'); $('support').innerHTML = ''; $('draw').hidden = true
   $('support-title').hidden = !(s && s.kind === 'object')
   $('class-title').hidden = !(s && s.kind === 'object' && s.odds.length)
   $('above').hidden = !(s && s.images)
@@ -699,7 +713,21 @@ function drawTrace() {
     const before = slide && new Map([...rows].map(([r, x]) => [r, x.row.offsetTop]))
     $('odds').classList.add('conditioned')
     for (const [r, x] of rows) { x.fill.style.width = (100 * r.p / top) + '%'; x.num.textContent = pct(r.p) }
-    for (const r of [...rows.keys()].sort((a, b) => b.p - a.p)) $('odds').append(rows.get(r).row)     // re-sort
+    const sorted = [...rows.keys()].sort((a, b) => b.p - a.p), won = sorted.find(r => r.chosen)
+    for (const r of sorted) $('odds').append(rows.get(r).row)     // re-sort
+    // the draw itself: the type is not the top bar but a random pick along this strip, so a wide segment wins often, not always
+    const [strip, why] = $('draw').children
+    strip.replaceChildren(...sorted.map(r => {
+      const part = document.createElement('i'); part.style.width = 100 * r.p + '%'; part.title = `${r.name} ${pct(r.p)}`; part.className = r.chosen ? 'chosen' : ''; return part
+    }))                                                          // what is left of the strip, in the lighter grey, is every type not listed
+    if (won) {
+      const reasons = [won.score !== undefined && `prompt score ${won.score.toFixed(2)}`, won.copies > 0 && `${won.copies} already placed`].filter(Boolean).join(', ')
+      strip.setAttribute('aria-label', `The odds as one strip; ${won.name} takes ${pct(won.p)} of it`)
+      why.innerHTML = ''
+      why.append('Drawn at random along the strip: ', Object.assign(document.createElement('b'), { textContent: won.name }),
+        ` had ${pct(won.p)}. Model alone ${pct(won.model_p || 0)}${won.boost !== undefined ? `, ${times(won.boost)}${reasons ? ` (${reasons})` : ''}` : ''}, then all odds rescaled to 100%.`)
+    }
+    $('draw').hidden = !won
     if (slide) for (const [r, x] of rows) {                     // slide each row from where it was
       x.row.style.transition = 'none'; x.row.style.transform = `translateY(${before.get(r) - x.row.offsetTop}px)`
       requestAnimationFrame(() => requestAnimationFrame(() => { x.row.style.transition = ''; x.row.style.transform = '' }))
@@ -1011,8 +1039,10 @@ function track(now) {
       if (!spin.drag) spin.turn += (now - spin.last) / 1000 * SPIN_RAD_S      // held still while it is dragged
       spin.last = now
       const middle = new T.Vector3(cx, cy, 0).applyMatrix4(ar.table.matrix)   // the table's middle, as the camera sees it
+      // level: the photo's camera may lean to a side, so roll the view until the table's up has no sideways part on screen
+      const up = new T.Vector3().setFromMatrixColumn(ar.table.matrix, 2), roll = Math.atan2(up.x, up.y)
       ar.table.matrix.premultiply(new T.Matrix4().makeTranslation(-middle.x, -middle.y, -middle.z))
-        .premultiply(new T.Matrix4().makeRotationX(spin.tip)).premultiply(new T.Matrix4().makeTranslation(middle.x, middle.y, middle.z))
+        .premultiply(new T.Matrix4().makeRotationZ(roll)).premultiply(new T.Matrix4().makeRotationX(spin.tip)).premultiply(new T.Matrix4().makeTranslation(middle.x, middle.y, middle.z))
         .multiply(new T.Matrix4().makeTranslation(cx, cy, 0)).multiply(new T.Matrix4().makeRotationZ(spin.turn))
         .multiply(new T.Matrix4().makeTranslation(-cx, -cy, 0))
     }
