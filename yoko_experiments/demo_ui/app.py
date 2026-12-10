@@ -19,6 +19,7 @@ import argparse
 import base64
 import io
 import json
+import mimetypes
 import os
 import sys
 import secrets
@@ -29,7 +30,7 @@ from collections import OrderedDict
 from dataclasses import replace
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import parse_qs, urlparse
+from urllib.parse import parse_qs, unquote, urlparse
 
 import numpy as np
 from scipy import ndimage
@@ -46,6 +47,7 @@ from tablefill import draw, fill, model, render, theme
 
 HERE = Path(__file__).resolve().parent
 PAGE = HERE / 'index.html'
+RECORDINGS_FOLDER = HERE / 'recordings'      # videos for the page's Demos tab: drop .mp4 / .mov / .webm files in here
 PORT = 8766
 MAX_SESSIONS = 8
 MAX_PHOTOS = 8               # photos kept for silhouettes of edited boxes
@@ -91,17 +93,9 @@ def tim_bridge():
     return bridge
 
 
-DROP_M = 0.04               # the models are let go this far above their places,
-DROP_TILT = 0.15            # tipped up to this (radians),
-SETTLE_S = 2.5              # and simulated for at most this long,
+PIECES_FOLDER = HERE / '.collision_pieces'     # one .npz per 3D model: its convex pieces, worked out once
+SETTLE_S = 2.5              # the models, set in their places, are simulated for at most this long,
 FPS = 30                    # their poses sent this many times a second
-
-
-def quat_product(a, b):
-    """a then b, both w x y z."""
-    w1, x1, y1, z1 = a; w2, x2, y2, z2 = b
-    return np.array([w1 * w2 - x1 * x2 - y1 * y2 - z1 * z2, w1 * x2 + x1 * w2 + y1 * z2 - z1 * y2,
-                     w1 * y2 - x1 * z2 + y1 * w2 + z1 * x2, w1 * z2 + x1 * y2 - y1 * x2 + z1 * w2])
 
 
 TOP_PX = 900                 # the flattened table top's long side
@@ -175,6 +169,7 @@ class Session:
         self.brain, self.pictures, self.notes = None, {}, []
         self.tag_from_table, self.factor = None, 1.0     # set when the photo has the tag
         self.matches = []                                # Tim's choice per box, when the OK used it
+        self.own_models = None                           # (the result with Tim's models, the models it had before)
         self.paths, self.paths_for = [], None            # each model's simulated drop (App.settle), for that result
 
     def where(self, k):
@@ -245,6 +240,7 @@ class App:
         self.models_found = base is not None
         self.library = E.StyledLibrary(base if base is not None else E.BoxLibrary())
         self.bridge, self.shape_index = None, None   # Tim's matching, loaded on its first use
+        self.pieces = {}                                 # model uid: its convex pieces for the physics (collision_pieces)
         self.brain_kind, self.client = brain_kind, client
         self.sessions = OrderedDict()
         self.photos = OrderedDict()                  # photo id -> (pixels, factor), for silhouettes of edited boxes
@@ -352,9 +348,9 @@ class App:
         return self.mesh_info(uid, session.result.boxes[k], match)
 
     def settle(self, session):
-        """Real physics for the drop: Tim's MuJoCo scene (stackgen/sim.py), every 3D model as the convex hull of its
-        triangles, let go DROP_M above its place and tipped up to DROP_TILT, all at once onto the table (the floor,
-        z = 0) and onto each other. Per object its pose [x, y, z, qw, qx, qy, qz] FPS times a second until all are
+        """Real physics once the models are in place: Tim's MuJoCo scene (stackgen/sim.py), every 3D model as convex
+        pieces that keep its hollows (collision_pieces), starting at rest exactly where the fill put it (the page lowers it there first, as an
+        animation), then gravity for all at once: on the table (the floor, z = 0) and on each other. Per object its pose [x, y, z, qw, qx, qy, qz] FPS times a second until all are
         still (None without a model). All None without MuJoCo or if the simulation blows up."""
         n = len(session.result.boxes)
         try:
@@ -362,25 +358,19 @@ class App:
             from stackgen import assets as tim_assets, sim
             import trimesh
         except (ValueError, ImportError) as error:
-            print(f'No physics for the drop: {error}')
+            print(f'No physics for the models: {error}')
             return [None] * n
-        rng = np.random.default_rng(session.seed)
         placements, objects = [], []
         for k, box in enumerate(session.result.boxes):
             info = self.mesh_of(session, k)
             if info is None:
                 continue
-            points = np.concatenate([part.positions for part in self.library.base.model(info['uid']).parts])
-            points = points[rng.choice(len(points), min(len(points), 3000), replace=False)]
             fit = np.asarray(info['fit'])
-            hull = trimesh.Trimesh(points @ fit[:3, :3].T + fit[:3, 3]).convex_hull      # in the object's own frame
+            hulls = [trimesh.Trimesh(piece @ fit[:3, :3].T + fit[:3, 3]).convex_hull for piece in self.collision_pieces(info['uid'])]   # in the object's own frame
             name = f'demo-{id(session)}-{k}-{info["uid"]}'
-            sim.register_asset(tim_assets.asset_from_pieces(name, '', [(hull.vertices, hull.faces)], n_points=64))
+            sim.register_asset(tim_assets.asset_from_pieces(name, '', [(hull.vertices, hull.faces) for hull in hulls], n_points=64))
             x, y, z, _, _, height, _, yaw = (float(v) for v in box)
-            axis, tilt = rng.uniform(0, 2 * np.pi), rng.uniform(0, DROP_TILT)
-            turn = np.array([np.cos(yaw / 2), 0, 0, np.sin(yaw / 2)])
-            tip = np.array([np.cos(tilt / 2), np.cos(axis) * np.sin(tilt / 2), np.sin(axis) * np.sin(tilt / 2), 0])
-            placements.append(sim.Placement(name, np.array([x, y, z - height / 2 + DROP_M]), quat_product(turn, tip)))
+            placements.append(sim.Placement(name, np.array([x, y, z - height / 2]), np.array([np.cos(yaw / 2), 0, 0, np.sin(yaw / 2)])))
             objects.append(k)
         if not placements:
             return [None] * n
@@ -390,7 +380,7 @@ class App:
             scene.step(round(1 / FPS / scene.timestep))
             frames.append(scene.poses())
             if not np.isfinite(frames[-1]).all() or np.abs(frames[-1][:, :3] - frames[0][:, :3]).max() > 0.5:
-                print('The drop blew up in the physics; the models are put in place without it.')
+                print('The physics blew up; the models stay where the fill put them.')
                 return [None] * n
         frames = np.array(frames)
         moving = np.flatnonzero(np.abs(frames - frames[-1]).max(axis=(1, 2)) > 1e-4)       # cut the still end
@@ -399,6 +389,33 @@ class App:
         for j, k in enumerate(objects):
             paths[k] = frames[:, j].round(5).tolist()
         return paths
+
+    def collision_pieces(self, uid):
+        """The model's shape for the physics, in its own frame: convex pieces (each its corner points) that keep its
+        hollows, so a bowl stays a bowl and things rest inside it. CoACD with Tim's settings (build_assets.coacd_hulls);
+        slow the first time a model is met (a bowl: 20 s), so kept in memory and in PIECES_FOLDER. Without CoACD
+        (start the app with --with coacd): the model's one convex hull, as a filled lump."""
+        if uid in self.pieces:
+            return self.pieces[uid]
+        file = PIECES_FOLDER / f'{uid}.npz'
+        if file.exists():
+            with np.load(file) as saved:
+                pieces = [saved[key] for key in saved.files]
+        else:
+            points = np.concatenate([part.positions for part in self.library.base.model(uid).parts]).astype(float)
+            try:
+                import trimesh
+                from stackgen import build_assets
+                mesh = trimesh.Trimesh(points, np.arange(len(points)).reshape(-1, 3))
+                mesh.merge_vertices()                                  # the model comes as separate triangles
+                pieces = [v for v in build_assets.coacd_hulls(np.asarray(mesh.vertices), np.asarray(mesh.faces)) if len(v) >= 4]
+            except ImportError as error:
+                print(f'No CoACD, so {uid} collides as its convex hull: restart the app with --with coacd ({error}).')
+                return [points]                                        # not kept: CoACD may be there next time
+            PIECES_FOLDER.mkdir(exist_ok=True)
+            np.savez_compressed(file, *pieces)
+        self.pieces[uid] = pieces
+        return pieces
 
     def mesh_info(self, uid, box, match=None):
         """An object's 3D model for the live view: its uid (served at /mesh/<uid>.glb) and the 4x4 from the model's
@@ -417,15 +434,23 @@ class App:
 
     def place_models(self, request):
         """The OK after a fill: the boxes become 3D models. tims: Tim's choice for every box at once
-        (bridge.choose_real), now that the whole table is known; else each box's own model."""
+        (bridge.choose_real), now that the whole table is known; else each box's own model. Asked again (the switch
+        flipped after the OK), it places them anew the other way."""
         session = self.sessions.get(request.get('session'))
         if session is None:
             raise KeyError('That table is no longer here (the app keeps the last few). Fill it again.')
-        if request.get('tims') and not session.models_placed:
-            session.matches = self.match_scene(session.result, session.seed)
-            if session.matches:
-                session.result = replace(session.result, models=[c.asset_id for c in session.matches])
-                self.draw_pictures(session)
+        changed = False
+        # ponytail: after a chat edit the result is a new one, so its own models can no longer be brought back
+        if session.own_models and session.own_models[0] is session.result:      # back to each box's own model
+            session.result, session.matches, session.own_models, changed = replace(session.result, models=session.own_models[1]), [], None, True
+        if request.get('tims'):
+            matches = self.match_scene(session.result, session.seed)
+            if matches:
+                own = session.result.models
+                session.matches, session.result = matches, replace(session.result, models=[c.asset_id for c in matches])
+                session.own_models, changed = (session.result, own), True
+        if changed:
+            self.draw_pictures(session)
         session.models_placed = True
         session.paths, session.paths_for = self.settle(session), session.result
         return self.describe(session, trace=False)
@@ -655,8 +680,47 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
+    def recording_names(self):
+        return sorted(f.name for f in RECORDINGS_FOLDER.glob('*') if f.suffix.lower() in ('.mp4', '.mov', '.webm'))
+
+    def reply_recording(self, name):
+        if name not in self.recording_names():          # only a file the folder lists, so no path can leave it
+            return self.reply({'error': 'no such recording'}, status=404)
+        file = RECORDINGS_FOLDER / name
+        size = file.stat().st_size
+        first, last = 0, size - 1
+        asked = self.headers.get('Range', '')           # Safari only plays a video it can ask for in parts
+        if asked.startswith('bytes=') and ',' not in asked:
+            a, _, b = asked[len('bytes='):].partition('-')
+            try:
+                first, last = (int(a), min(int(b), last) if b else last) if a else (max(size - int(b), 0), last)
+            except ValueError:
+                asked = ''
+            if not 0 <= first <= last:
+                self.send_response(416); self.send_header('Content-Range', f'bytes */{size}'); self.end_headers()
+                return
+        self.send_response(206 if asked.startswith('bytes=') else 200)
+        self.send_header('Content-Type', mimetypes.guess_type(name)[0] or 'application/octet-stream')
+        self.send_header('Accept-Ranges', 'bytes')
+        self.send_header('Content-Length', str(last - first + 1))
+        if asked.startswith('bytes='):
+            self.send_header('Content-Range', f'bytes {first}-{last}/{size}')
+        self.end_headers()
+        with file.open('rb') as f:
+            f.seek(first)
+            left = last - first + 1
+            try:
+                while left > 0 and (chunk := f.read(min(left, 1 << 20))):
+                    self.wfile.write(chunk); left -= len(chunk)
+            except (BrokenPipeError, ConnectionResetError):   # the browser stops a part early when you seek
+                pass
+
     def do_GET(self):
         address = urlparse(self.path)
+        if address.path == '/api/recordings':
+            return self.reply(self.recording_names())
+        if address.path.startswith('/recordings/'):
+            return self.reply_recording(unquote(address.path[len('/recordings/'):]))
         if address.path == '/':
             return self.reply(PAGE.read_bytes(), 'text/html; charset=utf-8')
         if address.path == '/manifest.json':

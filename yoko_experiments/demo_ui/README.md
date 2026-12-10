@@ -57,7 +57,10 @@ While it fills, the screen splits into two cards.
   Grant's fill), so it fits its box. With the "Tim's" switch on (top right, shown with the ✓), Tim's
   `bridge.choose_real` picks them instead, for the whole table at once: nearest in size after one scale, a bonus for
   the box's own class, a flat top under anything stacked, a penalty for reuse. That needs MuJoCo: start the app with
-  `--with mujoco` added.
+  `--with mujoco` added. Each model is first lowered into its place (an animation); only when all rest there does
+  gravity come on (MuJoCo). With `--with coacd` too, a model collides as convex pieces that keep its hollows (a bowl
+  stays a bowl; worked out once per model, about 20 s for a bowl, then kept in `.collision_pieces/`); without it, as
+  its one convex hull.
 - **Right: the model's card, in step with the animation.** It moves to the next object only when the left
   card's animation for it is done; the model runs ahead in the background. Pills: the item, its size, its
   chance. The odds show the model alone for a second, then each bar rescales by the prompt and the rows re-sort,
@@ -255,3 +258,7 @@ library. They check:
   to a laptop's open screen.
 - "add" places new objects on the free table, not on top of objects already placed.
 - The light and shadows are Grant's fixed light, not the room's.
+
+## Recorded demos
+
+The page has two tabs, **Live** and **Demos**. Demos plays every `.mp4`, `.mov` or `.webm` file in `recordings/` (make the folder next to `app.py`); the caption is the file name.

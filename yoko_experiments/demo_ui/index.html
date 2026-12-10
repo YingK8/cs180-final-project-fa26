@@ -21,10 +21,22 @@
          display: flex; flex-direction: column; height: 100dvh; overflow: hidden;
          padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left) }
   header { padding: 14px 24px 10px }
+  header { display: flex; align-items: center; gap: 18px }
   h1 { margin: 0; font-size: 17px; color: #fff }
+  #tabs { display: flex; gap: 4px }
+  #tabs button { border: 0; background: none; color: #aaa; padding: 3px 12px }
+  #tabs button[aria-selected=true] { background: #fff; color: var(--ink) }
+  #demos { flex: 1; min-height: 0; overflow-y: auto; padding: 0 24px 24px; display: grid; gap: 20px; align-content: start;
+           grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr)) }
+  #demos figure { margin: 0; background: #fff; border-radius: var(--r); overflow: hidden }
+  #demos video { display: block; width: 100%; aspect-ratio: 16 / 9; background: #000 }
+  #demos figcaption { padding: 10px 18px 12px; font-weight: 500 }
+  #demos p { margin: 0; color: #aaa }
   button, select { font: inherit; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line); background: #fff; color: var(--ink); cursor: pointer }
   button.primary { background: var(--accent); border-color: var(--accent); color: #fff }
   button:disabled { opacity: .5; cursor: default }
+  button { transition: transform .1s ease }
+  button:not(:disabled):active { transform: scale(.94) }
   :focus-visible { outline: 3px solid #2b7bd6; outline-offset: 2px }
   /* bottom right: the camera pill, its end centred on the rounded corner, with upload to its left. Once the camera is on, the pill becomes
      the shutter on that corner: solid white to take the photo, ↺ to retake, red with a square while it fills, a tick */
@@ -48,6 +60,7 @@
   @keyframes fade { from { opacity: 0 } }
   #cam-list button { width: 100%; border: 0; border-radius: 12px; background: none; text-align: left; padding: 6px 10px;
                      white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+  #cam-list button:hover { background: var(--soft) }
   #cam-list button[aria-selected=true] { background: var(--soft); font-weight: 600 }
 
   /* cards with rounded edges on a dark grey page (it is projected) */
@@ -56,14 +69,15 @@
           border-radius: var(--r); border: var(--edge); overflow: hidden; background: #fff; transition: flex .5s ease }
   .stage > video, .stage > canvas, .stage > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain }
   #photo { touch-action: none }
+  .stage.spinning { touch-action: none; cursor: grab }       /* the turning table: drag it */
   #edge-input { position: absolute; width: 92px; height: 28px; margin: -14px 0 0 -46px; border: 2px solid var(--ink); border-radius: 14px;
                 padding: 0 10px; font: inherit; text-align: center; background: #fff; z-index: 5 }
   #live { pointer-events: none }
-  #empty { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; color: #888; text-align: center; padding: 24px }
+  #empty { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; color: var(--muted); font-size: 17px; text-align: center; padding: 24px 15% }
   #hover { position: absolute; margin: 0; transform: translate(12px, -130%); pointer-events: none; z-index: 4; white-space: nowrap;
            padding: 3px 10px; border-radius: 999px; background: #fff; color: var(--ink); font-weight: 600; box-shadow: 0 2px 8px #0006 }
   #hover[hidden] { display: none }
-  /* top right: the next object, then Tim's switch on the corner */
+  /* top right: Tim's switch on the corner */
   #corner { position: absolute; top: calc(var(--r) - var(--b) / 2); right: calc(var(--r) - var(--b) / 2); display: flex; gap: 8px; z-index: 3 }
   #tims { height: var(--b); margin: 0;
           padding: 0 8px 0 16px; border-radius: calc(var(--b) / 2); background: #fff; color: var(--ink); font-weight: 600;
@@ -75,9 +89,11 @@
                        box-shadow: 0 1px 3px #0006; transition: transform .2s }
   #tims input:checked { background: var(--accent) }
   #tims input:checked::after { transform: translateX(16px) }
-  #next { height: var(--b); margin: 0; padding: 0 16px;
-          border-radius: calc(var(--b) / 2); background: #2f9e57; color: #fff; font-weight: 600; display: flex; align-items: center;
-          box-shadow: 0 2px 10px #0005; animation: pop .25s ease-out }
+  /* the next object: centred along the bottom, where the prompt was before it shrank away */
+  #next { position: absolute; bottom: calc(var(--inset) + (var(--d) - var(--b)) / 2); left: 0; right: 0; width: fit-content;
+          max-width: calc(100% - 2 * (var(--inset) + 2 * var(--d) + 20px)); margin: 0 auto; height: var(--b); line-height: var(--b); padding: 0 16px;
+          border-radius: calc(var(--b) / 2); background: #2f9e57; color: #fff; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+          box-shadow: 0 2px 10px #0005; z-index: 3; animation: pop .25s ease-out }
   #again { position: absolute; top: var(--inset); left: var(--inset); width: var(--d); height: var(--d); padding: 0; border: 0; border-radius: 50%;
            background: #000; color: #fff; font-size: 21px; box-shadow: 0 2px 10px #0005; z-index: 3; animation: pop .25s ease-out }
   #again[hidden] { display: none }
@@ -88,7 +104,7 @@
   #cam.cheer { animation: cheer .5s ease-out }
   @keyframes cheer { 30% { transform: scale(1.25) rotate(-12deg) } 60% { transform: scale(.95) rotate(8deg) } }
   #status { position: absolute; top: calc(var(--r) - var(--b) / 2 + 4px); left: calc(var(--r) - var(--b) / 2); max-width: calc(55% - var(--r)); margin: 0;
-            padding: 5px 12px; border-radius: 999px; background: #fffe; font-size: 14px; text-align: center; box-shadow: 0 2px 10px #0003 }
+            padding: 5px 12px; border-radius: 16px; background: #fffe; font-size: 14px; box-shadow: 0 2px 10px #0003 }
   #status:empty { display: none }
   #status.error { color: var(--bad) }
   #status.working::before { content: ''; display: inline-block; width: .6em; height: .6em; border-radius: 50%; background: #fb8861; margin-right: 6px; animation: pulse 1s infinite alternate }
@@ -97,13 +113,19 @@
   /* the prompt sits centred along the bottom, as tall as the shutter and clear of it */
   #prompt { position: absolute; bottom: var(--inset); left: calc(var(--inset) + var(--d) + 10px); right: calc(var(--inset) + var(--d) + 10px);
             max-width: 520px; margin: 0 auto; height: var(--d); border-radius: calc(var(--d) / 2); background: #e6e6e6;
-            box-shadow: 0 2px 10px #0005; display: flex; align-items: center; overflow: hidden; animation: pop .25s ease-out }
+            box-shadow: 0 2px 10px #0005; display: flex; align-items: center; overflow: hidden; animation: pop .25s ease-out;
+            clip-path: inset(-12px -12px -12px -12px round calc(var(--d) / 2)); transition: clip-path .35s ease, opacity .35s ease }
+  /* while it fills: the prompt shrinks to the right, into a circle beside the stop button */
+  #prompt.collapsed { clip-path: inset(0 0 0 calc(100% - var(--d)) round calc(var(--d) / 2)); pointer-events: none }
+  #prompt:focus-within { outline: 3px solid #2b7bd6; outline-offset: 2px }
+  #prompt:has(#message:disabled) { background: #cfcfcf }
+  #message::placeholder { color: #555; opacity: 1 }
   @keyframes pop { from { transform: scale(.4); opacity: 0 } }
   #message { flex: 1; min-width: 0; border: 0; outline: 0; font: inherit; font-size: 15px; padding: 0 4px 0 16px; background: none }
   #send { flex: none; width: 32px; height: 32px; margin: 4px; padding: 0; font-size: 17px }
 
   /* while it fills, the camera card shrinks to the left half and the model's card grows on the right */
-  #odds-panel { flex: 0 0 0; min-width: 0; overflow: hidden auto; border-radius: var(--r); border: var(--edge); background: #fff;
+  #odds-panel { flex: 0 0 0; min-width: 0; overflow: hidden auto; scrollbar-width: none; border-radius: var(--r); border: var(--edge); background: #fff;
                 padding: 0; margin-left: 0; font-size: 14px; opacity: 0; visibility: hidden;
                 transition: flex .5s ease, opacity .5s ease, padding .5s ease, margin .5s ease }
   .layout.split #odds-panel { flex: 1 1 0; min-width: 36%; padding: 14px 18px; margin-left: 20px; opacity: 1; visibility: visible }
@@ -111,26 +133,26 @@
     .layout { flex-direction: column }
     .stage { flex: 1 1 0; height: auto; aspect-ratio: auto }
     .layout.split #odds-panel { flex: 0 0 44dvh; margin: 16px 0 0 }
+    #prompt.collapsed { opacity: 0 }                /* no room for the circle beside the next object */
   }
-  .output tbody tr { cursor: pointer }
-  .output tbody tr:hover { background: var(--soft) }
+  #odds-panel::-webkit-scrollbar { display: none }
   .output { width: 100%; border-collapse: collapse; font: 13px/1.45 ui-monospace, Menlo, monospace }
-  .output th, .output td { text-align: left; padding: 2px 6px; border-bottom: 1px solid var(--line); white-space: nowrap }
-  .output th { color: var(--muted); font-weight: 500 }
-  .output tr.chosen { background: #fff1e6 }
+  .output th, .output td { text-align: left; padding: 2px 6px; border-bottom: 1px solid var(--line) }
+  .output th { color: var(--muted); font-weight: 500; width: 1%; white-space: nowrap; padding-right: 14px }
   #above { display: block; width: 100%; max-height: 36dvh; object-fit: contain; border-radius: 12px; background: var(--soft); margin: 6px 0 10px }
   h1, #odds-panel h3, #next, .pills .name, #tims { text-transform: uppercase; letter-spacing: .05em }
   #odds-panel h3 { font-size: 14px; margin: 12px 0 4px }
   #odds-panel h2 { font-size: 16px; margin: 2px 0 2px }
   #odds-panel p { margin: 4px 0; color: var(--muted) }
   .bars { position: relative }
-  .bars .row { display: grid; grid-template-columns: 96px 1fr 40px 44px; gap: 8px; align-items: center; height: 19px;
+  .bars .row { display: grid; grid-template-columns: minmax(0, 110px) 1fr 44px 48px; gap: 8px; align-items: center; height: 19px;
                transition: transform .6s ease }
+  .bars .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
   .bars .row.chosen .name { font-weight: 600 }
   .bar { height: 8px; border-radius: 4px; background: #eef0f2; overflow: hidden }
   .bar i { display: block; height: 100%; border-radius: 4px; background: #b9c0c6; transition: width .6s ease, background .6s }
   .conditioned .bar i, #support .bar i { background: #333 }
-  .conditioned .row.chosen .bar i, #support .row.chosen .bar i { background: #fb8861 }
+  .conditioned .row.chosen .bar i, #support .row.chosen .bar i { background: #2f9e57 }
   .num { font-variant-numeric: tabular-nums; text-align: right }
   .boost { font-variant-numeric: tabular-nums; font-size: 13px; padding: 0 6px; border-radius: 999px; text-align: center; opacity: 0; transition: opacity .4s }
   .conditioned .boost { opacity: 1 }
@@ -139,13 +161,29 @@
   .pills { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 8px; font-size: 14px }
   .pill { display: inline-flex; align-items: center; height: 24px; padding: 0 11px; border-radius: 12px; background: #eef0f2; color: var(--ink); font-weight: 500 }
   .pill.name { background: #2f9e57; color: #fff; font-weight: 600 }
+  .now { display: flex; gap: 12px; align-items: flex-start; margin-top: 14px }
+  .now .card { flex: none; padding: 4px 8px; border-radius: 12px; background: var(--soft) }
+  .now .card:has(tbody:empty) { display: none }
+  .now .output { width: auto; font-size: 12px }
+  .now .output tr:last-child > * { border-bottom: 0 }
+  .now .output th { padding-right: 8px }
+  #placed { margin: 0; flex: 1; min-width: 0 }
+  #placed .pill { display: block; max-width: 100%; line-height: 24px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+  button.pill { border: 0 }
+  button.pill.chosen { background: var(--ink); color: #fff }
   .key { display: flex; flex-wrap: wrap; gap: 4px 12px; color: var(--muted); font-size: 13px; margin: 6px 0 0 }
   .key i { display: inline-block; width: 16px; border-radius: 2px; vertical-align: middle; margin-right: 4px }
   [hidden] { display: none !important }
+  @media (prefers-reduced-motion: reduce) {
+    *, ::before, ::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important }
+  }
 </style>
 </head>
 <body>
-<header><h1>Fill this table</h1></header>
+<header><h1>Fill this table</h1>
+  <div id="tabs" role="tablist"><button type="button" role="tab" aria-selected="true" aria-controls="layout" data-tab="layout">Live</button><button type="button" role="tab" aria-selected="false" aria-controls="demos" data-tab="demos">Demos</button></div>
+</header>
+<section id="demos" hidden aria-label="Pre-recorded demos"></section>
 <div class="layout" id="layout">
   <main class="stage">
     <p id="empty">Connect a camera, then photograph a table from the front and a little above.</p>
@@ -154,8 +192,8 @@
     <img id="result" hidden alt="">
     <canvas id="live" hidden aria-label="The generated objects drawn on the table, in 3D"></canvas>
     <p id="hover" class="pill" hidden></p>
-    <div id="corner"><p id="next" hidden aria-live="polite"></p>
-    <label id="tims" hidden title="On: Tim’s matching picks each box’s 3D model when you press ✓. Off: each box gets the model its size came from">Tim’s <input type="checkbox" id="tims-on" role="switch"></label></div>
+    <p id="next" hidden aria-live="polite"></p>
+    <div id="corner"><label id="tims" hidden title="On: Tim’s matching picks each box’s 3D model. Off: each box gets the model its size came from. Flip it after ✓ to place the models again the other way">Tim’s <input type="checkbox" id="tims-on" role="switch"></label></div>
     <button id="upload-button" type="button" aria-label="Upload a photo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4M7 9l5-5 5 5M5 15v4a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-4"/></svg></button>
     <input type="file" id="upload" accept="image/*" hidden>
     <div id="cam">
@@ -173,11 +211,14 @@
   <aside id="odds-panel" aria-labelledby="odds-title">
     <h2 id="odds-title" class="pills"></h2>
     <img id="above" hidden alt="">
+    <h3 id="class-title" hidden>Next object likelihood</h3>
     <div id="odds" class="bars" aria-label="The odds of each item: the model alone, then rescaled by your prompt"></div>
-    <h3 id="support-title" hidden>What it rests on</h3><div id="support" class="bars"></div>
-    <h3>Transformer output</h3>
-    <table class="output"><thead><tr><th>#</th><th>class</th><th>x, y, z (cm)</th><th>size (cm)</th><th>turn</th></tr></thead>
-      <tbody id="output"></tbody></table>
+    <h3 id="support-title" hidden>Support head softmax</h3>
+    <div id="support" class="bars"></div>
+    <div class="now">
+      <div class="card"><table class="output" aria-label="Transformer output for this object"><tbody id="output"></tbody></table></div>
+      <div id="placed" class="pills" aria-label="The objects so far; choose one to see its step"></div>
+    </div>
   </aside>
 </div>
 <script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js" } }</script>
@@ -202,6 +243,23 @@ function show(view) {             // what fills the stage: 'empty', 'video', 'ph
   // or 'spin' (the 3D alone, on white)
   $('empty').hidden = view !== 'empty'; video.hidden = view !== 'video' && view !== 'live'; canvas.hidden = view !== 'photo'
   $('result').hidden = view !== 'result' && view !== 'still'; $('live').hidden = !['live', 'still', 'spin'].includes(view)
+}
+
+// ---- tabs: the live app, or the recorded demos (the videos in demo_ui/recordings/) ----
+for (const tab of $('tabs').children) tab.onclick = async () => {
+  for (const other of $('tabs').children) other.setAttribute('aria-selected', String(other === tab))
+  const demos = tab.dataset.tab === 'demos'
+  $('layout').hidden = demos; $('demos').hidden = !demos
+  for (const playing of $('demos').querySelectorAll('video')) playing.pause()
+  if (!demos || $('demos').childElementCount) return
+  const names = await fetch('/api/recordings').then(r => r.json()).catch(() => [])
+  if (!names.length) { const none = document.createElement('p'); none.textContent = 'No recordings yet. Put .mp4, .mov or .webm files in demo_ui/recordings/.'; return $('demos').append(none) }
+  $('demos').append(...names.map(name => {
+    const figure = document.createElement('figure'), film = document.createElement('video'), caption = document.createElement('figcaption')
+    film.controls = true; film.preload = 'metadata'; film.playsInline = true; film.src = '/recordings/' + encodeURIComponent(name)
+    caption.textContent = name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ')
+    figure.append(film, caption); return figure
+  }))
 }
 
 // ---- camera ----
@@ -507,9 +565,9 @@ function update() {
   $('upload-button').hidden = Boolean(stream) || Boolean(photo) || open
   $('again').hidden = !photo || marking || state === 'stop'    // back, top left: to the marked photo, then to a new photo
   $('again').setAttribute('aria-label', session ? 'Back to the table outline' : 'Take a new photo'); $('again').title = $('again').getAttribute('aria-label')
-  $('tims').hidden = !photo || modelsPlaced                   // set it any time before ✓; ✓ uses it
+  $('tims').hidden = !photo                                   // ✓ uses it; flipped after ✓, it places the models again
   $('tims-on').disabled = busy && !job
-  $('prompt').hidden = !photo
+  $('prompt').hidden = !photo; $('prompt').classList.toggle('collapsed', state === 'stop')
   $('message').disabled = $('send').disabled = busy || marking
   $('message').placeholder = session ? 'Change it: add two mugs, make the bowls pink, undo…' : 'What goes on it? A theme, or leave empty'
   if (photo && !marking && corners.length < 4 && !busy) setStatus(`Tap the table top’s corners: ${4 - corners.length} to go.`)
@@ -600,16 +658,17 @@ const times = b => { const k = b >= 1 ? b : 1 / b, n = k < 10 ? k.toFixed(1) : S
 function drawTrace() {
   const steps = trace.steps.slice(0, revealed)               // only what the animation has reached
   $('layout').classList.toggle('split', trace.steps.length > 0 || busy)
-  $('output').replaceChildren(...steps.filter(x => x.kind === 'object').map(x => {      // what the transformer gave, per object
-    const row = document.createElement('tr'), b = x.box, cm = v => (v * 100).toFixed(1)
-    const i = steps.indexOf(x), open = () => { chosenStep = i; pinned = busy || i !== steps.length - 1; drawTrace(); if (!liveInfo) showImage(x.images ? i : -1) }
-    row.className = x === steps[chosenStep] ? 'chosen' : ''; row.tabIndex = 0; row.title = 'Show this step'
-    row.onclick = open; row.onkeydown = event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); open() } }
-    for (const text of [x.number, x.type || x.name, `${cm(b[0])}, ${cm(b[1])}, ${cm(b[2])}`, `${cm(b[3])} × ${cm(b[4])} × ${cm(b[5])}`,
-                        `${Math.round(b[7] * 180 / Math.PI)}°`]) {
-      const cell = document.createElement('td'); cell.textContent = text; row.append(cell)
-    }
-    return row
+  $('placed').replaceChildren(...steps.filter(x => x.kind === 'object').map(x => {      // every object so far: only its class
+    const chip = document.createElement('button'), i = steps.indexOf(x)
+    chip.type = 'button'; chip.className = 'pill' + (i === chosenStep ? ' chosen' : ''); chip.textContent = x.type || x.name; chip.title = 'Show this step'
+    chip.onclick = () => { chosenStep = i; pinned = busy || i !== steps.length - 1; drawTrace(); if (!liveInfo) showImage(x.images ? i : -1) }
+    return chip
+  }))
+  const shown = steps[chosenStep], b = shown && shown.box, cm = v => (v * 100).toFixed(1)      // what the transformer gave for the chosen one
+  $('output').replaceChildren(...(shown && shown.kind === 'object' ? [['class', shown.type || shown.name], ['x, y, z (cm)', `${cm(b[0])}, ${cm(b[1])}, ${cm(b[2])}`],
+      ['size (cm)', `${cm(b[3])} × ${cm(b[4])} × ${cm(b[5])}`], ['turn', `${Math.round(b[7] * 180 / Math.PI)}°`]] : []).map(([label, text]) => {
+    const row = document.createElement('tr'), head = document.createElement('th'), cell = document.createElement('td')
+    head.scope = 'row'; head.textContent = label; cell.textContent = text; row.append(head, cell); return row
   }))
   const s = steps[chosenStep]
   const key = s ? s.number + s.kind : 'none' + busy
@@ -618,6 +677,7 @@ function drawTrace() {
   clearTimeout(drawTrace.timer)
   $('odds').innerHTML = ''; $('odds').classList.remove('conditioned'); $('support').innerHTML = ''
   $('support-title').hidden = !(s && s.kind === 'object')
+  $('class-title').hidden = !(s && s.kind === 'object' && s.odds.length)
   $('above').hidden = !(s && s.images)
   if (s && s.images) { $('above').src = s.images.above; $('above').alt = `The table from above: where the model's runs land ${s.name}, and where it went` }
   const pills = texts => $('odds-title').replaceChildren(...texts.map(([text, kind]) => {
@@ -625,8 +685,7 @@ function drawTrace() {
   }))
   if (!s) return pills(busy ? [['Choosing the first object…']] : [])
   if (s.kind !== 'object') return pills([['Stopped', 'name'], [s.how]])
-  const chosen = s.odds.find(r => r.chosen)
-  pills([[s.name, 'name'], [`${s.size_cm.join(' × ')} cm`], [chosen ? pct(chosen.p) : 'asked for by name']])
+  pills([[s.name, 'name']])
   for (const r of s.support_odds) barRow($('support'), r.name, r.p, r.chosen)
   if (!s.odds.length) return
   // the odds: the model alone first, then (after CONDITION_MS) rescaled by the prompt, each row sliding to its new place
@@ -636,16 +695,18 @@ function drawTrace() {
     if (r.boost !== undefined && Math.abs(Math.log(r.boost)) > 0.05) { x.boost.className = 'boost ' + (r.boost >= 1 ? 'up' : 'down'); x.boost.textContent = times(r.boost) }
     rows.set(r, x)
   }
-  drawTrace.timer = setTimeout(() => {
-    const before = new Map([...rows].map(([r, x]) => [r, x.row.offsetTop]))
+  const rescale = slide => {
+    const before = slide && new Map([...rows].map(([r, x]) => [r, x.row.offsetTop]))
     $('odds').classList.add('conditioned')
     for (const [r, x] of rows) { x.fill.style.width = (100 * r.p / top) + '%'; x.num.textContent = pct(r.p) }
     for (const r of [...rows.keys()].sort((a, b) => b.p - a.p)) $('odds').append(rows.get(r).row)     // re-sort
-    for (const [r, x] of rows) {                                // slide each row from where it was
+    if (slide) for (const [r, x] of rows) {                     // slide each row from where it was
       x.row.style.transition = 'none'; x.row.style.transform = `translateY(${before.get(r) - x.row.offsetTop}px)`
       requestAnimationFrame(() => requestAnimationFrame(() => { x.row.style.transition = ''; x.row.style.transform = '' }))
     }
-  }, CONDITION_MS)
+  }
+  if (busy || flowQueue.length) drawTrace.timer = setTimeout(rescale, CONDITION_MS, true)
+  else rescale(false)                                           // looked up after the fill: the rescaled odds at once
 }
 function barRow(into, label, share, chosen, text = pct(share)) {    // one row of bars: name, bar, scale chip, number
   const row = document.createElement('div'); row.className = 'row' + (chosen ? ' chosen' : '')
@@ -658,13 +719,13 @@ function barRow(into, label, share, chosen, text = pct(share)) {    // one row o
 // ---- the live view: each frame, the tag gives the camera's pose and three.js draws the objects there ----
 const GLTF_URL = 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/loaders/GLTFLoader.js'
 const ROOM_URL = 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/environments/RoomEnvironment.js'
-const FLOW_MS = 2000             // one object's flow replayed: noise to its place, in the model's own steps
+const FLOW_MS = 700              // one object's flow replayed: noise to its place, in the model's own steps
 const GHOST_EVERY = 5            // a faint box every this many kept flow steps
 const SWAP_MS = 150              // on OK, one box becomes its model every this many ms
-const RULE_MS = 700               // an object a rule placed (no run succeeded): shown this long, with no path
+const RULE_MS = 400               // an object a rule placed (no run succeeded): shown this long, with no path
 const SETTLE = 0.2               // the last share of a replay, in which the box glides from its run's end to its final place
 const SMOOTH = 0.35              // live view: how far each frame moves the camera pose toward the new one (1: no smoothing)
-const CONDITION_MS = 1000        // the odds show the model alone this long, then rescale by the prompt
+const CONDITION_MS = 250         // the odds show the model alone this long, then rescale by the prompt
 let photoTag = null, detector = null, ar = null, liveInfo = null, flowQueue = []
 const scratch = document.createElement('canvas')
 function findBoard(source, width, height, maxSide) {
@@ -770,8 +831,10 @@ function tablePicture({ png, extent: [x0, y0, x1, y1] }, z) {     // a picture o
 }
 function stopLive() {
   liveInfo = null; flowQueue = []; setNext(''); revealed = trace.steps.length
-  if (ar) { ar.on = false; ar.objects.clear(); ar.flow.clear(); ar.heat = null }
+  document.querySelector('.stage').classList.remove('spinning')
+  if (ar) { ar.on = false; ar.spin = null; ar.objects.clear(); ar.flow.clear(); ar.heat = null }
 }
+$('tims-on').onchange = () => { if (modelsPlaced && !busy) placeModels() }
 async function placeModels() {  // OK: every box becomes its 3D model
   busy = true; update(); setStatus($('tims-on').checked ? 'Choosing a 3D model for each box (Tim’s matching)…' : 'Placing the 3D models…', false, true)
   try {
@@ -795,15 +858,18 @@ function skipFlows() {           // stop the replay: every waiting box goes stra
   update()
 }
 // when the fill is done: the photo goes, the table top (flattened out of the photo, on white) stays with the objects on
-// it, and slowly turns. What stood there before is now part of the table top's picture
+// it, and slowly turns. What stood there before is now part of the table top's picture. Dragging turns it by hand
+// (sideways) and tips it toward or away from you (up and down); let go and it turns on from there
 const SPIN_RAD_S = 0.35
+const DRAG_RAD_PX = 0.008        // a drag turns or tips the table this much per pixel
+const TIP_RANGE = [-0.4, 0.9]    // how far it tips (radians): away from you, toward you
 function startSpin(top) {
   if (ar.heat) { ar.flow.remove(ar.heat); ar.heat = null }
   ar.outline.children.filter(c => c.isMesh).forEach(c => ar.outline.remove(c))     // the red hatching
   ar.top = tablePicture(top, 0.0004); ar.top.renderOrder = -1; ar.table.add(ar.top)   // drawn before the shadows on it
   const [x0, y0, x1, y1] = top.extent
-  ar.spin = { start: performance.now(), centre: [(x0 + x1) / 2, (y0 + y1) / 2] }
-  show('spin')
+  ar.spin = { last: performance.now(), turn: 0, tip: 0, drag: null, dragged: false, centre: [(x0 + x1) / 2, (y0 + y1) / 2] }
+  document.querySelector('.stage').classList.add('spinning'); show('spin')
 }
 function finish(data) {          // the fill is done and every flow has played
   setNext('')
@@ -822,6 +888,7 @@ function frameBox(box, colour, opacity = 1) {     // the bounding box's 12 edges
   const T = ar.THREE, edges = new T.LineSegments(new T.EdgesGeometry(new T.BoxGeometry(box[3], box[4], box[5])),
                                                    new T.LineBasicMaterial({ color: colour, transparent: opacity < 1, opacity }))
   edges.position.z = box[5] / 2
+  edges.raycast = () => {}                       // never picked: three.js counts a line as hit from a whole metre away
   return edges
 }
 // each model keeps its own materials (colours, textures, vertex colours); a recoloured object is tinted
@@ -838,41 +905,81 @@ function objectNode(box, colour, mesh, tint, delay = 0) {     // a see-through b
   if (mesh) setTimeout(() => loadModel(mesh.uid).then(scene => {
     const model = scene.clone(true); model.matrixAutoUpdate = false; model.matrix.set(...mesh.fit.flat())
     model.traverse(o => { if (o.isMesh) { o.castShadow = true; o.material = stylised(o.material, tint) } })
-    node.remove(stand, edges); node.add(model)                   // the model alone: its bounding box goes
-    if (mesh.path) (ar.drops ||= []).push({ node, path: mesh.path, start: performance.now() })   // it drops in: see dropModels
+    // the model alone: its box goes. Picking goes by the model's own triangles first; the pick volume stays as a fallback
+    // for near misses (a fork, a glass's stem), resized from the predicted box to the model's real bounds
+    // ponytail: every triangle under the pointer is tested with no index; three-mesh-bvh if hovering gets slow on dense models
+    model.updateMatrixWorld(true)                                // before it joins the node: its bounds in the node's own frame
+    const bounds = new T.Box3().setFromObject(model), size = bounds.getSize(new T.Vector3())
+    hit.geometry = new T.BoxGeometry(size.x, size.y, size.z); bounds.getCenter(hit.position); hit.userData.loose = true
+    node.remove(stand, edges); node.add(model)
+    if (mesh.path) (ar.drops ||= []).push({ node, path: mesh.path, start: performance.now() })   // lowered in, then physics: see dropModels
   }).catch(() => {}), delay)                                     // the box stays
   return node
 }
 function rebuild(boxes, every = 0) {
-  ar.objects.clear()
-  boxes.forEach((b, k) => { const node = objectNode(b.box, b.colour, b.mesh, b.tint, k * every); node.userData.name = b.name; ar.objects.add(node) })
+  ar.objects.clear(); ar.drops = []
+  // ponytail: gravity starts for all at once, when the last model is due to rest (0.3 s spare for loading); a model that
+  // loads later than that joins the physics late
+  ar.gravityAt = performance.now() + boxes.length * every + LOWER_MS + 300
+  boxes.forEach((b, k) => { const node = objectNode(b.box, b.colour, b.mesh, b.tint, k * every); node.userData.name = b.name; node.userData.index = k; ar.objects.add(node) })
 }
-// hovering an object (its bounding box) names it in a pill by the pointer
-document.querySelector('.stage').addEventListener('pointermove', event => {
-  const tip = $('hover'), live = $('live')
-  if (!ar || !ar.on || live.hidden || !ar.table.visible) { tip.hidden = true; return }
+function objectAt(event) {      // the 3D object under the pointer (its node in ar.objects), or undefined
+  const live = $('live')
+  if (!ar || !ar.on || live.hidden || !ar.table.visible) return
   const r = live.getBoundingClientRect(), k = Math.min(r.width / live.width, r.height / live.height)
   const x0 = r.left + (r.width - live.width * k) / 2, y0 = r.top + (r.height - live.height * k) / 2
   const ndc = new ar.THREE.Vector2(2 * (event.clientX - x0) / (live.width * k) - 1, 1 - 2 * (event.clientY - y0) / (live.height * k))
   // the camera is a plain one with the photo's own lens (setFromCamera takes only three.js's standard ones), at the origin
   const T = ar.THREE, through = new T.Vector3(ndc.x, ndc.y, 0.5).applyMatrix4(ar.camera.projectionMatrixInverse).normalize()
   ar.ray = ar.ray || new T.Raycaster(); ar.ray.set(new T.Vector3(), through)
-  const found = ar.ray.intersectObjects(ar.objects.children, true)[0]
+  const hits = ar.ray.intersectObjects(ar.objects.children, true)
+  const found = hits.find(h => !h.object.userData.loose) || hits[0]      // a model's own surface before any model's loose bounds
   let node = found && found.object
   while (node && node.parent !== ar.objects) node = node.parent
-  const name = node && node.userData.name
-  tip.hidden = !name
+  return node
+}
+// hovering an object names it in a pill by the pointer; after the fill, clicking it brings up its step in the card
+const stage = document.querySelector('.stage')
+stage.addEventListener('pointermove', event => {
+  const tip = $('hover'), node = objectAt(event), name = node && node.userData.name
+  tip.hidden = !name; stage.style.cursor = name && !busy ? 'pointer' : ''
   if (name) { const s = tip.parentElement.getBoundingClientRect(); tip.textContent = name
               tip.style.left = event.clientX - s.left + 'px'; tip.style.top = event.clientY - s.top + 'px' }
 })
-document.querySelector('.stage').addEventListener('pointerleave', () => { $('hover').hidden = true })
-// a model drops as the server's physics (MuJoCo) worked out: its pose [x, y, z, qw, qx, qy, qz], 30 times a second,
-// from where it was let go to where it came to rest on the table or on another object
+stage.addEventListener('pointerleave', () => { $('hover').hidden = true })
+stage.addEventListener('pointerdown', event => {            // the turning table: a drag turns and tips it
+  if (!ar || !ar.spin || event.target.closest('button, form, label, input')) return
+  ar.spin.drag = { x: event.clientX, y: event.clientY }; ar.spin.dragged = false; stage.setPointerCapture(event.pointerId)
+})
+stage.addEventListener('pointermove', event => {
+  const spin = ar && ar.spin; if (!spin || !spin.drag) return
+  const dx = event.clientX - spin.drag.x, dy = event.clientY - spin.drag.y
+  if (Math.hypot(dx, dy) > 4) spin.dragged = true             // more than a click
+  if (!spin.dragged) return
+  spin.turn += dx * DRAG_RAD_PX; spin.tip = Math.min(TIP_RANGE[1], Math.max(TIP_RANGE[0], spin.tip + dy * DRAG_RAD_PX))
+  spin.drag = { x: event.clientX, y: event.clientY }
+})
+for (const type of ['pointerup', 'pointercancel']) stage.addEventListener(type, () => { if (ar && ar.spin) ar.spin.drag = null })
+stage.addEventListener('click', event => {
+  if (busy || flowQueue.length || event.target.closest('button, form, label, input')) return
+  if (ar && ar.spin && ar.spin.dragged) return                // the end of a drag, not a click
+  const node = objectAt(event); if (!node) return
+  const step = trace.steps.filter(x => x.kind === 'object')[node.userData.index]
+  if (!step || step.name !== node.userData.name) return      // ponytail: after a chat edit the objects no longer line up with the fill's steps; those show nothing
+  chosenStep = trace.steps.indexOf(step); pinned = true; drawTrace()
+})
+// a model is lowered straight down into its place, speeding up (an animation, no physics). Only once all of them rest
+// there does gravity come on: then each follows the server's physics (MuJoCo), its pose [x, y, z, qw, qx, qy, qz]
+// 30 times a second, from its place to where it settles on the table or on another object
 const FRAME_MS = 1000 / 30
+const LOWER_M = 0.12             // a model starts this far above its place
+const LOWER_MS = 450             // and takes this long to come down
 function dropModels(now) {
   ar.drops = (ar.drops || []).filter(d => {
-    const i = Math.min(d.path.length - 1, Math.floor((now - d.start) / FRAME_MS)), p = d.path[i]
-    d.node.position.set(p[0], p[1], p[2]); d.node.quaternion.set(p[4], p[5], p[6], p[3])
+    const u = Math.min(1, (now - d.start) / LOWER_MS)           // lowering: the distance fallen grows as u squared
+    const gravityAt = Math.max(ar.gravityAt || 0, d.start + LOWER_MS)
+    const i = Math.max(0, Math.min(d.path.length - 1, Math.floor((now - gravityAt) / FRAME_MS))), p = d.path[i]
+    d.node.position.set(p[0], p[1], p[2] + LOWER_M * (1 - u * u)); d.node.quaternion.set(p[4], p[5], p[6], p[3])
     return i < d.path.length - 1
   })
 }
@@ -900,8 +1007,13 @@ function track(now) {
     const T = ar.THREE, flip = new T.Matrix4().set(1, 0, 0, 0, 0, -1, 0, 0, 0, 0, -1, 0, 0, 0, 0, 1)   // camera axes -> three.js's
     ar.table.matrix.copy(flip.multiply(new T.Matrix4().set(...ar.pose)).multiply(ar.tagMatrix))
     if (ar.spin) {                                    // turn the table about its middle, seen from where the photo was taken
-      const [cx, cy] = ar.spin.centre, turn = (now - ar.spin.start) / 1000 * SPIN_RAD_S
-      ar.table.matrix.multiply(new T.Matrix4().makeTranslation(cx, cy, 0)).multiply(new T.Matrix4().makeRotationZ(turn))
+      const spin = ar.spin, [cx, cy] = spin.centre
+      if (!spin.drag) spin.turn += (now - spin.last) / 1000 * SPIN_RAD_S      // held still while it is dragged
+      spin.last = now
+      const middle = new T.Vector3(cx, cy, 0).applyMatrix4(ar.table.matrix)   // the table's middle, as the camera sees it
+      ar.table.matrix.premultiply(new T.Matrix4().makeTranslation(-middle.x, -middle.y, -middle.z))
+        .premultiply(new T.Matrix4().makeRotationX(spin.tip)).premultiply(new T.Matrix4().makeTranslation(middle.x, middle.y, middle.z))
+        .multiply(new T.Matrix4().makeTranslation(cx, cy, 0)).multiply(new T.Matrix4().makeRotationZ(spin.turn))
         .multiply(new T.Matrix4().makeTranslation(-cx, -cy, 0))
     }
     ar.table.matrixWorldNeedsUpdate = true
@@ -912,39 +1024,47 @@ function track(now) {
   ar.renderer.render(ar.scene, ar.camera)
 }
 function playFlow(now) {
-  // the first waiting object: on its heatmap, its bounding box rides the run that succeeded (the try the fill kept)
-  // from noise to its place, leaving faint boxes every few steps along a line. No run succeeded when a rule placed it:
-  // then the box just appears in its place
-  const item = flowQueue[0]
-  if (!item) return
-  const s = item.step, frames = s.where.flow, kept = s.where.kept, T = ar.THREE
-  if (!item.start) {
-    item.start = now; item.shown = 0; setNext(s.name)
-    revealed = Math.max(revealed, item.index + 1); if (!pinned) chosenStep = item.index; drawTrace()   // the right card, in step
-    if (ar.heat) ar.flow.remove(ar.heat)
-    if (s.heat) { ar.heat = tablePicture(s.heat, 0.001); ar.flow.add(ar.heat) }
-    item.mesh = objectNode(s.box, s.colour); item.mesh.userData.name = s.name; ar.objects.add(item.mesh)   // a box: the models come on OK
-    item.trail = new T.Group(); ar.flow.add(item.trail)
-    if (kept !== null && kept !== undefined)
-      item.trail.add(new T.Line(new T.BufferGeometry().setFromPoints(frames.map(f => new T.Vector3(f[kept][0], f[kept][1], f[kept][2]))),
-                                new T.LineBasicMaterial({ color: s.colour, transparent: true, opacity: 0.8 })))
-  }
-  const ruled = kept === null || kept === undefined, t = Math.min(1, (now - item.start) / (ruled ? RULE_MS : FLOW_MS))
-  if (ruled) placeNode(item.mesh, s.box[0], s.box[1], s.box[2], s.box[5], s.box[7])
-  else {
-    const f = t * (frames.length - 1), i = Math.min(frames.length - 2, Math.floor(f)), a = f - i
-    const at = k => frames[i][kept][k] * (1 - a) + frames[i + 1][kept][k] * a
-    for (; item.shown <= i; item.shown += GHOST_EVERY) {        // a faint box where the run was, every few steps
-      const g = frames[item.shown][kept], ghost = new T.Group(); ghost.add(frameBox(s.box, s.colour, 0.35))
-      placeNode(ghost, g[0], g[1], g[2], s.box[5], g[3]); item.trail.add(ghost)
+  // every waiting object at once, each from the moment the model gave it: its bounding box rides the run that succeeded
+  // (the try the fill kept) from noise to its place, leaving faint boxes every few steps along a line, toward a dashed
+  // box that marks where it will end. The heatmap and the card follow the newest one. No run succeeded when a rule
+  // placed it: then the box just appears in its place
+  if (!flowQueue.length) return
+  const T = ar.THREE
+  for (const item of flowQueue) {
+    const s = item.step, frames = s.where.flow, kept = s.where.kept, ruled = kept === null || kept === undefined
+    if (!item.start) {
+      item.start = now; item.shown = 0; setNext(s.name)
+      revealed = Math.max(revealed, item.index + 1); if (!pinned) chosenStep = item.index; drawTrace()   // the right card, in step
+      if (ar.heat) ar.flow.remove(ar.heat)
+      ar.heat = s.heat ? tablePicture(s.heat, 0.001) : null; if (ar.heat) ar.flow.add(ar.heat)
+      item.mesh = objectNode(s.box, s.colour); item.mesh.userData.name = s.name; ar.objects.add(item.mesh)   // a box: the models come on OK
+      item.trail = new T.Group(); ar.flow.add(item.trail)
+      if (!ruled) {
+        item.trail.add(new T.Line(new T.BufferGeometry().setFromPoints(frames.map(f => new T.Vector3(f[kept][0], f[kept][1], f[kept][2]))),
+                                  new T.LineBasicMaterial({ color: s.colour, transparent: true, opacity: 0.8 })))
+        const dashes = frameBox(s.box, s.colour), end = new T.Group()                // where it will end, dashed
+        dashes.material = new T.LineDashedMaterial({ color: s.colour, dashSize: 0.012, gapSize: 0.008 }); dashes.computeLineDistances()
+        end.add(dashes); placeNode(end, s.box[0], s.box[1], s.box[2], s.box[5], s.box[7]); item.trail.add(end)
+      }
     }
-    // the box ends exactly in its place, turned the short way (a box looks the same after half a turn)
-    const end = frames[frames.length - 1][kept], turn = s.box[7] + Math.PI * Math.round((end[3] - s.box[7]) / Math.PI)
-    const g = Math.max(0, (t - (1 - SETTLE)) / SETTLE), mix = (p, q) => p + (q - p) * g * g * (3 - 2 * g)
-    placeNode(item.mesh, mix(at(0), s.box[0]), mix(at(1), s.box[1]), mix(at(2), s.box[2]), s.box[5], mix(at(3), turn))
+    const t = Math.min(1, (now - item.start) / (ruled ? RULE_MS : FLOW_MS))
+    if (ruled) placeNode(item.mesh, s.box[0], s.box[1], s.box[2], s.box[5], s.box[7])
+    else {
+      const f = t * (frames.length - 1), i = Math.min(frames.length - 2, Math.floor(f)), a = f - i
+      const at = k => frames[i][kept][k] * (1 - a) + frames[i + 1][kept][k] * a
+      for (; item.shown <= i; item.shown += GHOST_EVERY) {        // a faint box where the run was, every few steps
+        const g = frames[item.shown][kept], ghost = new T.Group(); ghost.add(frameBox(s.box, s.colour, 0.35))
+        placeNode(ghost, g[0], g[1], g[2], s.box[5], g[3]); item.trail.add(ghost)
+      }
+      // the box ends exactly in its place, turned the short way (a box looks the same after half a turn)
+      const end = frames[frames.length - 1][kept], turn = s.box[7] + Math.PI * Math.round((end[3] - s.box[7]) / Math.PI)
+      const g = Math.max(0, (t - (1 - SETTLE)) / SETTLE), mix = (p, q) => p + (q - p) * g * g * (3 - 2 * g)
+      placeNode(item.mesh, mix(at(0), s.box[0]), mix(at(1), s.box[1]), mix(at(2), s.box[2]), s.box[5], mix(at(3), turn))
+    }
+    if (t >= 1) { item.done = true; ar.flow.remove(item.trail) }
   }
-  if (t < 1) return
-  ar.flow.remove(item.trail); flowQueue.shift(); update()
+  if (!flowQueue.some(item => item.done)) return
+  flowQueue = flowQueue.filter(item => !item.done); update()
   if (!flowQueue.length) {
     setNext(busy ? 'choosing…' : ''); revealed = trace.steps.length; if (!pinned) chosenStep = revealed - 1; drawTrace()
     if (ar.final) { finish(ar.final); ar.final = null }

@@ -4,6 +4,7 @@
 """
 import base64
 import io
+import types
 import json
 import sys
 import threading
@@ -500,8 +501,9 @@ def test_tims_matching_gives_each_box_a_real_size_model():
         assert np.isclose(abs(height), m.ext[2] * m.scale, rtol=0.02)
 
 
-def test_the_models_drop_with_physics_and_come_to_rest():
-    """The OK drops every model in MuJoCo (App.settle): each ends still, on the table or on something, near its box.
+def test_the_models_start_in_place_then_settle_with_physics():
+    """After the OK, gravity comes on in MuJoCo (App.settle) with every model at rest in its place (the page lowers it
+    there first): each starts exactly at its box and ends still, on the table or on something, near its box.
     Needs the 3D models and MuJoCo."""
     import importlib.util
     from types import SimpleNamespace
@@ -517,6 +519,30 @@ def test_the_models_drop_with_physics_and_come_to_rest():
     assert len(paths) == len(result.boxes) and all(p is not None for p in paths)
     for path, box in zip(paths, result.boxes):
         path = np.asarray(path)
-        assert len(path) > 3 and path[0, 2] > path[-1, 2]                              # it fell
-        assert np.abs(path[-1] - path[-2]).max() < 1e-3                                # and is still
+        assert np.allclose(path[0, :3], [box[0], box[1], box[2] - box[5] / 2], atol=1e-4)   # it starts in its place, not above it
+        assert len(path) == 1 or np.abs(path[-1] - path[-2]).max() < 1e-3              # and ends still
         assert path[-1, 2] > -0.005 and np.linalg.norm(path[-1, :2] - box[:2]) < 0.05    # on top, near its place
+
+
+def test_a_recording_is_served_whole_or_in_the_part_asked_for(tmp_path, monkeypatch):
+    monkeypatch.setattr(A, 'RECORDINGS_FOLDER', tmp_path)
+    (tmp_path / 'fill.mp4').write_bytes(bytes(range(10)))
+    (tmp_path / 'notes.txt').write_bytes(b'not a video')
+
+    def get(name, asked=None):
+        sent = types.SimpleNamespace(status=None, heads={}, headers={'Range': asked} if asked else {}, wfile=io.BytesIO())
+        sent.send_response = lambda status: setattr(sent, 'status', status)
+        sent.send_header = sent.heads.__setitem__
+        sent.end_headers = lambda: None
+        sent.recording_names = lambda: A.Handler.recording_names(sent)
+        sent.reply = lambda body, status=200: setattr(sent, 'status', status)
+        A.Handler.reply_recording(sent, name)
+        return sent.status, sent.wfile.getvalue(), sent.heads.get('Content-Range')
+
+    assert A.Handler.recording_names(None) == ['fill.mp4']
+    assert get('fill.mp4') == (200, bytes(range(10)), None)
+    assert get('fill.mp4', 'bytes=2-4') == (206, bytes([2, 3, 4]), 'bytes 2-4/10')
+    assert get('fill.mp4', 'bytes=7-') == (206, bytes([7, 8, 9]), 'bytes 7-9/10')
+    assert get('fill.mp4', 'bytes=-3') == (206, bytes([7, 8, 9]), 'bytes 7-9/10')
+    assert get('fill.mp4', 'bytes=20-')[0] == 416
+    assert get('notes.txt')[0] == 404 and get('../app.py')[0] == 404
