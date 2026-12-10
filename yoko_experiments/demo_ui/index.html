@@ -313,8 +313,12 @@ $('cam-toggle').onclick = async () => {
 }
 async function startCamera(id = cameraId) {
   if (!navigator.mediaDevices?.getUserMedia) {
-    // a phone browser only opens the live camera over HTTPS; its photo picker still offers the camera
-    $('upload').setAttribute('capture', 'environment'); $('upload').click(); return
+    // browsers only give a page the camera on https:// or localhost. A phone's photo picker still offers its camera;
+    // a computer's is just a file window, so say what is wrong instead
+    if (onPhone) { $('upload').setAttribute('capture', 'environment'); $('upload').click(); return }
+    setStatus(`The browser only allows the camera on https:// or localhost, and this page is on ${location.protocol}//${location.host}. ` +
+              `Open http://localhost:${location.port || 8766} on this computer, or start the app with --cert and --key and use https://.`, true)
+    return
   }
   stopCamera()                    // a browser may refuse a second camera while the first is open
   try {
@@ -349,11 +353,12 @@ if (navigator.mediaDevices) navigator.mediaDevices.ondevicechange = async () => 
   const phone = phoneCamera()                                   // the iPhone came near while another camera was live
   if (stream && !photo && phone && phone.deviceId !== cameraId) startCamera(phone.deviceId)
 }
+const DEMO_TABLE_CM = 50          // both saved photos' table: its front and side, as if typed on the edges
 const DEMO_PHOTOS = ['IMG_2793.jpeg', 'IMG_2794.jpeg']     // in demo_photos/, next to this page
 $('demo-menu').append(...DEMO_PHOTOS.map((name, i) => {
   const b = document.createElement('button'), thumb = new Image()
   b.type = 'button'; b.setAttribute('aria-label', `Saved demo photo ${i + 1}`); thumb.src = '/demo_photos/' + name; thumb.alt = ''
-  b.onclick = () => { $('demo-menu').hidden = true; stopCamera(); usePhoto(thumb, thumb.naturalWidth, thumb.naturalHeight) }
+  b.onclick = () => { $('demo-menu').hidden = true; stopCamera(); usePhoto(thumb, thumb.naturalWidth, thumb.naturalHeight); edges = [DEMO_TABLE_CM, DEMO_TABLE_CM, null, null] }
   b.append(thumb); return b
 }), Object.assign(document.createElement('button'), {
   type: 'button', textContent: 'Upload…',
@@ -588,9 +593,16 @@ function update() {
 }
 
 // ---- the prompt: the first one fills the table, later ones change it through Claude ----
+async function fromApp(reply) {    // the app always answers in JSON: anything else was answered by something in between
+  const text = await reply.text()
+  try { return JSON.parse(text) } catch {
+    throw new Error(`the answer to ${new URL(reply.url).pathname} did not come from the app (HTTP ${reply.status}: “${text.trim().slice(0, 80)}”). ` +
+                    `Something between this browser and the app answered instead, such as a tunnel, proxy or port forward at ${location.host}.`)
+  }
+}
 async function post(path, body) {
   const reply = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
-  const data = await reply.json()
+  const data = await fromApp(reply)
   if (!reply.ok) throw new Error(data.error || reply.statusText)
   return data
 }
@@ -645,7 +657,7 @@ const wait = ms => new Promise(done => setTimeout(done, ms))
 async function watch(job) {
   for (;;) {
     const reply = await fetch(`/api/job?id=${encodeURIComponent(job)}&since=${trace.steps.length}`)
-    const state = await reply.json()
+    const state = await fromApp(reply)
     if (!reply.ok) throw new Error(state.error || reply.statusText)
     if (state.ar && !liveInfo) {
       liveInfo = state.ar
