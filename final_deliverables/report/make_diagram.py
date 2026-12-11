@@ -61,14 +61,10 @@ def oplus(cx, cy, tip, math, r=8):
 
 
 def heads_stack(x, y, w, h):
-    """7 cards behind a multi-head block, one per extra head: at rest they show as a stack of 4; on hover (index.html)
-    they fan out to all 8 heads, which run in parallel (unlike the 6x / 4x layers, which run in series)."""
-    cards = []
-    for i in range(7, 0, -1):
-        rest = min(i, 3) * 2.5
-        cards.append(f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="5" class="box attn card" '
-                     f'style="--rx: {-rest}px; --ry: {rest}px; --hx: {-i * 8}px; --hy: {i * 2.5}px"/>')
-    return ''.join(cards)
+    """2 cards behind a multi-head block (3 in all, standing for its 8 parallel heads); they grow out while the pointer is
+    inside the transformer layer (index.html)."""
+    return ''.join(f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="5" class="box attn card" style="--rx: {-i * 3}px; --ry: {i * 3}px"/>'
+                   for i in (2, 1))
 
 
 def wire(*pts, head=True, cls='ln'):
