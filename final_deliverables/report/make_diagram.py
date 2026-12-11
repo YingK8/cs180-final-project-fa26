@@ -37,7 +37,7 @@ def symbols(tip):
 def attr(tip, math):
     if tip:
         tip = symbols(tip)  # one formula per line where the source separates them with ';\quad'
-        math = r'\begin{gathered}' + r'\\'.join(part.strip() for part in math.split(r';\quad')) + r'\end{gathered}'
+        math = r'\begin{gathered}' + r'\\'.join(part.strip() for part in re.split(r'[;,]\\quad\s*|,\\ \\ ', math)) + r'\end{gathered}'
     return f' data-t="{html.escape(tip, quote=True)}" data-m="{html.escape(math, quote=True)}"' if tip else ''
 
 
@@ -69,12 +69,12 @@ def text(x, y, s, anchor='middle', cls=''):
 
 
 # ---- the math of each block, in this model's terms ----------------------------------------------------------
-LN = ('x: one token’s 256 features; μ, σ²: their mean and variance; ε = 10⁻⁵; γ, β: learned 256-d scale and shift.',
+LN = ('x: one token’s 256 features; μ, σ²: their mean and variance; γ, β: learned scale and shift.',
       r'\mu=\tfrac{1}{256}\textstyle\sum_i x_i,\ \ \sigma^2=\tfrac{1}{256}\sum_i(x_i-\mu)^2;\quad \mathrm{LN}(x)=\gamma\odot(x-\mu)/\sqrt{\sigma^2+\epsilon}+\beta')
-FFN = ('x: one 256-d token; W₁, b₁, W₂, b₂: learned, shared by every token.',
+FFN = ('x: one token; W₁, W₂, b₁, b₂: learned, shared by all tokens.',
        r'\mathrm{FFN}(x)=W_2\,\mathrm{ReLU}(W_1x+b_1)+b_2;\quad W_1:1024\times256,\ \ W_2:256\times1024')
-SELF = ('X̃: the N scene tokens after LayerNorm, as columns; W_Q, W_K, W_V, W_O: this layer’s own, learned 256×256; Q_h, K_h, V_h: the 32 rows of head h; A_h: head h’s attention weights, each column sums to 1.',
-        r'Q=W_Q\tilde X,\ \ K=W_K\tilde X,\ \ V=W_V\tilde X\quad(256\times N);\quad A_h=\mathrm{softmax}(K_h^{\top}Q_h/\sqrt{32})\quad(N\times N,\ h=1..8);\quad \mathrm{out}=W_O\,[V_1A_1;\dots;V_8A_8]')
+SELF = ('X̃: the normalised tokens, one per column; W_Q, W_K, W_V, W_O: this layer’s learned weights; Q_h, K_h, V_h: head h’s 32 rows; A_h: head h’s attention weights.',
+        r'Q=W_Q\tilde X;\quad K=W_K\tilde X;\quad V=W_V\tilde X\quad(\text{each }256\times N);\quad A_h=\mathrm{softmax}(K_h^{\top}Q_h/\sqrt{32})\quad(N\times N,\ h=1..8);\quad \mathrm{out}=W_O\,[V_1A_1;\dots;V_8A_8]\quad(256\times N)')
 RES_E1 = ('X: the 256×N scene tokens.', r'X\leftarrow X+\mathrm{MHA}(\mathrm{LN}(X))')
 RES_E2 = ('X: the 256×N scene tokens.', r'X\leftarrow X+\mathrm{FFN}(\mathrm{LN}(X))')
 GAMMA = r'\gamma(u)=\big[u,\ \sin(2^{k-1}u),\ \cos(2^{k-1}u)\big]_{k=0}^{5}'
@@ -83,16 +83,16 @@ GAMMA = r'\gamma(u)=\big[u,\ \sin(2^{k-1}u),\ \cos(2^{k-1}u)\big]_{k=0}^{5}'
 def encoder(standalone):
     s = [text(20, 44, 'Scene encoder', 'start', 'ttl')]
     ins = [(50, 'outline', 'B×64×2', ['Fourier', 'Linear'],
-            'p_i: point i of 64 on the outline (x, y); s_xy: the XY scale, 0.31 m; γ: Fourier features; W_o: learned 256×26.',
+            'p_i: outline point i of 64; s_xy: the XY scale; γ: Fourier features.',
             r'e_i=W_o\,\gamma(p_i/s_{xy})\in\mathbb{R}^{256},\ p_i\in\mathbb{R}^2,\ ' + GAMMA + r'\in\mathbb{R}^{26}'),
-           (120, 'source', 'B', ['Embed'], 'd: the dataset, one of 4; E_src: learned, one row per dataset.',
+           (120, 'source', 'B', ['Embed'], 'd: the dataset, one of 4.',
             r'e_{\text{src}}=E_{\text{src}}[d],\quad E_{\text{src}}\in\mathbb{R}^{4\times256}'),
-           (190, 'type', 'B', ['Embed'], 'τ: the table type, one of 7; E_type: learned, one row per type.',
+           (190, 'type', 'B', ['Embed'], 'τ: the table type, one of 7.',
             r'e_{\text{type}}=E_{\text{type}}[\tau],\quad E_{\text{type}}\in\mathbb{R}^{7\times256}'),
            (260, 'objects', 'B×n×8', ['Fourier+', 'Lin+Emb'],
-            'x_j, y_j, z_j: object j’s position; b̃_j: its normalised size; θ_j: its yaw; c_j: its class; W_p: learned 256×44.',
+            'x_j, y_j, z_j: object j’s position; b̃_j: its size; θ_j: its yaw; c_j: its class.',
             r'e_j=W_p\big[\gamma(x_j,y_j,z_j),\,\log\tilde b_j,\,\cos2\theta_j,\,\sin2\theta_j\big]+E_{\text{cls}}[c_j],\ W_p\in\mathbb{R}^{256\times44}'),
-           (330, 'query', 'learned', ['learned', 'q₀'], 'q₀: one learned 256-d token; its output $h_q$ chooses the next object.',
+           (330, 'query', 'learned', ['learned', 'q₀'], 'q₀: a learned token; its output $h_q$ picks the next object.',
             r'q_0\in\mathbb{R}^{256}\ \text{(a parameter, the same for every table)}')]
     for x, name, dims, label, tip, math in ins:
         s.append(text(x, 720, name) + text(x, 733, dims, cls='q sm'))
@@ -102,7 +102,7 @@ def encoder(standalone):
     for x, d in [(50, '64'), (120, '1'), (190, '1'), (260, 'n'), (330, '1')]:
         s.append(text(x + 4, 628, f'{d}×256', 'start', 'q xs'))
     # the bus: wires join, one thick line carries all tokens up, the slash gives its width
-    s.append(f'<g class="blk"{attr("The token rows are stacked into one sequence; empty object slots are masked out of attention.", r"X=[\,e_1\cdots e_{64}\ \ e_{\text{src}}\ \ e_{\text{type}}\ \ e_1\cdots e_n\ \ q_0\,];\quad 256\times N,\ \ N=64+2+n+1")}>'
+    s.append(f'<g class="blk"{attr("X: all tokens, one per column; attention skips empty object slots.", r"X=[\,e_1\cdots e_{64}\ \ e_{\text{src}}\ \ e_{\text{type}}\ \ e_1\cdots e_n\ \ q_0\,];\quad 256\times N,\ \ N=64+2+n+1")}>'
              '<rect x="40" y="574" width="300" height="50" fill="none" pointer-events="all"/><path d="M50,612 H330" class="bus"/><path d="M190,612 V573" class="bus"/>'
              + wire((190, 573), (190, 557))
              + '<path d="M183,598 L197,586" class="ln"/>'
@@ -112,7 +112,7 @@ def encoder(standalone):
     s.append(box(100, 534, 180, 22, 'norm', [('LayerNorm', '')], *LN))
     s.append(wire((190, 534), (190, 515)) + text(198, 529, 'X̃: 256×N', 'start', 'q xs'))
     s.append(box(100, 472, 180, 42, 'attn', [('Multi-Head', ''), ('Self-Attention', ''), ('W_Q X̃ · W_K X̃ · W_V X̃', 'xs')], *SELF))
-    s.append(wire((190, 472), (190, 467)) + oplus(190, 458, *RES_E1) + wire((190, 450), (190, 437)))
+    s.append(text(182, 466, 'B×N×256', 'end', 'q xs') + wire((190, 472), (190, 467)) + oplus(190, 458, *RES_E1) + wire((190, 450), (190, 437)))
     s.append(box(100, 414, 180, 22, 'norm', [('LayerNorm', '')], *LN))
     s.append(wire((190, 414), (190, 395)))
     s.append(box(100, 358, 180, 36, 'ffn', [('Feed', ''), ('Forward', '')], *FFN))
@@ -131,21 +131,21 @@ def encoder(standalone):
 def heads(standalone):
     s = [text(430, 44, 'Heads', 'start', 'ttl')]
     s.append(box(430, 340, 200, 40, 'head', [('Support head', 'bold'), ('p(s): B×(n+1)', 'q sm')],
-                 'h_q: the query token’s output; c, b̃: the sampled class and size; h_j: the token of the table or placed object j; W_k, W_b: learned.',
+                 'Picks the table or a placed object to rest the new object on; q: the query from the new object’s class $c$ and size $\tilde b$; h_j: the table or placed object’s token (the table’s is learned, the objects’ come from H).',
                  r'q=\mathrm{MLP}\big(h_q+E(c)+W_b\log\tilde b\big),\quad p(s{=}j)=\mathrm{softmax}_j\!\Big(\tfrac{(W_kh_j)^{\top}q}{\sqrt{256}}\Big),\ j\in\{\text{table},1,\dots,n\}'))
     s.append(wire((530, 412), (530, 381)))
     s.append(text(530, 425, 'sample c ~ p′(c)'))
     s.append(wire((530, 450), (530, 432)))
     s.append(box(430, 450, 200, 70, 'claude',
                  [('', ''), ('prompt → score s_c', 'sm claudet'), ('ℓ_c + λ log s_c − ρ n_c', 'sm claudet')],
-                 'ℓ_c: the model’s logit for class c; s_c: Claude Haiku’s score for c against the prompt (optional); n_c: copies of c on the table; λ, ρ: tilt and repeat weights.',
+                 'ℓ_c: the model’s logit for class c; s_c: Claude’s score for c (optional); n_c: copies of c on the table.',
                  r'\tilde\ell_c=\ell_c+\lambda\log s_c-\rho\,n_c,\quad c\sim\mathrm{softmax}(\tilde\ell),\quad \lambda=2,\ \rho=1.5',
                  extra=' stroke-dasharray="5 3"'))
-    s.append('<use href="#spark" x="440" y="458" width="20" height="20" pointer-events="none"/>')
+    s.append('<text x="450" y="475" text-anchor="middle" class="cli-spark" pointer-events="none">✻</text>')
     s.append(text(466, 473, 'Claude Haiku (optional)', 'start', 'bold claudet'))
     s.append(wire((530, 560), (530, 521)))
     s.append(box(430, 560, 200, 40, 'head', [('Class head', 'bold'), ('logits: B×198', 'q sm')],
-                 'h_q: the query token’s output; W_c: learned 198×256.',
+                 'h_q: the query token’s output.',
                  r'\ell=W_c\,h_q+b_c\in\mathbb{R}^{B\times198},\quad 197\ \text{classes}+\text{stop}'))
     if standalone:
         s.append(wire((530, 650), (530, 601)) + text(530, 664, 'h_q: B×256', cls='sm'))
@@ -155,21 +155,21 @@ def heads(standalone):
     return ''.join(s)
 
 
-RES_D = [('y: the 256×1 placement token.', r'y\leftarrow y+\mathrm{SA}(\mathrm{LN}(y))'),
-         ('y: the 256×1 placement token; H: the encoder output.', r'y\leftarrow y+\mathrm{CA}(\mathrm{LN}(y),H)'),
-         ('y: the 256×1 placement token.', r'y\leftarrow y+\mathrm{FFN}(\mathrm{LN}(y))')]
+RES_D = [('y: the placement token.', r'y\leftarrow y+\mathrm{SA}(\mathrm{LN}(y))'),
+         ('y: the placement token; H: the encoder output.', r'y\leftarrow y+\mathrm{CA}(\mathrm{LN}(y),H)'),
+         ('y: the placement token.', r'y\leftarrow y+\mathrm{FFN}(\mathrm{LN}(y))')]
 
 
 def decoder(standalone):
     s = [text(700, 44, 'Pose decoder (flow matching)', 'start', 'ttl')]
-    ins = [(730, None, None, ['Linear'], 's: the sampled support; h_s: its encoder token; W_s: learned 256×256.', r'W_s\,h_s,\quad h_s=H[s]\in\mathbb{R}^{B\times256}'),
-           (800, None, None, ['Embed'], 'c: the sampled class; E_cls: the encoder’s class table, shared.', r'E_{\text{cls}}[c]\in\mathbb{R}^{256}'),
+    ins = [(730, None, None, ['Linear'], 'h_s: the chosen support’s token.', r'W_s\,h_s,\quad h_s=H[s]\in\mathbb{R}^{B\times256}'),
+           (800, None, None, ['Embed'], 'c: the sampled class; E_cls: the class table the encoder also uses.', r'E_{\text{cls}}[c]\in\mathbb{R}^{256}'),
            (870, 'noisy', 'x_t: B×4', ['Fourier', 'Linear'],
-            'Δx, Δy: offset from the support’s anchor; θ: yaw, doubled so a turn of 180° gives the same box; W_x: learned 256×28.',
+            'Δx, Δy: offset from the support; θ: yaw, doubled so a 180° turn looks the same.',
             r'W_x\big[\gamma(\Delta x,\Delta y),\,\cos2\theta,\,\sin2\theta\big],\ W_x\in\mathbb{R}^{256\times28}'),
-           (940, 'size', 'log b: B×3', ['Linear'], 'b: the box size (x, y, z); μ, σ: mean and spread of log b in the data; W_b: learned 256×3.',
+           (940, 'size', 'log b: B×3', ['Linear'], 'b: the box size; μ, σ: mean and spread of log b in the data.',
             r'W_b\log\tilde b,\quad \log\tilde b=(\log b-\mu)/\sigma\in\mathbb{R}^3'),
-           (1010, 'time', 't: B', ['sinus.', 'MLP'], 't ∈ [0, 1]: flow time; ω_k: 32 frequencies; MLP: two layers with GELU.',
+           (1010, 'time', 't: B', ['sinus.', 'MLP'], 't: flow time, 0 to 1; ω_k: 32 frequencies.',
             r'\mathrm{MLP}\big([\sin(1000\,t\,\omega_k),\cos(1000\,t\,\omega_k)]_{k=0}^{31}\big),\quad \omega_k=1000^{-k/32}')]
     for x, name, dims, label, tip, math in ins:
         if name:
@@ -179,7 +179,7 @@ def decoder(standalone):
         s.append(wire((x, 652), (870 + (x - 870) * 0.07, 616 + 9), head=True))
     s.append(text(735, 720, 'support', 'start') + text(735, 733, 'h_s: B×256', 'start', 'q sm'))
     s.append(text(805, 720, 'class', 'start') + text(805, 733, 'c: B', 'start', 'q sm'))
-    s.append(oplus(870, 616, 'y⁰: the decoder’s single input token.',
+    s.append(oplus(870, 616, 'y⁰: the decoder’s one input token.',
                    r'y^{0}=W_s h_s+E(c)+W_x\gamma(x_t)+W_b\log\tilde b+\mathrm{MLP}_t(t)\in\mathbb{R}^{B\times1\times256}', r=10))
     s.append(text(886, 612, 'y: B×1×256', 'start', 'q sm'))
     s.append(wire((870, 606), (870, 571)))
@@ -188,15 +188,15 @@ def decoder(standalone):
     s.append(box(780, 548, 180, 22, 'norm', [('LayerNorm', '')], *LN))
     s.append(wire((870, 548), (870, 538)) + text(878, 546, 'ỹ', 'start', 'q xs'))
     s.append(box(780, 503, 180, 34, 'attn', [('Self-Attention', ''), ('W_Q ỹ · W_K ỹ · W_V ỹ', 'xs')],
-                 'ỹ: the placement token after LayerNorm, the only key, so the softmax is 1; W_Q, W_K, W_V, W_O: this layer’s own, learned 256×256.',
-                 r'Q=W_Q\tilde y,\ \ K=W_K\tilde y,\ \ V=W_V\tilde y\quad(256\times1);\quad A=\mathrm{softmax}(K^{\top}Q/\sqrt{32})=1;\quad \mathrm{out}=W_OW_V\,\tilde y'))
-    s.append(wire((870, 503), (870, 497)) + oplus(870, 488, *RES_D[0]) + wire((870, 480), (870, 473)))
+                 'ỹ: the normalised placement token, the only key, so softmax gives 1.',
+                 r'Q=W_Q\tilde y;\quad K=W_K\tilde y;\quad V=W_V\tilde y\quad(\text{each }256\times1);\quad A=\mathrm{softmax}(K^{\top}Q/\sqrt{32})=1;\quad \mathrm{out}=W_OW_V\,\tilde y\quad(256\times1)'))
+    s.append(text(880, 498, 'B×1×256', 'start', 'q xs') + wire((870, 503), (870, 497)) + oplus(870, 488, *RES_D[0]) + wire((870, 480), (870, 473)))
     s.append(box(780, 450, 180, 22, 'norm', [('LayerNorm', '')], *LN))
     s.append(wire((870, 450), (870, 439)) + text(878, 447, 'ỹ', 'start', 'q xs'))
     s.append(box(780, 396, 180, 42, 'attn', [('Multi-Head', ''), ('Cross-Attention', ''), ('W_Q ỹ · W_K H · W_V H', 'xs')],
-                 'ỹ: the placement token after LayerNorm; H: the N encoder tokens as columns; W_Q, W_K, W_V, W_O: this layer’s own, learned 256×256; A_h: head h’s weights over the N tokens.',
-                 r'Q=W_Q\tilde y\ (256\times1),\ \ K=W_KH,\ \ V=W_VH\ (256\times N);\quad A_h=\mathrm{softmax}(K_h^{\top}Q_h/\sqrt{32})\quad(N\times1);\quad \mathrm{out}=W_O\,[V_1A_1;\dots;V_8A_8]'))
-    s.append(wire((870, 396), (870, 391)) + oplus(870, 382, *RES_D[1]) + wire((870, 374), (870, 367)))
+                 'ỹ: the normalised placement token; H: the encoder tokens, one per column; A_h: head h’s weights over them.',
+                 r'Q=W_Q\tilde y\quad(256\times1);\quad K=W_KH;\quad V=W_VH\quad(\text{each }256\times N);\quad A_h=\mathrm{softmax}(K_h^{\top}Q_h/\sqrt{32})\quad(N\times1);\quad \mathrm{out}=W_O\,[V_1A_1;\dots;V_8A_8]\quad(256\times1)'))
+    s.append(text(880, 391, 'B×1×256', 'start', 'q xs') + wire((870, 396), (870, 391)) + oplus(870, 382, *RES_D[1]) + wire((870, 374), (870, 367)))
     s.append(box(780, 344, 180, 22, 'norm', [('LayerNorm', '')], *LN))
     s.append(wire((870, 344), (870, 331)))
     s.append(box(780, 294, 180, 36, 'ffn', [('Feed', ''), ('Forward', '')], *FFN))
@@ -207,10 +207,10 @@ def decoder(standalone):
     s.append(wire((870, 268), (870, 239)))
     s.append(box(780, 216, 180, 22, 'norm', [('LayerNorm', '')], *LN))
     s.append(wire((870, 216), (870, 201)))
-    s.append(box(780, 172, 180, 28, 'head', [('Linear → v_θ: B×4', '')], 'y⁽⁴⁾: the token after 4 layers; W_v: learned 4×256.',
+    s.append(box(780, 172, 180, 28, 'head', [('Linear → v_θ: B×4', '')], 'y⁽⁴⁾: the token after 4 layers.',
                  r'v_\theta=W_v\,\mathrm{LN}(y^{(4)})+b_v\in\mathbb{R}^{B\times4}'))
     s.append(wire((870, 172), (870, 152)))
-    s.append(f'<g class="blk"{attr("x_k: the placement after k of 50 steps; x₀: Gaussian noise; x₅₀: the output.", r"x_{k+1}=x_k+\tfrac{1}{50}\,v_\theta\big(x_k,\tfrac{k}{50}\big),\quad x_0\sim\mathcal{N}(0,I)\in\mathbb{R}^{B\times4}")}>'
+    s.append(f'<g class="blk"{attr("x_k: the placement after step k; x₀: Gaussian noise.", r"x_{k+1}=x_k+\tfrac{1}{50}\,v_\theta\big(x_k,\tfrac{k}{50}\big),\quad x_0\sim\mathcal{N}(0,I)\in\mathbb{R}^{B\times4}")}>'
              + text(870, 144, 'Euler × 50: x ← x + v_θ/50', cls='bold') + text(870, 128, 'placement: B×4 (Δx, Δy, cos 2θ, sin 2θ)', cls='q sm') + '</g>')
     s.append(text(1000, 410, 'H', 'start', 'q sm'))
     if standalone:
@@ -226,7 +226,7 @@ def connectors():
         wire((190, 266), (190, 18), (1050, 18), (1050, 418), (961, 418)),            # H -> cross-attention K, V
         dot(190, 236) + wire((190, 236), (392, 236), (392, 640), (530, 640), (530, 601)),   # h_q -> class head
         dot(190, 210) + wire((190, 210), (408, 210), (408, 360), (429, 360)),         # h_j -> support head
-        text(300, 231, 'h_q: B×256', 'start', 'q sm') + text(230, 205, 'h_j: B×(n+1)×256', 'start', 'q sm'),
+        text(300, 231, 'h_q: B×256', 'start', 'q sm') + text(230, 205, 'h_j: B×n×256', 'start', 'q sm'),
         wire((590, 421), (660, 421), (660, 784), (800, 784), (800, 687)),             # c -> decoder class input
         wire((631, 360), (676, 360), (676, 770), (730, 770), (730, 687)),             # h_s -> decoder support input
     ])
