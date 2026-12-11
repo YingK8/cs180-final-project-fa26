@@ -15,7 +15,7 @@ from pathlib import Path
 PAGE = Path(__file__).resolve().parent / 'index.html'
 
 
-TEX = [('σ²', r'\sigma^2'), ('₅₀', '_{50}'), ('⁽⁴⁾', '^{(4)}'), ('b̃', r'\tilde b'), ('μ', r'\mu '), ('σ', r'\sigma '),
+TEX = [('X̃', r'\tilde X'), ('ỹ', r'\tilde y'), ('σ²', r'\sigma^2'), ('₅₀', '_{50}'), ('⁽⁴⁾', '^{(4)}'), ('b̃', r'\tilde b'), ('μ', r'\mu '), ('σ', r'\sigma '),
        ('ε', r'\epsilon '), ('γ', r'\gamma '), ('β', r'\beta '), ('ℓ', r'\ell'), ('λ', r'\lambda '), ('ρ', r'\rho '),
        ('θ', r'\theta'), ('Δ', r'\Delta '), ('ω', r'\omega'), ('τ', r'\tau '), ('∈', r'\in '), ('⁰', '^{0}'),
        ('₀', '_0'), ('₁', '_1'), ('₂', '_2')]
@@ -73,8 +73,8 @@ LN = ('x: one token’s 256 features; μ, σ²: their mean and variance; ε = 10
       r'\mu=\tfrac{1}{256}\textstyle\sum_i x_i,\ \ \sigma^2=\tfrac{1}{256}\sum_i(x_i-\mu)^2;\quad \mathrm{LN}(x)=\gamma\odot(x-\mu)/\sqrt{\sigma^2+\epsilon}+\beta')
 FFN = ('x: one 256-d token; W₁, b₁, W₂, b₂: learned, shared by every token.',
        r'\mathrm{FFN}(x)=W_2\,\mathrm{ReLU}(W_1x+b_1)+b_2;\quad W_1:1024\times256,\ \ W_2:256\times1024')
-SELF = ('X: the N scene tokens as columns; W_Q, W_K, W_V, W_O: learned 256×256; Q_h, K_h, V_h: the 32 rows of head h; A_h: head h’s attention weights, each column sums to 1.',
-        r'Q=W_QX,\ \ K=W_KX,\ \ V=W_VX\quad(256\times N);\quad A_h=\mathrm{softmax}(K_h^{\top}Q_h/\sqrt{32})\quad(N\times N,\ h=1..8);\quad \mathrm{out}=W_O\,[V_1A_1;\dots;V_8A_8]')
+SELF = ('X̃: the N scene tokens after LayerNorm, as columns; W_Q, W_K, W_V, W_O: this layer’s own, learned 256×256; Q_h, K_h, V_h: the 32 rows of head h; A_h: head h’s attention weights, each column sums to 1.',
+        r'Q=W_Q\tilde X,\ \ K=W_K\tilde X,\ \ V=W_V\tilde X\quad(256\times N);\quad A_h=\mathrm{softmax}(K_h^{\top}Q_h/\sqrt{32})\quad(N\times N,\ h=1..8);\quad \mathrm{out}=W_O\,[V_1A_1;\dots;V_8A_8]')
 RES_E1 = ('X: the 256×N scene tokens.', r'X\leftarrow X+\mathrm{MHA}(\mathrm{LN}(X))')
 RES_E2 = ('X: the 256×N scene tokens.', r'X\leftarrow X+\mathrm{FFN}(\mathrm{LN}(X))')
 GAMMA = r'\gamma(u)=\big[u,\ \sin(2^{k-1}u),\ \cos(2^{k-1}u)\big]_{k=0}^{5}'
@@ -110,10 +110,9 @@ def encoder(standalone):
     s.append('<rect x="70" y="318" width="240" height="254" rx="10" class="box stack"/>')
     s.append(text(62, 445, '6×', 'end', 'bold') + text(62, 459, 'in series', 'end', 'q sm'))
     s.append(box(100, 534, 180, 22, 'norm', [('LayerNorm', '')], *LN))
-    s.append(wire((160, 534), (160, 514)) + wire((190, 534), (190, 514)) + wire((220, 534), (220, 514)))
-    s.append(text(150, 527, 'Q', 'end', 'q xs') + text(198, 527, 'K', 'start', 'q xs') + text(228, 527, 'V', 'start', 'q xs'))
-    s.append(box(100, 478, 180, 35, 'attn', [('Multi-Head', ''), ('Self-Attention', '')], *SELF))
-    s.append(wire((190, 478), (190, 467)) + oplus(190, 458, *RES_E1) + wire((190, 450), (190, 437)))
+    s.append(wire((190, 534), (190, 515)) + text(198, 529, 'X̃: 256×N', 'start', 'q xs'))
+    s.append(box(100, 472, 180, 42, 'attn', [('Multi-Head', ''), ('Self-Attention', ''), ('W_Q X̃ · W_K X̃ · W_V X̃', 'xs')], *SELF))
+    s.append(wire((190, 472), (190, 467)) + oplus(190, 458, *RES_E1) + wire((190, 450), (190, 437)))
     s.append(box(100, 414, 180, 22, 'norm', [('LayerNorm', '')], *LN))
     s.append(wire((190, 414), (190, 395)))
     s.append(box(100, 358, 180, 36, 'ffn', [('Feed', ''), ('Forward', '')], *FFN))
@@ -187,17 +186,17 @@ def decoder(standalone):
     s.append('<rect x="750" y="262" width="240" height="324" rx="10" class="box stack"/>')
     s.append(text(742, 426, '4×', 'end', 'bold') + text(742, 440, 'in series', 'end', 'q sm'))
     s.append(box(780, 548, 180, 22, 'norm', [('LayerNorm', '')], *LN))
-    s.append(wire((870, 548), (870, 537)))
-    s.append(box(780, 506, 180, 30, 'attn', [('Self-Attention', '')],
-                 'y: the placement token, the only key, so the softmax is 1.',
-                 r'Q=W_Qy,\ \ K=W_Ky,\ \ V=W_Vy\quad(256\times1);\quad A=\mathrm{softmax}(K^{\top}Q/\sqrt{32})=1;\quad \mathrm{out}=W_OW_V\,y'))
-    s.append(wire((870, 506), (870, 497)) + oplus(870, 488, *RES_D[0]) + wire((870, 480), (870, 473)))
+    s.append(wire((870, 548), (870, 538)) + text(878, 546, 'ỹ', 'start', 'q xs'))
+    s.append(box(780, 503, 180, 34, 'attn', [('Self-Attention', ''), ('W_Q ỹ · W_K ỹ · W_V ỹ', 'xs')],
+                 'ỹ: the placement token after LayerNorm, the only key, so the softmax is 1; W_Q, W_K, W_V, W_O: this layer’s own, learned 256×256.',
+                 r'Q=W_Q\tilde y,\ \ K=W_K\tilde y,\ \ V=W_V\tilde y\quad(256\times1);\quad A=\mathrm{softmax}(K^{\top}Q/\sqrt{32})=1;\quad \mathrm{out}=W_OW_V\,\tilde y'))
+    s.append(wire((870, 503), (870, 497)) + oplus(870, 488, *RES_D[0]) + wire((870, 480), (870, 473)))
     s.append(box(780, 450, 180, 22, 'norm', [('LayerNorm', '')], *LN))
-    s.append(wire((870, 450), (870, 437)))
-    s.append(box(780, 400, 180, 36, 'attn', [('Multi-Head', ''), ('Cross-Attention', '')],
-                 'y: the placement token; H: the N encoder tokens as columns; W_Q, W_K, W_V, W_O: learned 256×256; A_h: head h’s weights over the N tokens.',
-                 r'Q=W_Qy\ (256\times1),\ \ K=W_KH,\ \ V=W_VH\ (256\times N);\quad A_h=\mathrm{softmax}(K_h^{\top}Q_h/\sqrt{32})\quad(N\times1);\quad \mathrm{out}=W_O\,[V_1A_1;\dots;V_8A_8]'))
-    s.append(wire((870, 400), (870, 391)) + oplus(870, 382, *RES_D[1]) + wire((870, 374), (870, 367)))
+    s.append(wire((870, 450), (870, 439)) + text(878, 447, 'ỹ', 'start', 'q xs'))
+    s.append(box(780, 396, 180, 42, 'attn', [('Multi-Head', ''), ('Cross-Attention', ''), ('W_Q ỹ · W_K H · W_V H', 'xs')],
+                 'ỹ: the placement token after LayerNorm; H: the N encoder tokens as columns; W_Q, W_K, W_V, W_O: this layer’s own, learned 256×256; A_h: head h’s weights over the N tokens.',
+                 r'Q=W_Q\tilde y\ (256\times1),\ \ K=W_KH,\ \ V=W_VH\ (256\times N);\quad A_h=\mathrm{softmax}(K_h^{\top}Q_h/\sqrt{32})\quad(N\times1);\quad \mathrm{out}=W_O\,[V_1A_1;\dots;V_8A_8]'))
+    s.append(wire((870, 396), (870, 391)) + oplus(870, 382, *RES_D[1]) + wire((870, 374), (870, 367)))
     s.append(box(780, 344, 180, 22, 'norm', [('LayerNorm', '')], *LN))
     s.append(wire((870, 344), (870, 331)))
     s.append(box(780, 294, 180, 36, 'ffn', [('Feed', ''), ('Forward', '')], *FFN))
@@ -213,7 +212,7 @@ def decoder(standalone):
     s.append(wire((870, 172), (870, 152)))
     s.append(f'<g class="blk"{attr("x_k: the placement after k of 50 steps; x₀: Gaussian noise; x₅₀: the output.", r"x_{k+1}=x_k+\tfrac{1}{50}\,v_\theta\big(x_k,\tfrac{k}{50}\big),\quad x_0\sim\mathcal{N}(0,I)\in\mathbb{R}^{B\times4}")}>'
              + text(870, 144, 'Euler × 50: x ← x + v_θ/50', cls='bold') + text(870, 128, 'placement: B×4 (Δx, Δy, cos 2θ, sin 2θ)', cls='q sm') + '</g>')
-    s.append(text(995, 410, 'K, V = H', 'start', 'q sm'))
+    s.append(text(1000, 410, 'H', 'start', 'q sm'))
     if standalone:
         s.append(wire((1050, 418), (961, 418)))
         s.append(wire((676, 770), (730, 770), (730, 687), head=True) + text(672, 774, 'h_s', 'end', 'sm'))
