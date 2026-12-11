@@ -743,6 +743,14 @@ if (oddsSvg && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
   }, 3000);
 }
 
+// keep the spinning tables spinning: some browsers (Safari, low-power mode) pause looping videos and do not resume them
+const spinners = [...document.querySelectorAll('video.strip, #grid-spin')];
+spinners.forEach(v => v.addEventListener('ended', () => { v.currentTime = 0; v.play().catch(() => {}); }));
+const onScreen = new Set();
+const seen = new IntersectionObserver(es => es.forEach(e => e.isIntersecting ? onScreen.add(e.target) : onScreen.delete(e.target)));
+spinners.forEach(v => seen.observe(v));
+setInterval(() => onScreen.forEach(v => { if (v.paused && v.style.visibility !== 'hidden') v.play().catch(() => {}); }), 1000);
+
 // the Claude mark cycles through the Claude Code CLI spinner glyphs
 const SPIN = ['·', '✢', '✳', '✶', '✻', '✽', '✻', '✶', '✳', '✢'];
 if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
