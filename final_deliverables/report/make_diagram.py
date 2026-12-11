@@ -381,7 +381,7 @@ def noisy_figure():
     P = lambda x, y: ((x - X0) * sc, (Y1 - y) * sc)
     out = []
     for i, (t, pts) in enumerate(a['xy'].items()):
-        g = [f'<g transform="translate({i * (w + 6)},14)"><text x="{w / 2}" y="-5" text-anchor="middle" class="sm">t = {float(t):.2f}</text>',
+        g = [f'<g transform="translate({62 + i * (w + 6)},14)"><text x="{w / 2}" y="-5" text-anchor="middle" class="sm">t = {float(t):.2f}</text>',
              f'<rect width="{w}" height="{h:.1f}" fill="none" class="ln" stroke-opacity="0.25"/>',
              '<path d="M' + ' L'.join('%.1f,%.1f' % P(*q) for q in a['outline']) + ' Z" fill="none" class="ln" stroke-dasharray="1 2"/>']
         for bx, by, _, sx, sy, _, _, yaw in a['objects']:
@@ -391,10 +391,12 @@ def noisy_figure():
         g += [f'<circle cx="{P(x, y)[0]:.1f}" cy="{P(x, y)[1]:.1f}" r="0.9" fill="#141414" fill-opacity="0.45"/>'
               for x, y in pts if X0 < x < X1 and Y0 < y < Y1]
         out.append(''.join(g) + '</g>')
-    y = h + 30
-    legend = (f'<text x="0" y="{y:.0f}" class="q xs">dots: x_t for 300 noise draws (Δx, Δy on the table); boxes: the 3 placed objects;</text>'
-              f'<text x="0" y="{y + 12:.0f}" class="q xs">t = 0 is pure Gaussian noise, t = 1 the sampled placements</text>')
-    return f'<svg class="diagram" viewBox="-2 0 {5 * (w + 6)} {y + 16:.0f}" role="img" aria-label="Noisy placement over flow time">{"".join(out)}{legend}</svg>'
+    # the noise every draw starts from: ε ~ N(0, I) on all 4 placement numbers (noisy.py: torch.randn)
+    bell = ' L'.join('%.1f,%.1f' % (4 + 46 * k / 40, 14 + h * 0.75 - h * 0.6 * math.exp(-((k - 20) / 7) ** 2 / 2)) for k in range(41))
+    out.append(f'<path d="M{bell}" class="ln" fill="none"/><path d="M4,{14 + h * 0.75:.1f} H50" class="ln" stroke-opacity="0.4"/>'
+               f'<text x="27" y="{14 + h * 0.75 + 13:.1f}" text-anchor="middle" class="sm">ε ~ 𝒩(0, I)</text>'
+               + wire((52, 14 + h * 0.45), (60, 14 + h * 0.45)))
+    return f'<svg class="diagram" viewBox="-16 0 {76 + 5 * (w + 6)} {h + 20:.0f}" role="img" aria-label="Noisy placement over flow time">{"".join(out)}</svg>'
 
 
 def svg(view, label, body):
