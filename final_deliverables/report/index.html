@@ -1,0 +1,792 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Learning to Stack: Autoregressive Flow-Matching Tabletop Arrangement</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@100..900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+  onload="renderMathInElement(document.body,{delimiters:[{left:'$$',right:'$$',display:true},{left:'\\(',right:'\\)',display:false}]})"></script>
+<style>
+/* Portfolio visual language (Portfoliowebsite/guidelines/visual-language.md): Geist Mono on warm paper,
+   no borders, rules, fills or rounded corners; structure from spacing. Pseudo-IEEE shell on top. */
+:root { --paper: #F5F2E9; --ink: #14120E; --quiet: #6B665B; --soft: #E6E1D4; --claude: #D97757; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 13px/1.75 'Geist Mono', ui-monospace, monospace;
+       counter-reset: sec fig step; -webkit-font-smoothing: antialiased; }
+.page { width: min(112ch, 94vw); margin: 5rem auto 7rem; }
+a { color: inherit; text-underline-offset: 3px; }
+a:hover { text-decoration-thickness: 2px; }
+
+header { text-align: center; margin-bottom: 3rem; }
+h1 { font-size: 1.6rem; line-height: 1.3; font-weight: 600; margin: 0 auto 2rem; max-width: 46ch; letter-spacing: -0.01em; }
+.authors { display: grid; grid-template-columns: repeat(4, 1fr); gap: 2ch; font-size: 12px; line-height: 1.5; }
+.authors b { font-size: 13px; font-weight: 600; }
+.authors .aff { display: block; color: var(--quiet); }
+.equal { font-size: 12px; color: var(--quiet); margin-top: 1.25rem; }
+
+h2 { font-size: 13px; font-weight: 600; text-align: center; text-transform: uppercase; letter-spacing: 0.12em;
+     margin: 3.5rem 0 1.5rem; column-span: all; }
+h2::before { counter-increment: sec; content: counter(sec, upper-roman) ". "; }
+h2.plain::before { content: none; }
+h3 { font-size: 13px; font-weight: 600; font-style: italic; margin: 2rem 0 0.75rem; }
+
+.cols { column-count: 2; column-gap: 4ch; text-align: justify; hyphens: auto; }
+.cols p { margin: 0 0 0.9em; }
+p { margin: 0 0 0.9em; }
+
+figure { margin: 0; break-inside: avoid; }
+figure img, figure video { width: 100%; display: block; mix-blend-mode: multiply; }
+figcaption { font-size: 12px; line-height: 1.6; color: var(--quiet); margin-top: 0.6em; }
+figcaption::before { counter-increment: fig; content: "Fig. " counter(fig) ". "; color: var(--ink); font-weight: 600; }
+.wide { margin: 2.5rem 0; }
+.row { display: grid; gap: 1.5ch; align-items: end; }
+.row.r3 { grid-template-columns: 1fr 1fr 1fr; }
+.row.r2 { grid-template-columns: 1fr 1fr; }
+.row.r6 { grid-template-columns: repeat(6, 1fr); align-items: start; }
+.row .tag { font-size: 11px; color: var(--quiet); margin-top: 0.3em; }
+
+/* methodology / results: figure left, terse text right */
+.step { display: grid; grid-template-columns: 11fr 9fr; gap: 4ch; margin: 3rem 0; align-items: start; break-inside: avoid; }
+.step > .txt::before { counter-increment: step; content: "Step " counter(step); display: block; font-size: 12px;
+                       font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; margin-bottom: 0.3em; }
+.step.result > .txt::before { content: none; counter-increment: none; }
+.txt h4 { font-size: 13px; font-weight: 600; margin: 0 0 0.5em; }
+.txt .note { color: var(--quiet); font-size: 12px; }
+
+.katex-display { overflow-x: auto; overflow-y: hidden; padding: 0.35em 0; margin: 0.6em 0; }
+.katex { font-size: 1em; }
+
+svg { width: 100%; height: auto; display: block; font-family: 'Geist Mono', ui-monospace, monospace; }
+svg text { fill: var(--ink); font-size: 11px; }
+svg .q { fill: var(--quiet); }
+svg .sm { font-size: 9.5px; }
+svg .ln { stroke: var(--ink); stroke-width: 1.2; fill: none; }
+svg .dash { stroke-dasharray: 4 3; }
+svg .box { stroke: var(--ink); stroke-width: 1.2; }
+svg .norm { fill: #FBFAF6; }
+svg .attn { fill: #CFC9BA; }
+svg .ffn { fill: #E9E5DA; }
+svg .emb { fill: #DCD7CA; }
+svg .stack { fill: #EFEBE1; }
+svg .head { fill: #FBFAF6; }
+
+table { border-collapse: collapse; font-size: 12px; width: 100%; font-variant-numeric: tabular-nums; }
+th, td { padding: 0.2em 0.8ch; text-align: right; }
+th:first-child, td:first-child { text-align: left; }
+thead th { font-weight: 600; white-space: nowrap; }
+tbody tr:last-child td { font-weight: 600; }
+table caption { caption-side: bottom; text-align: left; font-size: 12px; color: var(--quiet); margin-top: 0.6em; }
+
+/* the theme x shape grid, baked into one video (fig_grid.mp4); labels stay text */
+.vgrid { display: grid; grid-template-columns: 9ch 1fr; column-gap: 0.8ch; font-size: 11px; color: var(--quiet); }
+.vgrid .cols8 { display: grid; grid-template-columns: repeat(8, 1fr); text-align: center; padding-bottom: 0.3em; }
+.vgrid .rows10 { display: grid; grid-template-rows: repeat(10, 1fr); align-items: center; text-align: right; }
+.vgrid video, video.strip { width: 100%; display: block; mix-blend-mode: multiply; }
+.stackv { display: grid; }
+.stackv video { grid-area: 1 / 1; }
+.cols5 { display: grid; grid-template-columns: repeat(5, 1fr); text-align: center; font-size: 11px; color: var(--quiet); padding-bottom: 0.3em; }
+.crop { position: relative; overflow: hidden; aspect-ratio: 58 / 37; }
+.crop img { position: absolute; width: 124.14%; max-width: none; left: -12.07%; top: -16.22%; mix-blend-mode: multiply; }
+.crop.loose { aspect-ratio: 3 / 2; }
+.crop.loose img { width: 120%; left: -10%; top: -12.5%; }
+
+ol.refs { font-size: 12px; padding-left: 4ch; }
+ol.refs li { margin-bottom: 0.4em; }
+.todo { color: var(--quiet); }
+
+@media (max-width: 760px) {
+  .cols { column-count: 1; }
+  .step, .authors { grid-template-columns: 1fr; }
+  .vgrid { grid-template-columns: 6ch 1fr; }
+}
+@page { size: letter; margin: 0.6in; }
+@media print {
+  body { background: #fff; font-size: 9.5pt; }
+  .page { width: 100%; margin: 0; }
+  figure, .step, table, .vgrid { break-inside: avoid; }
+}
+</style>
+</head>
+<body>
+
+<!-- Shared diagram parts. Fig. 2 and the Step figures all <use> these, so the encoder, the decoder and the
+     heads are drawn once and look identical everywhere. Pre-norm layers, as in model.py (norm_first=True). -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,1 L9,5 L0,9 z" fill="#14120E"/>
+    </marker>
+    <pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <line x1="0" y1="0" x2="0" y2="6" stroke="#14120E" stroke-width="1"/>
+    </pattern>
+
+    <!-- Claude spark: tapered rays around a point, in Claude orange -->
+    <symbol id="spark" viewBox="-12 -12 24 24">
+      <g fill="#D97757">
+        <rect x="-1.5" y="-11" width="3" height="11" rx="1.5"/>
+        <rect x="-1.5" y="-9" width="3" height="9" rx="1.5" transform="rotate(30)"/>
+        <rect x="-1.5" y="-11.5" width="3" height="11.5" rx="1.5" transform="rotate(60)"/>
+        <rect x="-1.5" y="-8.5" width="3" height="8.5" rx="1.5" transform="rotate(90)"/>
+        <rect x="-1.5" y="-10.5" width="3" height="10.5" rx="1.5" transform="rotate(120)"/>
+        <rect x="-1.5" y="-9" width="3" height="9" rx="1.5" transform="rotate(150)"/>
+        <rect x="-1.5" y="-11" width="3" height="11" rx="1.5" transform="rotate(180)"/>
+        <rect x="-1.5" y="-8.5" width="3" height="8.5" rx="1.5" transform="rotate(210)"/>
+        <rect x="-1.5" y="-10.5" width="3" height="10.5" rx="1.5" transform="rotate(240)"/>
+        <rect x="-1.5" y="-9.5" width="3" height="9.5" rx="1.5" transform="rotate(270)"/>
+        <rect x="-1.5" y="-11" width="3" height="11" rx="1.5" transform="rotate(300)"/>
+        <rect x="-1.5" y="-8.5" width="3" height="8.5" rx="1.5" transform="rotate(330)"/>
+      </g>
+    </symbol>
+
+    <!-- ENCODER column: 360 x 560 -->
+    <symbol id="enc" viewBox="0 0 360 560" overflow="visible">
+      <!-- input tokens -->
+      <g text-anchor="middle">
+        <text x="40" y="536">outline</text><text x="40" y="549" class="q sm">64 pts</text>
+        <text x="110" y="536">source</text><text x="110" y="549" class="q sm">dataset</text>
+        <text x="180" y="536">table</text><text x="180" y="549" class="q sm">type</text>
+        <text x="250" y="536">placed</text><text x="250" y="549" class="q sm">objects</text>
+        <text x="320" y="536">query</text><text x="320" y="549" class="q sm">next obj</text>
+      </g>
+      <g class="ln" marker-end="url(#ar)">
+        <line x1="40" y1="522" x2="40" y2="489"/><line x1="110" y1="522" x2="110" y2="489"/>
+        <line x1="180" y1="522" x2="180" y2="489"/><line x1="250" y1="522" x2="250" y2="489"/>
+        <line x1="320" y1="522" x2="320" y2="489"/>
+      </g>
+      <!-- embeddings -->
+      <g class="box emb">
+        <rect x="9" y="452" width="62" height="36" rx="5"/><rect x="79" y="452" width="62" height="36" rx="5"/>
+        <rect x="149" y="452" width="62" height="36" rx="5"/><rect x="219" y="452" width="62" height="36" rx="5"/>
+        <rect x="289" y="452" width="62" height="36" rx="5"/>
+      </g>
+      <g text-anchor="middle" class="sm">
+        <text x="40" y="467">Fourier</text><text x="40" y="480">Linear</text>
+        <text x="110" y="474">Embed</text>
+        <text x="180" y="474">Embed</text>
+        <text x="250" y="467">Fourier+</text><text x="250" y="480">Lin+Emb</text>
+        <text x="320" y="467">learned</text><text x="320" y="480">q</text>
+      </g>
+      <g class="ln" marker-end="url(#ar)">
+        <line x1="40" y1="452" x2="40" y2="431"/><line x1="110" y1="452" x2="110" y2="431"/>
+        <line x1="180" y1="452" x2="180" y2="431"/><line x1="250" y1="452" x2="250" y2="431"/>
+        <line x1="320" y1="452" x2="320" y2="431"/>
+      </g>
+      <rect x="9" y="414" width="342" height="16" rx="4" class="box norm"/>
+      <text x="180" y="426" text-anchor="middle" class="sm">concat: (64 + 2 + n + 1) tokens × 256</text>
+      <line x1="180" y1="414" x2="180" y2="386" class="ln" marker-end="url(#ar)"/>
+      <!-- Nx stack -->
+      <rect x="60" y="165" width="240" height="232" rx="10" class="box stack"/>
+      <text x="44" y="285" text-anchor="end" font-weight="600">6×</text>
+      <rect x="90" y="362" width="180" height="22" rx="5" class="box norm"/><text x="180" y="377" text-anchor="middle">LayerNorm</text>
+      <g class="ln" marker-end="url(#ar)"><line x1="150" y1="362" x2="150" y2="346"/><line x1="180" y1="362" x2="180" y2="346"/><line x1="210" y1="362" x2="210" y2="346"/></g>
+      <rect x="90" y="310" width="180" height="35" rx="5" class="box attn"/>
+      <text x="180" y="324" text-anchor="middle">Multi-Head</text><text x="180" y="338" text-anchor="middle">Self-Attention</text>
+      <line x1="180" y1="310" x2="180" y2="299" class="ln" marker-end="url(#ar)"/>
+      <circle cx="180" cy="290" r="8" class="box norm"/><path d="M174,290h12M180,284v12" class="ln"/>
+      <line x1="180" y1="282" x2="180" y2="275" class="ln" marker-end="url(#ar)"/>
+      <rect x="90" y="252" width="180" height="22" rx="5" class="box norm"/><text x="180" y="267" text-anchor="middle">LayerNorm</text>
+      <line x1="180" y1="252" x2="180" y2="236" class="ln" marker-end="url(#ar)"/>
+      <rect x="90" y="200" width="180" height="35" rx="5" class="box ffn"/>
+      <text x="180" y="214" text-anchor="middle">Feed</text><text x="180" y="228" text-anchor="middle">Forward</text>
+      <line x1="180" y1="200" x2="180" y2="189" class="ln" marker-end="url(#ar)"/>
+      <circle cx="180" cy="180" r="8" class="box norm"/><path d="M174,180h12M180,174v12" class="ln"/>
+      <!-- residuals -->
+      <path d="M180,391 H284 V290 H189" class="ln" marker-end="url(#ar)"/>
+      <path d="M180,279 H284 V180 H189" class="ln" marker-end="url(#ar)"/>
+      <!-- out -->
+      <line x1="180" y1="172" x2="180" y2="150" class="ln" marker-end="url(#ar)"/>
+      <rect x="90" y="127" width="180" height="22" rx="5" class="box norm"/><text x="180" y="142" text-anchor="middle">LayerNorm</text>
+      <line x1="180" y1="127" x2="180" y2="96" class="ln" marker-end="url(#ar)"/>
+      <text x="180" y="86" text-anchor="middle" font-weight="600">scene memory H</text>
+      <text x="180" y="72" text-anchor="middle" class="q sm">h_q (query) · h_j (table + placed objects)</text>
+    </symbol>
+
+    <!-- HEADS column: 240 x 420. Input h_q enters bottom-left, h_j enters at the support head. -->
+    <symbol id="heads" viewBox="0 0 240 420" overflow="visible">
+      <text x="110" y="412" text-anchor="middle">h_q</text>
+      <line x1="110" y1="400" x2="110" y2="371" class="ln" marker-end="url(#ar)"/>
+      <rect x="20" y="330" width="180" height="40" rx="5" class="box head"/>
+      <text x="110" y="346" text-anchor="middle" font-weight="600">Class head</text>
+      <text x="110" y="361" text-anchor="middle" class="q sm">Linear → softmax, C + stop</text>
+      <line x1="110" y1="330" x2="110" y2="301" class="ln" marker-end="url(#ar)"/>
+      <!-- Claude Haiku block, the only colour in the diagram -->
+      <rect x="10" y="232" width="200" height="68" rx="7" fill="#FBEFE9" stroke="#D97757" stroke-width="1.6"/>
+      <use href="#spark" x="20" y="242" width="22" height="22"/>
+      <text x="48" y="257" fill="#B5532F" font-weight="600" style="fill:#B5532F">Claude Haiku</text>
+      <text x="22" y="276" class="sm" style="fill:#B5532F">prompt → theme score s_c</text>
+      <text x="22" y="290" class="sm" style="fill:#B5532F">ℓ_c + λ log s_c − ρ n_c</text>
+      <line x1="110" y1="232" x2="110" y2="207" class="ln" marker-end="url(#ar)"/>
+      <text x="110" y="198" text-anchor="middle">sample c ~ p′(c)</text>
+      <line x1="110" y1="186" x2="110" y2="157" class="ln" marker-end="url(#ar)"/>
+      <rect x="20" y="116" width="180" height="40" rx="5" class="box head"/>
+      <text x="110" y="132" text-anchor="middle" font-weight="600">Support head</text>
+      <text x="110" y="147" text-anchor="middle" class="q sm">q·W_k h_j / √d → softmax</text>
+      <text x="4" y="128" class="sm">h_j</text>
+      <line x1="2" y1="136" x2="19" y2="136" class="ln" marker-end="url(#ar)"/>
+      <line x1="110" y1="116" x2="110" y2="87" class="ln" marker-end="url(#ar)"/>
+      <text x="110" y="76" text-anchor="middle">support s</text>
+      <text x="110" y="62" text-anchor="middle" class="q sm">table or object j</text>
+    </symbol>
+
+    <!-- DECODER column: 360 x 640. H enters from the left into cross-attention. -->
+    <symbol id="dec" viewBox="0 0 360 640" overflow="visible">
+      <g text-anchor="middle">
+        <text x="40" y="616">noisy</text><text x="40" y="629" class="q sm">x_t</text>
+        <text x="110" y="616">size</text><text x="110" y="629" class="q sm">log b</text>
+        <text x="180" y="616">time</text><text x="180" y="629" class="q sm">t</text>
+        <text x="250" y="616">class</text><text x="250" y="629" class="q sm">c</text>
+        <text x="320" y="616">support</text><text x="320" y="629" class="q sm">h_s</text>
+      </g>
+      <g class="ln" marker-end="url(#ar)">
+        <line x1="40" y1="602" x2="40" y2="569"/><line x1="110" y1="602" x2="110" y2="569"/>
+        <line x1="180" y1="602" x2="180" y2="569"/><line x1="250" y1="602" x2="250" y2="569"/>
+        <line x1="320" y1="602" x2="320" y2="569"/>
+      </g>
+      <g class="box emb">
+        <rect x="9" y="532" width="62" height="36" rx="5"/><rect x="79" y="532" width="62" height="36" rx="5"/>
+        <rect x="149" y="532" width="62" height="36" rx="5"/><rect x="219" y="532" width="62" height="36" rx="5"/>
+        <rect x="289" y="532" width="62" height="36" rx="5"/>
+      </g>
+      <g text-anchor="middle" class="sm">
+        <text x="40" y="547">Fourier</text><text x="40" y="560">Linear</text>
+        <text x="110" y="554">Linear</text>
+        <text x="180" y="547">sinus.</text><text x="180" y="560">MLP</text>
+        <text x="250" y="554">Embed</text>
+        <text x="320" y="554">Linear</text>
+      </g>
+      <g class="ln" marker-end="url(#ar)">
+        <line x1="40" y1="532" x2="172" y2="503"/><line x1="110" y1="532" x2="174" y2="505"/>
+        <line x1="180" y1="532" x2="180" y2="507"/><line x1="250" y1="532" x2="186" y2="505"/>
+        <line x1="320" y1="532" x2="188" y2="503"/>
+      </g>
+      <circle cx="180" cy="496" r="10" class="box norm"/><path d="M173,496h14M180,489v14" class="ln"/>
+      <text x="198" y="490" class="q sm">one query token</text>
+      <line x1="180" y1="486" x2="180" y2="465" class="ln" marker-end="url(#ar)"/>
+      <!-- Nx stack -->
+      <rect x="60" y="150" width="240" height="326" rx="10" class="box stack"/>
+      <text x="44" y="240" text-anchor="end" font-weight="600">4×</text>
+      <rect x="90" y="442" width="180" height="22" rx="5" class="box norm"/><text x="180" y="457" text-anchor="middle">LayerNorm</text>
+      <line x1="180" y1="442" x2="180" y2="429" class="ln" marker-end="url(#ar)"/>
+      <rect x="90" y="400" width="180" height="28" rx="5" class="box attn"/><text x="180" y="418" text-anchor="middle">Self-Attention</text>
+      <line x1="180" y1="400" x2="180" y2="389" class="ln" marker-end="url(#ar)"/>
+      <circle cx="180" cy="380" r="8" class="box norm"/><path d="M174,380h12M180,374v12" class="ln"/>
+      <line x1="180" y1="372" x2="180" y2="367" class="ln" marker-end="url(#ar)"/>
+      <rect x="90" y="344" width="180" height="22" rx="5" class="box norm"/><text x="180" y="359" text-anchor="middle">LayerNorm</text>
+      <line x1="180" y1="344" x2="180" y2="331" class="ln" marker-end="url(#ar)"/>
+      <rect x="90" y="296" width="180" height="34" rx="5" class="box attn"/>
+      <text x="180" y="310" text-anchor="middle">Multi-Head</text><text x="180" y="323" text-anchor="middle">Cross-Attention</text>
+      <!-- K, V from the encoder -->
+      <path d="M-20,313 H89" class="ln" marker-end="url(#ar)"/>
+      <text x="-22" y="300" class="sm">K, V = H</text>
+      <line x1="180" y1="296" x2="180" y2="291" class="ln" marker-end="url(#ar)"/>
+      <circle cx="180" cy="282" r="8" class="box norm"/><path d="M174,282h12M180,276v12" class="ln"/>
+      <line x1="180" y1="274" x2="180" y2="269" class="ln" marker-end="url(#ar)"/>
+      <rect x="90" y="246" width="180" height="22" rx="5" class="box norm"/><text x="180" y="261" text-anchor="middle">LayerNorm</text>
+      <line x1="180" y1="246" x2="180" y2="231" class="ln" marker-end="url(#ar)"/>
+      <rect x="90" y="196" width="180" height="34" rx="5" class="box ffn"/>
+      <text x="180" y="210" text-anchor="middle">Feed</text><text x="180" y="223" text-anchor="middle">Forward</text>
+      <line x1="180" y1="196" x2="180" y2="189" class="ln" marker-end="url(#ar)"/>
+      <circle cx="180" cy="180" r="8" class="box norm"/><path d="M174,180h12M180,174v12" class="ln"/>
+      <path d="M180,470 H284 V380 H189" class="ln" marker-end="url(#ar)"/>
+      <path d="M180,371 H284 V282 H189" class="ln" marker-end="url(#ar)"/>
+      <path d="M180,272 H284 V180 H189" class="ln" marker-end="url(#ar)"/>
+      <!-- out -->
+      <line x1="180" y1="172" x2="180" y2="137" class="ln" marker-end="url(#ar)"/>
+      <rect x="90" y="114" width="180" height="22" rx="5" class="box norm"/><text x="180" y="129" text-anchor="middle">LayerNorm</text>
+      <line x1="180" y1="114" x2="180" y2="101" class="ln" marker-end="url(#ar)"/>
+      <rect x="90" y="72" width="180" height="28" rx="5" class="box head"/><text x="180" y="90" text-anchor="middle">Linear → v_θ ∈ ℝ⁴</text>
+      <line x1="180" y1="72" x2="180" y2="49" class="ln" marker-end="url(#ar)"/>
+      <text x="180" y="40" text-anchor="middle" font-weight="600">Euler ×50: x ← x + v_θ/50</text>
+      <text x="180" y="24" text-anchor="middle" class="q sm">placement (Δx, Δy, cos 2θ, sin 2θ) on support</text>
+    </symbol>
+  </defs>
+</svg>
+
+<div class="page">
+
+<header>
+  <h1>Learning to Stack: Autoregressive Flow-Matching Tabletop Arrangement <span class="todo">[title TBD]</span></h1>
+  <div class="authors">
+    <div><b><a href="#">Grant Luo</a>*</b><span class="aff">EECS, UC Berkeley</span></div>
+    <div><b><a href="https://yingk8.github.io/Portfoliowebsite/">Kevin Ying</a>*</b><span class="aff">EECS, UC Berkeley</span></div>
+    <div><b><a href="#">Tim Nguyen</a>*</b><span class="aff">EECS, UC Berkeley</span></div>
+    <div><b><a href="#">Yoko Furukawa</a>*</b><span class="aff"><span class="todo">[Dept.]</span>, UC Berkeley</span></div>
+  </div>
+  <div class="equal">*Equal contribution.</div>
+</header>
+
+<figure class="wide">
+  <div class="row r3">
+    <div><div class="crop loose"><img src="demo_gifs/rectangle/rectangle_bathroom_0_build.gif" alt="Objects placed one by one on a rectangular table, bathroom theme"></div><div class="tag">(a) placement, one object at a time</div></div>
+    <div><div class="crop loose"><img src="demo_gifs/rectangle/rectangle_bathroom_0_spin.gif" alt="The finished bathroom table, turning"></div><div class="tag">(b) settled meshes after physics</div></div>
+    <div><div class="crop loose"><img src="demo_gifs/rectangle/rectangle_bathroom_0_final.png" alt="Final bathroom table"></div><div class="tag">(c) final scene</div></div>
+  </div>
+  <figcaption>A rectangular table filled with the prompt "bathroom": 40 objects placed one at a time by the flow-matching model, then replaced with real meshes and settled in MuJoCo.</figcaption>
+</figure>
+
+<!-- ============================================================ -->
+<h2>Motivation</h2>
+<div class="cols">
+  <p>Design tools such as the IKEA catalogue work from fixed catalogues. We first set out to edit 3D scenes with generated assets that adapt to the space they go into. That needs a model of <em>where things go</em>, and the tabletop is the smallest scene where the question is hard: objects must fit the outline, avoid each other, and often rest on one another.</p>
+  <p>Current methods depend on large hosted models: for 7 objects, TabletopGen [8] makes about 20 GPT calls and 7 Hunyuan3D mesh jobs. Such pipelines are slow and cannot run locally on a less powerful computer. General-purpose robots need light, efficient models with a similar understanding of a scene. Ours has 9.4M parameters and fills a table in about 12 s on a laptop CPU.</p>
+  <p>Our idea is to learn stacking by taking scenes apart. We remove a real table's objects one at a time, top first, and train a flow-matching model [2] to put the next one back: what it is, what it rests on and where. Each cluttered table becomes many training examples, and stacking becomes placement on top of another object.</p>
+  <p>Many of these ideas came from our TAs, Nithin and Hongsuk, and from PhD students Mingliang Tang and CK Wolfe.</p>
+</div>
+
+<!-- ============================================================ -->
+<h2>Methodology</h2>
+
+<figure class="wide">
+  <svg viewBox="-30 0 1040 715" role="img" aria-label="Full architecture: scene encoder, class and support heads with Claude Haiku guidance, flow-matching pose decoder">
+    <use href="#enc" x="0" y="70" width="360" height="560"/>
+    <use href="#heads" x="400" y="140" width="240" height="420"/>
+    <use href="#dec" x="660" y="0" width="360" height="640"/>
+    <!-- H to decoder cross-attention -->
+    <path d="M180,124 V28 H612 V313 H640" class="ln" marker-end="url(#ar)"/>
+    <!-- h_q and h_j to the heads -->
+    <path d="M280,138 H374 V548 H495" class="ln" marker-end="url(#ar)"/>
+    <path d="M374,276 H401" class="ln" marker-end="url(#ar)"/>
+    <!-- c and h_s to the decoder inputs -->
+    <path d="M574,334 H626 V668 H910 V634" class="ln dash" marker-end="url(#ar)"/>
+    <path d="M574,212 H634 V680 H980 V634" class="ln dash" marker-end="url(#ar)"/>
+    <text x="0" y="22" font-weight="600">Scene encoder</text>
+    <text x="400" y="128" font-weight="600">Heads</text>
+    <text x="840" y="708" font-weight="600" text-anchor="middle">Pose decoder (flow matching)</text>
+  </svg>
+  <figcaption>The full model (9.4M parameters, width 256, 8 heads). A 6-layer encoder reads the table outline, the dataset, the table type and the objects already placed. From its query token, the class head picks the next object, reweighted by Claude Haiku; the support head picks what it rests on. A 4-layer decoder then predicts the flow velocity that carries noise to the object's placement on that support.</figcaption>
+</figure>
+
+<!-- Step 1: training by removal -->
+<div class="step">
+  <figure>
+    <svg viewBox="0 0 560 210" role="img" aria-label="Training by removal">
+      <g transform="translate(10,30)">
+        <text x="75" y="-10" text-anchor="middle" font-weight="600">real scene</text>
+        <rect x="0" y="0" width="150" height="100" class="box" fill="#FBFAF6"/>
+        <rect x="14" y="14" width="40" height="30" class="box emb"/><text x="48" y="42" text-anchor="middle" class="sm">1</text>
+        <rect x="22" y="20" width="22" height="16" class="box" fill="url(#hatch)"/><text x="58" y="28" class="sm">2</text>
+        <rect x="80" y="12" width="26" height="26" class="box emb"/><text x="93" y="29" text-anchor="middle" class="sm">3</text>
+        <rect x="100" y="56" width="36" height="30" class="box emb"/><text x="118" y="75" text-anchor="middle" class="sm">4</text>
+        <rect x="30" y="60" width="30" height="26" class="box emb"/><text x="45" y="77" text-anchor="middle" class="sm">5</text>
+        <text x="75" y="122" text-anchor="middle" class="q sm">support-first order</text>
+      </g>
+      <line x1="170" y1="80" x2="200" y2="80" class="ln" marker-end="url(#ar)"/>
+      <g transform="translate(205,30)">
+        <text x="75" y="-10" text-anchor="middle" font-weight="600">keep first k</text>
+        <rect x="0" y="0" width="150" height="100" class="box" fill="#FBFAF6"/>
+        <rect x="14" y="14" width="40" height="30" class="box emb"/>
+        <rect x="22" y="20" width="22" height="16" class="box" fill="url(#hatch)"/>
+        <rect x="80" y="12" width="26" height="26" class="box emb"/>
+        <rect x="100" y="56" width="36" height="30" class="box dash" fill="none" opacity="0.35"/>
+        <rect x="30" y="60" width="30" height="26" class="box dash" fill="none" opacity="0.35"/>
+        <text x="75" y="122" text-anchor="middle" class="q sm">k ~ U{0, …, N}, here k = 3</text>
+      </g>
+      <line x1="365" y1="80" x2="395" y2="80" class="ln" marker-end="url(#ar)"/>
+      <g transform="translate(400,30)">
+        <text x="75" y="-10" text-anchor="middle" font-weight="600">put one back</text>
+        <rect x="0" y="0" width="150" height="100" class="box" fill="#FBFAF6"/>
+        <rect x="14" y="14" width="40" height="30" class="box emb"/>
+        <rect x="22" y="20" width="22" height="16" class="box" fill="url(#hatch)"/>
+        <rect x="80" y="12" width="26" height="26" class="box emb"/>
+        <rect x="100" y="56" width="36" height="30" class="box dash" fill="none"/>
+        <text x="118" y="75" text-anchor="middle" class="sm">?</text>
+        <text x="75" y="122" text-anchor="middle" class="q sm">target: class, support, pose</text>
+      </g>
+      <text x="280" y="196" text-anchor="middle" class="q sm">hatched = resting on another object (2 rests on 1)</text>
+    </svg>
+  </figure>
+  <div class="txt">
+    <h4>Training by removal</h4>
+    <p>Each real table is cut at a random point, and the model learns to put back one object that may come next.</p>
+    $$ \mathcal{S}_k = \{o_{\pi(1)},\dots,o_{\pi(k)}\},\quad k \sim \mathcal{U}\{0,\dots,N\} \tag{1} $$
+    $$ \mathcal{L}_{\text{cls}} = -\sum_{c} m_c \log p_\theta(c \mid \mathcal{S}_k) \tag{2} $$
+    <p class="note">π orders every support before what it carries; m is the mix of classes that may come next, plus stop when the table is done.</p>
+  </div>
+</div>
+
+<!-- Step 2: pipeline -->
+<div class="step">
+  <figure>
+    <svg viewBox="0 0 560 250" role="img" aria-label="Pipeline">
+      <g class="box">
+        <rect x="5" y="20" width="96" height="44" rx="5" class="norm"/><rect x="117" y="20" width="96" height="44" rx="5" class="norm"/>
+        <rect x="229" y="20" width="96" height="44" rx="5" class="stack"/><rect x="341" y="20" width="96" height="44" rx="5" fill="#FBEFE9" stroke="#D97757"/>
+        <rect x="453" y="20" width="96" height="44" rx="5" class="head"/>
+        <rect x="453" y="110" width="96" height="44" rx="5" class="stack"/><rect x="341" y="110" width="96" height="44" rx="5" class="head"/>
+        <rect x="229" y="110" width="96" height="44" rx="5" class="norm"/><rect x="117" y="110" width="96" height="44" rx="5" class="norm"/>
+        <rect x="5" y="110" width="96" height="44" rx="5" class="norm"/>
+      </g>
+      <g text-anchor="middle" class="sm">
+        <text x="53" y="39">photo</text><text x="53" y="53" class="q">1 camera</text>
+        <text x="165" y="39">table</text><text x="165" y="53" class="q">outline, scale</text>
+        <text x="277" y="39">scene</text><text x="277" y="53" class="q">encoder</text>
+        <text x="389" y="39" style="fill:#B5532F">class</text><text x="389" y="53" style="fill:#B5532F">+ Claude</text>
+        <text x="501" y="39">support</text><text x="501" y="53" class="q">head</text>
+        <text x="501" y="129">flow</text><text x="501" y="143" class="q">decoder ×50</text>
+        <text x="389" y="129">valid?</text><text x="389" y="143" class="q">overlap, edge</text>
+        <text x="277" y="129">object</text><text x="277" y="143" class="q">optimiser</text>
+        <text x="165" y="129">physics</text><text x="165" y="143" class="q">MuJoCo settle</text>
+        <text x="53" y="129">textured</text><text x="53" y="143" class="q">meshes</text>
+      </g>
+      <g class="ln" marker-end="url(#ar)">
+        <line x1="101" y1="42" x2="116" y2="42"/><line x1="213" y1="42" x2="228" y2="42"/>
+        <line x1="325" y1="42" x2="340" y2="42"/><line x1="437" y1="42" x2="452" y2="42"/>
+        <line x1="501" y1="64" x2="501" y2="109"/>
+        <line x1="453" y1="132" x2="438" y2="132"/><line x1="341" y1="132" x2="326" y2="132"/>
+        <line x1="229" y1="132" x2="214" y2="132"/><line x1="117" y1="132" x2="102" y2="132"/>
+      </g>
+      <!-- loop: next object goes back into the encoder -->
+      <path d="M389,154 V190 H221 V87 H277 V65" class="ln dash" marker-end="url(#ar)"/>
+      <text x="305" y="208" text-anchor="middle" class="q sm">next object (or retry if invalid), until stop or full</text>
+    </svg>
+  </figure>
+  <div class="txt">
+    <h4>Pipeline</h4>
+    <p>A photo becomes a table outline; the model then places boxes one at a time until it stops, and each box becomes a real mesh settled by physics.</p>
+  </div>
+</div>
+
+<!-- Step 3: encoder -->
+<div class="step">
+  <figure>
+    <svg viewBox="-10 50 380 520" role="img" aria-label="Scene encoder">
+      <use href="#enc" x="0" y="0" width="360" height="560"/>
+    </svg>
+  </figure>
+  <div class="txt">
+    <h4>Scene encoder</h4>
+    <p><b>In:</b> the table outline (64 points), the dataset and table type, the objects already placed, and one learned query.</p>
+    <p><b>Does:</b> 6 pre-norm self-attention layers let every token see the whole scene.</p>
+    <p><b>Out:</b> scene memory H, the query token h_q and one support token h_j per placed object (plus the table).</p>
+    $$ \gamma(x) = \big[x,\ \sin(2^{i-1}\pi x),\ \cos(2^{i-1}\pi x)\big]_{i=1}^{6} \tag{3} $$
+  </div>
+</div>
+
+<!-- Step 4: class head + Claude -->
+<div class="step">
+  <figure>
+    <svg viewBox="0 0 560 300" role="img" aria-label="Class head guided by Claude Haiku, with odds before and after">
+      <use href="#heads" x="0" y="-40" width="220" height="385"/>
+      <g transform="translate(270,30)">
+        <text x="0" y="-12" font-weight="600">step 4, "bathroom": odds</text>
+        <!-- bars: model alone (outline) vs conditioned (filled); scale 0.40 = 150px -->
+        <g class="sm">
+          <text x="0" y="14">soap dispenser</text><rect x="120" y="5" width="34" height="5" class="box" fill="none"/><rect x="120" y="11" width="132" height="5" fill="#14120E"/>
+          <text x="0" y="40">towel</text><rect x="120" y="31" width="17" height="5" class="box" fill="none"/><rect x="120" y="37" width="66" height="5" fill="#14120E"/>
+          <text x="0" y="66">plant</text><rect x="120" y="57" width="38" height="5" class="box" fill="none"/><rect x="120" y="63" width="37" height="5" fill="#14120E"/>
+          <text x="0" y="92">bottle</text><rect x="120" y="83" width="117" height="5" class="box" fill="none"/><rect x="120" y="89" width="26" height="5" fill="#14120E"/>
+          <text x="0" y="118">toothbrush hold.</text><rect x="120" y="109" width="28" height="5" class="box" fill="none"/><rect x="120" y="115" width="25" height="5" fill="#14120E"/>
+          <text x="0" y="144">rolled towel</text><rect x="120" y="135" width="27" height="5" class="box" fill="none"/><rect x="120" y="141" width="23" height="5" fill="#14120E"/>
+          <text x="0" y="170">toothbrush</text><rect x="120" y="161" width="3" height="5" class="box" fill="none"/><rect x="120" y="167" width="13" height="5" fill="#14120E"/>
+          <text x="0" y="196">vase</text><rect x="120" y="187" width="9" height="5" class="box" fill="none"/><rect x="120" y="193" width="8" height="5" fill="#14120E"/>
+        </g>
+        <line x1="120" y1="0" x2="120" y2="205" class="ln"/>
+        <g class="q sm"><text x="120" y="220" text-anchor="middle">0</text><text x="195" y="220" text-anchor="middle">0.2</text><text x="270" y="220" text-anchor="middle">0.4</text></g>
+        <rect x="0" y="236" width="14" height="5" class="box" fill="none"/><text x="20" y="242" class="sm">model alone</text>
+        <rect x="120" y="236" width="14" height="5" fill="#14120E"/><text x="140" y="242" class="sm">with Claude</text>
+      </g>
+    </svg>
+  </figure>
+  <div class="txt">
+    <h4>Class head, guided by an LLM</h4>
+    <p>Claude Haiku turns the prompt into a score for each class, and the scores tilt the model's odds without ever choosing for it.</p>
+    $$ \tilde{\ell}_c = \ell_c + \lambda \log s_c - \rho\, n_c,\qquad p'(c) = \operatorname{softmax}(\tilde{\ell})_c \tag{4} $$
+    <p class="note">λ = 2, ρ = 1.5; n_c is the number of copies of c already placed; s_c = 0 removes a class. At step 4 here, "soap dispenser" rises from 0.09 to 0.35 and "bottle" falls from 0.31 to 0.07.</p>
+  </div>
+</div>
+
+<!-- Step 5: support head -->
+<div class="step">
+  <figure>
+    <svg viewBox="0 0 560 170" role="img" aria-label="Support head: query against the table and each placed object">
+      <rect x="10" y="50" width="110" height="44" rx="5" class="box head"/><text x="65" y="68" text-anchor="middle">q: dessert</text>
+      <text x="65" y="84" text-anchor="middle" class="q sm">h_q + E(c) + b</text>
+      <g text-anchor="middle">
+        <rect x="200" y="15" width="90" height="30" rx="5" class="box norm"/><text x="245" y="34">table</text>
+        <rect x="200" y="57" width="90" height="30" rx="5" class="box emb"/><text x="245" y="76">3: bowl</text>
+        <rect x="200" y="99" width="90" height="30" rx="5" class="box emb"/><text x="245" y="118">5: plate ✓</text>
+      </g>
+      <g class="ln"><line x1="120" y1="72" x2="199" y2="30"/><line x1="120" y1="72" x2="199" y2="72"/><line x1="120" y1="72" x2="199" y2="114"/></g>
+      <g class="sm"><text x="305" y="34">0.32</text><text x="305" y="76">0.48</text><text x="305" y="118">0.20</text></g>
+      <rect x="345" y="25" width="86" height="6" fill="#14120E"/><rect x="345" y="67" width="130" height="6" fill="#14120E"/>
+      <rect x="345" y="109" width="54" height="6" fill="#14120E"/>
+      <text x="10" y="160" class="q sm">object 19 of the cafe sweep: the drawn support need not be the likeliest</text>
+    </svg>
+  </figure>
+  <div class="txt">
+    <h4>Support head</h4>
+    <p>The chosen class and its size query every placed object and the table; the winner is what the new object rests on.</p>
+    $$ \begin{aligned} \ell_j &= \frac{(W_k h_j)^{\top} q}{\sqrt{d}} \\ q &= \mathrm{MLP}\big(h_q + E(c) + W_b \log b\big) \end{aligned} \tag{5} $$
+    <p class="note">Only supports with p ≥ 0.1 can be drawn.</p>
+  </div>
+</div>
+
+<!-- Step 6: decoder -->
+<div class="step">
+  <figure>
+    <svg viewBox="-40 10 410 630" role="img" aria-label="Pose decoder">
+      <use href="#dec" x="0" y="0" width="360" height="640"/>
+    </svg>
+  </figure>
+  <div class="txt">
+    <h4>Pose decoder (flow matching)</h4>
+    <p><b>In:</b> one token, the sum of the noisy placement, size, time, class and chosen support, which cross-attends to H.</p>
+    <p><b>Does:</b> 4 pre-norm layers predict the velocity that carries noise to the object's placement.</p>
+    <p><b>Out:</b> an offset from the middle of the support's top, and a yaw stored as (cos 2θ, sin 2θ), so a box turned by half a turn is the same box.</p>
+    $$ x_t = (1-t)\,\varepsilon + t\,x_1,\qquad \varepsilon \sim \mathcal{N}(0, I),\ t \sim \mathcal{U}[0,1] \tag{6} $$
+    $$ \mathcal{L}_{\text{pose}} = \big\lVert v_\theta(x_t, t \mid H, c, s, b) - (x_1 - \varepsilon) \big\rVert^2 \tag{7} $$
+    $$ x_{k+1} = x_k + \tfrac{1}{50}\, v_\theta\!\big(x_k, \tfrac{k}{50}\big),\qquad k = 0,\dots,49 \tag{8} $$
+    <p class="note">32 draws run in parallel; the first that lands on free space is kept.</p>
+  </div>
+</div>
+
+<!-- Step 7: collision + boundary -->
+<div class="step">
+  <figure>
+    <svg viewBox="0 0 560 420" role="img" aria-label="Overlap and boundary costs">
+      <!-- overlap -->
+      <text x="10" y="18" font-weight="600">(a) overlap D</text>
+      <g transform="translate(30,40)">
+        <rect x="0" y="40" width="120" height="80" class="box" fill="#FBFAF6"/>
+        <g transform="translate(150,80) rotate(28)">
+          <rect x="-50" y="-35" width="100" height="70" class="box" fill="#FBFAF6" fill-opacity="0.6"/>
+        </g>
+        <!-- overlap sliver -->
+        <clipPath id="clipA"><rect x="0" y="40" width="120" height="80"/></clipPath>
+        <g clip-path="url(#clipA)"><g transform="translate(150,80) rotate(28)"><rect x="-50" y="-35" width="100" height="70" fill="url(#hatch)"/></g></g>
+        <text x="40" y="85" class="sm">a</text><text x="175" y="88" class="sm">b</text>
+        <line x1="120" y1="140" x2="83" y2="140" class="ln" marker-start="url(#ar)" marker-end="url(#ar)"/>
+        <text x="101" y="158" text-anchor="middle" class="sm">depth</text>
+        <text x="0" y="190" class="q sm">min over 4 face normals (SAT)</text>
+      </g>
+      <!-- hinge plot for overlap -->
+      <g transform="translate(300,40)">
+        <line x1="0" y1="140" x2="230" y2="140" class="ln" marker-end="url(#ar)"/>
+        <line x1="0" y1="140" x2="0" y2="10" class="ln" marker-end="url(#ar)"/>
+        <path d="M0,140 H70 L210,30" class="ln" stroke-width="2"/>
+        <line x1="70" y1="140" x2="70" y2="146" class="ln"/>
+        <text x="70" y="158" text-anchor="middle" class="sm">D* + 0.01</text>
+        <text x="230" y="158" text-anchor="end" class="sm">D(b̂)</text>
+        <text x="6" y="16" class="sm">cost</text>
+        <text x="14" y="40" class="q sm">only overlap beyond</text><text x="14" y="53" class="q sm">the real scene's costs</text>
+      </g>
+      <!-- boundary -->
+      <text x="10" y="248" font-weight="600">(b) boundary B</text>
+      <g transform="translate(30,265)">
+        <polygon points="0,20 150,0 200,70 120,130 10,110" class="box" fill="#FBFAF6"/>
+        <g transform="translate(180,40) rotate(-15)">
+          <rect x="-30" y="-20" width="60" height="40" class="box" fill="#DCD7CA"/>
+        </g>
+        <circle cx="203.8" cy="12.9" r="3" fill="#14120E"/>
+        <line x1="174.3" y1="34" x2="201.5" y2="14.5" class="ln" marker-end="url(#ar)"/>
+        <text x="210" y="10" class="sm">δ = n·(c − p)</text>
+        <text x="0" y="150" class="q sm">corners past an edge</text>
+      </g>
+      <g transform="translate(300,260)">
+        <line x1="0" y1="120" x2="230" y2="120" class="ln" marker-end="url(#ar)"/>
+        <line x1="0" y1="120" x2="0" y2="0" class="ln" marker-end="url(#ar)"/>
+        <path d="M0,120 H90 L210,15" class="ln" stroke-width="2"/>
+        <line x1="90" y1="120" x2="90" y2="126" class="ln"/>
+        <text x="90" y="138" text-anchor="middle" class="sm">B* + 0.01</text>
+        <text x="230" y="138" text-anchor="end" class="sm">B(b̂)</text>
+        <text x="6" y="8" class="sm">cost</text>
+      </g>
+    </svg>
+  </figure>
+  <div class="txt">
+    <h4>Collision and tabletop-boundary costs</h4>
+    <p>The flow's predicted end box is penalised for overlapping placed objects and for leaving the table or its support's top.</p>
+    $$ \hat{x}_1 = x_t + (1-t)\, v_\theta \tag{9} $$
+    $$ D(a,b) = \frac{\operatorname{relu}\!\big(\min_{u}\,(r_u - |o_u|)\big)}{\min(\text{short sides})}\,\mathbb{1}_z \tag{10} $$
+    $$ B(\hat{b}) = \frac{1}{s_{xy}} \sum_{\text{corners } c} \operatorname{relu}\!\Big(\max_{e}\ n_e^{\top}(c - p_e)\Big) \tag{11} $$
+    $$ \mathcal{L}_{\text{ov}} = t \sum_j \operatorname{relu}\big(D(\hat{b}, b_j) - D(b^{*}, b_j) - 0.01\big) \tag{12} $$
+    $$ \mathcal{L}_{\text{bd}} = t\ \operatorname{relu}\big(B(\hat{b}) - B(b^{*}) - 0.01\big) \tag{13} $$
+    $$ \mathcal{L} = \mathcal{L}_{\text{cls}} + \mathcal{L}_{\text{sup}} + \mathcal{L}_{\text{pose}} + 4\,\mathcal{L}_{\text{ov}} + 40\,\mathcal{L}_{\text{bd}} \tag{14} $$
+    <p class="note">b* is the real box; 1_z is 1 when the boxes' heights overlap; weighting by t trusts the end estimate more late in the flow. For a stacked object the outline is the support's top. At inference the same tests are hard checks.</p>
+  </div>
+</div>
+
+<!-- Step 8: stack on objects -->
+<div class="step">
+  <figure>
+    <div class="row r2">
+      <img src="demo_gifs/stack on objects/stack-on-book_studying_0_build.gif" alt="Objects stacked on a book">
+      <img src="demo_gifs/stack on objects/stack-on-book_studying_0_final.png" alt="Final stack on a book">
+    </div>
+  </figure>
+  <div class="txt">
+    <h4>Stacking on objects</h4>
+    <p>Stacks are rare in the data, so we place a book alone and then allow only placements on top of it or of what is on it; the model does the rest.</p>
+    <p class="note">Same model, same placement step: the offset is from the middle of the support's top, whether the support is the table or an object. Here 3 of 4 objects rest on another.</p>
+  </div>
+</div>
+
+<!-- Step 9: object optimiser -->
+<div class="step">
+  <figure>
+    <svg viewBox="0 0 560 240" role="img" aria-label="Object optimiser: matching a box to a real mesh">
+      <g transform="translate(20,30)">
+        <text x="0" y="-10" font-weight="600">generated box b</text>
+        <rect x="0" y="40" width="110" height="80" class="box dash" fill="none"/>
+        <text x="55" y="140" text-anchor="middle" class="q sm">b = (b_x, b_y, b_z)</text>
+        <rect x="25" y="30" width="60" height="10" class="box" fill="url(#hatch)"/>
+        <text x="90" y="28" class="q sm">carries</text>
+      </g>
+      <line x1="150" y1="110" x2="190" y2="110" class="ln" marker-end="url(#ar)"/>
+      <text x="170" y="100" text-anchor="middle" class="sm">s*</text>
+      <g transform="translate(200,30)" class="sm">
+        <text x="0" y="-10" font-weight="600" style="font-size:11px">real meshes after scale s*</text>
+        <rect x="0" y="45" width="100" height="75" class="box" fill="#DCD7CA"/>
+        <rect x="0" y="40" width="110" height="80" class="box dash" fill="none"/>
+        <text x="0" y="140">low d ✓</text><text x="0" y="153" class="q">flat top, class match</text>
+        <path d="M170,120 q40,-110 80,0 z" class="box" fill="#E9E5DA"/>
+        <rect x="160" y="40" width="110" height="80" class="box dash" fill="none"/>
+        <text x="160" y="140">high d</text><text x="160" y="153" class="q">no flat top to carry on</text>
+      </g>
+      <text x="20" y="225" class="q sm">ranked by d; reuse of the same asset adds γ per copy</text>
+    </svg>
+  </figure>
+  <div class="txt">
+    <h4>Object optimiser</h4>
+    <p>Each box is swapped for the real mesh that fits it best after one uniform scale, preferring the right class, a flat top under anything stacked, and variety.</p>
+    $$ s^{*} = \operatorname{clip}\Big(\exp\big(\tfrac{1}{3}\textstyle\sum_i \log\tfrac{b_i}{e_i}\big),\ 0.5,\ 2\Big) \tag{15} $$
+    $$ \begin{aligned} d = &\sqrt{\tfrac{1}{3}\textstyle\sum_i \big(\log b_i - \log s^{*} e_i\big)^2} \\ &+ w_f F + w_p\operatorname{relu}\!\big(1 - \tfrac{m}{5^\circ}\big) + w_u U - \beta\,\mathbb{1}_{\text{class}} \end{aligned} \tag{16} $$
+    $$ j^{*} = \arg\min_j\ d_j + \gamma\, u_j \tag{17} $$
+    <p class="note">w_f = 1 (F: missing or small flat top), w_p = 0.1 (m: tipping margin), w_u = 0.1 (U: not upright), β = 0.15, γ = 0.1 per earlier use u_j; best of the 90° yaw alignments.</p>
+  </div>
+</div>
+
+<!-- Step 10: physics -->
+<div class="step">
+  <figure>
+    <img src="demo_gifs/rectangle/rectangle_bathroom_0_spin.gif" alt="Settled bathroom table">
+    <table style="margin-top:1em">
+      <thead><tr><th>meshes</th><th>objects</th><th>stacked</th><th>DSS %</th><th>tipped</th><th>off table</th></tr></thead>
+      <tbody>
+        <tr><td>size-bank model</td><td>316</td><td>27</td><td>94.0</td><td>10</td><td>1</td></tr>
+        <tr><td>optimiser (Tim's)</td><td>316</td><td>27</td><td>93.7</td><td>9</td><td>0</td></tr>
+      </tbody>
+      <caption>The same 12 fills simulated with each mesh choice (demo_gifs/tims_ablation.md).</caption>
+    </table>
+  </figure>
+  <div class="txt">
+    <h4>Physics settling</h4>
+    <p>The meshes are dropped from 1 cm above their supports and simulated in MuJoCo until still; what moves shows what the boxes got wrong.</p>
+    $$ \text{DSS} = \frac{1}{N}\sum_{i} \mathbb{1}\big[\lVert \Delta p_i \rVert < 3\,\text{cm} \ \wedge\ \Delta\theta_i < 30^\circ\big] \tag{18} $$
+    <p class="note">At most 2.5 s; each object collides as convex pieces (CoACD) so a bowl stays hollow.</p>
+  </div>
+</div>
+
+<!-- ============================================================ -->
+<h2>Results</h2>
+
+<h3>A. Generalised tabletop placement with LLM scene steering</h3>
+
+<figure class="wide">
+  <div class="vgrid">
+    <div></div>
+    <div class="cols8"><span>circle</span><span>hexagon</span><span>oval</span><span>pentagon</span><span>polygon</span><span>rectangle</span><span>semicircle</span><span>square</span></div>
+    <div class="rows10"><span>bathroom</span><span>birthday</span><span>cafe</span><span>dinner party</span><span>kitchen</span><span>none</span><span>office</span><span>picnic</span><span>studying</span><span>toys</span></div>
+    <div class="stackv">
+      <video id="grid-spin" style="visibility:hidden" poster="fig_grid_spin_poster.jpg" muted loop playsinline preload="auto" aria-label="Finished tables spinning, themes by table shapes"><source src="fig_grid_spin.webm" type="video/webm"><source src="fig_grid_spin.mp4" type="video/mp4"></video>
+      <video id="grid-build" poster="fig_grid_spin_poster.jpg" autoplay muted playsinline aria-label="Placement, themes by table shapes"><source src="fig_grid_build.webm" type="video/webm"><source src="fig_grid_build.mp4" type="video/mp4"></video>
+    </div>
+  </div>
+  <figcaption>Every theme (rows) on every table shape (columns), seed 0: objects placed one at a time, then the finished tables spin. The polygon table has no "birthday" run.</figcaption>
+</figure>
+
+<figure class="wide">
+  <div class="cols5"><span>bathroom</span><span>office</span><span>dinner party</span><span>kitchen</span><span>toys</span></div>
+  <video class="strip" poster="fig_square_spin_poster.jpg" autoplay muted loop playsinline aria-label="Square table, five themes, spinning"><source src="fig_square_spin.webm" type="video/webm"><source src="fig_square_spin.mp4" type="video/mp4"></video>
+  <figcaption>The square table up close, one theme per column: the same outline, filled to suit each prompt.</figcaption>
+</figure>
+
+<h3>B. Collision-free filling, with a density–plausibility trade-off</h3>
+
+<figure class="wide">
+  <div class="row r6">
+    <div><div class="crop"><img src="object_sweep/n001_final.png" alt="n = 1"></div><div class="tag">n = 1</div></div>
+    <div><div class="crop"><img src="object_sweep/n005_final.png" alt="n = 5"></div><div class="tag">n = 5</div></div>
+    <div><div class="crop"><img src="object_sweep/n010_final.png" alt="n = 10"></div><div class="tag">n = 10</div></div>
+    <div><div class="crop"><img src="object_sweep/n015_final.png" alt="n = 15"></div><div class="tag">n = 15</div></div>
+    <div><div class="crop"><img src="object_sweep/n020_final.png" alt="n = 20"></div><div class="tag">n = 20</div></div>
+    <div><div class="crop"><img src="object_sweep/n027_final.png" alt="n = 27"></div><div class="tag">n = 27</div></div>
+  </div>
+  <figcaption>One "cafe" fill on a rectangular table, cut after n objects. Each cut is simulated and scored as a scene of its own.</figcaption>
+</figure>
+
+<div class="step result">
+  <figure>
+    <img src="object_sweep/sweep.png" alt="Fullness and physics against number of objects">
+  </figure>
+  <div class="txt">
+    <p>Coverage rises to 45% with no colliding pairs, and stability stays at or above 86%.</p>
+  </div>
+</div>
+
+<div class="step result">
+  <figure>
+    <img src="object_sweep/sweep_judges.svg" alt="Opus and Haiku judge scores after every object, one panel per criterion">
+  </figure>
+  <div class="txt">
+    <p>Opus and Haiku each score every cut, shown in shuffled order; both rate prompt match up as the table fills, and Opus marks plausibility down far more (3 vs. 5 at n = 27).</p>
+  </div>
+</div>
+
+<div class="step result">
+  <table>
+    <thead><tr><th>n</th><th>obj/m²</th><th>cov.</th><th>stack</th><th>Col_O</th><th>SS</th><th>DSS</th><th>CwT</th><th>OQR</th><th>LCR</th><th>PP</th></tr></thead>
+    <tbody>
+      <tr><td>1</td><td>0.89</td><td>1.6</td><td>0</td><td>0.0</td><td>100</td><td>100.0</td><td>1</td><td>6</td><td>1</td><td>7</td></tr>
+      <tr><td>5</td><td>4.46</td><td>8.9</td><td>0</td><td>0.0</td><td>100</td><td>100.0</td><td>2</td><td>5</td><td>2</td><td>6</td></tr>
+      <tr><td>10</td><td>8.93</td><td>26.8</td><td>0</td><td>0.0</td><td>100</td><td>100.0</td><td>3</td><td>6</td><td>4</td><td>6</td></tr>
+      <tr><td>15</td><td>13.39</td><td>33.1</td><td>1</td><td>0.0</td><td>100</td><td>93.3</td><td>4</td><td>6</td><td>4</td><td>5</td></tr>
+      <tr><td>20</td><td>17.86</td><td>37.2</td><td>3</td><td>0.0</td><td>100</td><td>90.0</td><td>5</td><td>5</td><td>4</td><td>4</td></tr>
+      <tr><td>25</td><td>22.32</td><td>43.6</td><td>4</td><td>0.0</td><td>100</td><td>88.0</td><td>5</td><td>4</td><td>3</td><td>3</td></tr>
+      <tr><td>27</td><td>24.11</td><td>45.4</td><td>4</td><td>0.0</td><td>100</td><td>88.9</td><td>5</td><td>4</td><td>2</td><td>3</td></tr>
+    </tbody>
+    <caption>Scores after n objects (object_sweep/sweep.md); cov., Col_O, SS and DSS in %. Judge scores (Opus) are 1–7: CwT prompt match, OQR object quality, LCR layout coherence, PP physical plausibility.</caption>
+  </table>
+  <div class="txt">
+    <p>The best judged trade-off is at about 20 objects. <span class="todo">[edit]</span></p>
+  </div>
+</div>
+
+<!-- ============================================================ -->
+<h2>Discussion</h2>
+<div class="cols">
+  <p><span class="todo">[What worked: removal as data, LLM tilting rather than choosing, the geometry losses.]</span></p>
+  <p><span class="todo">[What did not: rare stacks, crowding past ~20 objects, box-to-mesh mismatch.]</span></p>
+  <p><b>Applications.</b> The demo shows that the model works with a language model: Claude steers its class odds, and its output (boxes, supports and odds) is a compact, structured description of the scene. We imagine this output as input to LLMs, for spatial reasoning that is specific to a task and to an environment. The model is small and runs on a CPU, so it can also be deployed on edge computers, and in field or swarm robotics, where high bandwidth and compute are not available.</p>
+</div>
+
+<h2 class="plain">Acknowledgments</h2>
+<div class="cols">
+  <p>We thank our TAs, Nithin and Hongsuk, for many conversations that shaped this project, and PhD students Mingliang Tang and CK Wolfe for their discussions.</p>
+</div>
+
+<h2 class="plain">References</h2>
+<ol class="refs">
+  <li>A. Vaswani <i>et al.</i>, "Attention is all you need," <i>NeurIPS</i>, 2017.</li>
+  <li>Y. Lipman, R. T. Q. Chen, H. Ben-Hamu, M. Nickel, M. Le, "Flow matching for generative modeling," <i>ICLR</i>, 2023.</li>
+  <li>E. Todorov, T. Erez, Y. Tassa, "MuJoCo: A physics engine for model-based control," <i>IROS</i>, 2012.</li>
+  <li>MesaTask: tabletop scene generation dataset. <span class="todo">[cite]</span></li>
+  <li>InternScenes. <span class="todo">[cite]</span></li>
+  <li>TO-Scene: a large-scale dataset for understanding 3D tabletop scenes, <i>ECCV</i>, 2022. <span class="todo">[cite]</span></li>
+  <li>X. Wei, M. Liu, Z. Ling, H. Su, "Approximate convex decomposition for 3D meshes with collision-aware concavity and tree search (CoACD)," <i>SIGGRAPH</i>, 2022.</li>
+  <li>TabletopGen. <span class="todo">[cite]</span></li>
+</ol>
+
+</div>
+
+<script>
+// Fig. 3: placement plays once, then the finished tables spin (loop) in its place
+const build = document.getElementById('grid-build'), spin = document.getElementById('grid-spin');
+build.addEventListener('ended', () => { spin.style.visibility = 'visible'; build.style.visibility = 'hidden'; spin.play(); });
+</script>
+</body>
+</html>
