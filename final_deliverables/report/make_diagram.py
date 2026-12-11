@@ -46,9 +46,9 @@ def attr(tip, math, ex=None):
     return f' data-t="{html.escape(tip, quote=True)}" data-m="{html.escape(math, quote=True)}"{x}' if tip else ''
 
 
-def box(x, y, w, h, cls, lines, tip=None, math=None, extra='', ex=None):
+def box(x, y, w, h, cls, lines, tip=None, math=None, extra='', ex=None, under='', group=''):
     n = len(lines)
-    out = [f'<g class="blk"{attr(tip, math, ex)}><rect x="{x}" y="{y}" width="{w}" height="{h}" rx="5" class="box {cls}"{extra}/>']
+    out = [f'<g class="blk{group}"{attr(tip, math, ex)}>{under}<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="5" class="box {cls}"{extra}/>']
     for i, (text, tcls) in enumerate(lines):
         ty = y + h / 2 - (n - 1) * 6.5 + 4 + i * 13
         out.append(f'<text x="{x + w / 2}" y="{ty:.1f}" text-anchor="middle" class="{tcls}">{text}</text>')
@@ -60,9 +60,15 @@ def oplus(cx, cy, tip, math, r=8):
             f'<path d="M{cx - r + 2},{cy}h{2 * r - 4}M{cx},{cy - r + 2}v{2 * r - 4}" class="ln"/></g>')
 
 
-def heads_stack(x, y, w, h, n=4):
-    """Copies behind a multi-head block (a few stand for its 8 heads): the heads run in parallel, unlike the 6x / 4x layers."""
-    return ''.join(f'<rect x="{x - i * 2.5:.1f}" y="{y + i * 2.5:.1f}" width="{w}" height="{h}" rx="5" class="box attn"/>' for i in range(n - 1, 0, -1))
+def heads_stack(x, y, w, h):
+    """7 cards behind a multi-head block, one per extra head: at rest they show as a stack of 4; on hover (index.html)
+    they fan out to all 8 heads, which run in parallel (unlike the 6x / 4x layers, which run in series)."""
+    cards = []
+    for i in range(7, 0, -1):
+        rest = min(i, 3) * 2.5
+        cards.append(f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="5" class="box attn card" '
+                     f'style="--rx: {-rest}px; --ry: {rest}px; --hx: {-i * 8}px; --hy: {i * 2.5}px"/>')
+    return ''.join(cards)
 
 
 def wire(*pts, head=True, cls='ln'):
@@ -190,8 +196,8 @@ def encoder(standalone):
     s.append('<rect x="70" y="318" width="240" height="254" rx="10" class="box stack"/>')
     s.append(text(62, 445, '6×', 'end', 'bold') + text(62, 459, 'in series', 'end', 'q sm'))
     s.append(box(100, 534, 180, 22, 'norm', [('LayerNorm', '')], *LN))
-    s.append(heads_stack(100, 472, 180, 42) + wire((190, 534), (190, 515)) + text(198, 532, 'X̃: 256×N', 'start', 'q xs'))
-    s.append(box(100, 472, 180, 42, 'attn', [('Multi-Head (h = 8)', ''), ('Self-Attention', ''), ('W_Q X̃ · W_K X̃ · W_V X̃', 'xs')], *SELF))
+    s.append(box(100, 472, 180, 42, 'attn', [('Multi-Head (h = 8)', ''), ('Self-Attention', ''), ('W_Q X̃ · W_K X̃ · W_V X̃', 'xs')], *SELF, under=heads_stack(100, 472, 180, 42), group=' mha'))
+    s.append(wire((190, 534), (190, 515)) + text(198, 532, 'X̃: 256×N', 'start', 'q xs'))
     s.append(text(182, 466, 'B×N×256', 'end', 'q xs') + wire((190, 472), (190, 467)) + oplus(190, 458, *RES_E1) + wire((190, 450), (190, 437)))
     s.append(box(100, 414, 180, 22, 'norm', [('LayerNorm', '')], *LN))
     s.append(wire((190, 414), (190, 395)))
@@ -272,10 +278,10 @@ def decoder(standalone):
                  r'Q=W_Q\tilde y;\quad K=W_K\tilde y;\quad V=W_V\tilde y\quad(\text{each }256\times1);\quad A=\mathrm{softmax}(K^{\top}Q/\sqrt{32})=1;\quad \mathrm{out}=W_OW_V\,\tilde y\quad(256\times1)'))
     s.append(text(880, 498, 'B×1×256', 'start', 'q xs') + wire((870, 503), (870, 497)) + oplus(870, 488, *RES_D[0]) + wire((870, 480), (870, 473)))
     s.append(box(780, 450, 180, 22, 'norm', [('LayerNorm', '')], *LN))
-    s.append(heads_stack(780, 396, 180, 42) + wire((870, 450), (870, 439)) + text(878, 448, 'ỹ', 'start', 'q xs'))
     s.append(box(780, 396, 180, 42, 'attn', [('Multi-Head (h = 8)', ''), ('Cross-Attention', ''), ('W_Q ỹ · W_K H · W_V H', 'xs')],
                  'ỹ: the normalised placement token; H: the encoder tokens, one per column; A_h: head h’s weights over them.',
-                 r'Q=W_Q\tilde y\quad(256\times1);\quad K=W_KH;\quad V=W_VH\quad(\text{each }256\times N);\quad A_h=\mathrm{softmax}(K_h^{\top}Q_h/\sqrt{32})\quad(N\times1);\quad \mathrm{out}=W_O\,[V_1A_1;\dots;V_8A_8]\quad(256\times1)'))
+                 r'Q=W_Q\tilde y\quad(256\times1);\quad K=W_KH;\quad V=W_VH\quad(\text{each }256\times N);\quad A_h=\mathrm{softmax}(K_h^{\top}Q_h/\sqrt{32})\quad(N\times1);\quad \mathrm{out}=W_O\,[V_1A_1;\dots;V_8A_8]\quad(256\times1)', under=heads_stack(780, 396, 180, 42), group=' mha'))
+    s.append(wire((870, 450), (870, 439)) + text(878, 448, 'ỹ', 'start', 'q xs'))
     s.append(text(880, 391, 'B×1×256', 'start', 'q xs') + wire((870, 396), (870, 391)) + oplus(870, 382, *RES_D[1]) + wire((870, 374), (870, 367)))
     s.append(box(780, 344, 180, 22, 'norm', [('LayerNorm', '')], *LN))
     s.append(wire((870, 344), (870, 331)))
