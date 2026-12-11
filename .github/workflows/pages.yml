@@ -1,0 +1,30 @@
+# Publish this branch to GitHub Pages. The site is ~560 MB, which outlasts the default
+# 10-minute deploy timeout of branch publishing, so the deploy gets 30 minutes here.
+name: Pages
+on:
+  push:
+    branches: [final-deliverables]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: true
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: .
+      - id: deployment
+        uses: actions/deploy-pages@v4
+        with:
+          timeout: 1800000
