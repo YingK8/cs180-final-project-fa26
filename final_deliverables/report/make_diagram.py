@@ -245,8 +245,8 @@ def decoder(standalone):
     ins = [(800, None, None, ['Linear'], 'h_s: the chosen support’s token.', r'W_s\,h_s,\quad h_s=H[s]\in\mathbb{R}^{B\times256}'),
            (730, None, None, ['Embed'], 'c: the sampled class; E_cls: the class table the encoder also uses.', r'E_{\text{cls}}[c]\in\mathbb{R}^{256}'),
            (870, 'noisy', 'x_t: B×4', ['Fourier', 'Linear'],
-            'Δx, Δy: offset from the support; θ: yaw, doubled so a 180° turn looks the same.',
-            r'W_x\big[\gamma(\Delta x,\Delta y),\,\cos2\theta,\,\sin2\theta\big];\quad W_x\in\mathbb{R}^{256\times28}'),
+            'x_t: the placement partway from noise ε to the target x₁; Δx, Δy: offset from the support; θ: yaw, doubled so a 180° turn looks the same.',
+            r'x_t=(1-t)\,\varepsilon+t\,x_1,\ \ \varepsilon\sim\mathcal{N}(0,I);\quad W_x\big[\gamma(\Delta x,\Delta y),\,\cos2\theta,\,\sin2\theta\big];\quad W_x\in\mathbb{R}^{256\times28}'),
            (940, 'size', 'log b: B×3', ['Linear'], 'b: the box size; μ, σ: mean and spread of log b in the data.',
             r'W_b\log\tilde b,\quad \log\tilde b=(\log b-\mu)/\sigma\in\mathbb{R}^3'),
            (1010, 'time', 't: B', ['sinus.', 'MLP'], 't: flow time, 0 to 1; ω_k: 32 frequencies.',
@@ -370,6 +370,33 @@ def attention_figures():
     return enc_svg, dec_svg
 
 
+def noisy_figure():
+    """The noisy placement x_t at five flow times (noisy.py): 300 Gaussian draws, carried by the trained decoder to placements
+    of the "bathroom" run's soap dispenser on the table."""
+    import json, math
+    a = json.load(open(Path(__file__).with_name('noisy.json')))
+    ys = [q[1] for q in a['outline']]
+    X0, X1, Y0, Y1 = -1.05, 1.05, min(ys) - 0.35, max(ys) + 0.35
+    w = 86; sc = w / (X1 - X0); h = (Y1 - Y0) * sc
+    P = lambda x, y: ((x - X0) * sc, (Y1 - y) * sc)
+    out = []
+    for i, (t, pts) in enumerate(a['xy'].items()):
+        g = [f'<g transform="translate({i * (w + 6)},14)"><text x="{w / 2}" y="-5" text-anchor="middle" class="sm">t = {float(t):.2f}</text>',
+             f'<rect width="{w}" height="{h:.1f}" fill="none" class="ln" stroke-opacity="0.25"/>',
+             '<path d="M' + ' L'.join('%.1f,%.1f' % P(*q) for q in a['outline']) + ' Z" fill="none" class="ln" stroke-dasharray="1 2"/>']
+        for bx, by, _, sx, sy, _, _, yaw in a['objects']:
+            cx, cy = P(bx, by)
+            g.append(f'<rect x="{-sx * sc / 2:.1f}" y="{-sy * sc / 2:.1f}" width="{sx * sc:.1f}" height="{sy * sc:.1f}" '
+                     f'transform="translate({cx:.1f},{cy:.1f}) rotate({-math.degrees(yaw):.0f})" fill="#D8D8D8" class="ln"/>')
+        g += [f'<circle cx="{P(x, y)[0]:.1f}" cy="{P(x, y)[1]:.1f}" r="0.9" fill="#141414" fill-opacity="0.45"/>'
+              for x, y in pts if X0 < x < X1 and Y0 < y < Y1]
+        out.append(''.join(g) + '</g>')
+    y = h + 30
+    legend = (f'<text x="0" y="{y:.0f}" class="q xs">dots: x_t for 300 noise draws (Δx, Δy on the table); boxes: the 3 placed objects;</text>'
+              f'<text x="0" y="{y + 12:.0f}" class="q xs">t = 0 is pure Gaussian noise, t = 1 the sampled placements</text>')
+    return f'<svg class="diagram" viewBox="-2 0 {5 * (w + 6)} {y + 16:.0f}" role="img" aria-label="Noisy placement over flow time">{"".join(out)}{legend}</svg>'
+
+
 def svg(view, label, body):
     return f'<svg class="diagram" viewBox="{view}" role="img" aria-label="{label}">{body}</svg>'
 
@@ -383,8 +410,9 @@ DEC = svg('640 14 430 780', 'Pose decoder', decoder(True))
 if __name__ == '__main__':
     page = PAGE.read_text()
     ENC_ATT, DEC_ATT = attention_figures()
+    NOISY = noisy_figure()
     for name, new in [('Full architecture', FIG2), ('Scene encoder', ENC), ('Class and support heads', HEADS), ('Pose decoder', DEC),
-                      ('Self-attention per head', ENC_ATT), ('Cross-attention per head', DEC_ATT)]:
+                      ('Self-attention per head', ENC_ATT), ('Cross-attention per head', DEC_ATT), ('Noisy placement over flow time', NOISY)]:
         page, k = re.subn(rf'<svg class="diagram" viewBox="[^"]*" role="img" aria-label="{re.escape(name)}[^"]*">.*?</svg>',
                           lambda _: new, page, count=1, flags=re.S)
         assert k == 1, f'no diagram svg labelled {name!r} in index.html'
