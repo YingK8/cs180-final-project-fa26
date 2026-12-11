@@ -257,6 +257,7 @@ ol.refs li { margin-bottom: 0.4em; }
 <figure class="wide">
   <svg class="diagram" viewBox="0 24 1070 196" role="img" aria-label="Pipeline: photo and prompt in, transformer loop, physics and meshes, final table">
     <defs><clipPath id="photoClip"><rect x="20" y="60" width="176" height="132" rx="14"/></clipPath>
+      <pattern id="mjFloor" width="16" height="16" patternUnits="userSpaceOnUse"><rect width="16" height="16" fill="#33557A"/><rect width="8" height="8" fill="#1F3A57"/><rect x="8" y="8" width="8" height="8" fill="#1F3A57"/></pattern>
       <clipPath id="uiClip"><rect x="906" y="77" width="150" height="109" rx="3"/></clipPath></defs>
     <!-- every block's top is at y = 60; the photo, transformer, physics and result share its height too -->
     <image href="pipeline_input.jpg" x="20" y="60" width="176" height="132" clip-path="url(#photoClip)" preserveAspectRatio="xMidYMid slice"/>
@@ -286,9 +287,10 @@ ol.refs li { margin-bottom: 0.4em; }
     <text x="608" y="36" text-anchor="middle" class="q sm">place the next object</text>
     <line x1="716" y1="126" x2="751" y2="126" class="ln" marker-end="url(#ar)"/>
     <text x="733" y="119" text-anchor="middle" class="sm">yes</text>
-    <rect x="752" y="60" width="128" height="132" rx="6" class="box" fill="#E6E6E6"/>
-    <text x="816" y="122" text-anchor="middle">Physics sim</text>
-    <text x="816" y="139" text-anchor="middle">+ mesh selection</text>
+    <!-- MuJoCo's default blue checker floor -->
+    <rect x="752" y="60" width="128" height="132" rx="6" class="box" fill="url(#mjFloor)"/>
+    <text x="816" y="122" text-anchor="middle" fill="#FFFFFF" style="fill:#FFFFFF">Physics sim</text>
+    <text x="816" y="139" text-anchor="middle" fill="#FFFFFF" style="fill:#FFFFFF">+ mesh selection</text>
     <line x1="880" y1="126" x2="901" y2="126" class="ln" marker-end="url(#ar)"/>
     <rect x="902" y="60" width="158" height="132" rx="10" class="box" fill="#FFFFFF"/>
     <circle cx="914" cy="68.5" r="2.5" fill="#C8C8C8"/><circle cx="922" cy="68.5" r="2.5" fill="#C8C8C8"/><circle cx="930" cy="68.5" r="2.5" fill="#C8C8C8"/>
