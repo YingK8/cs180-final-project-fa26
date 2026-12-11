@@ -15,8 +15,28 @@ from pathlib import Path
 PAGE = Path(__file__).resolve().parent / 'index.html'
 
 
+TEX = [('σ²', r'\sigma^2'), ('₅₀', '_{50}'), ('⁽⁴⁾', '^{(4)}'), ('b̃', r'\tilde b'), ('μ', r'\mu '), ('σ', r'\sigma '),
+       ('ε', r'\epsilon '), ('γ', r'\gamma '), ('β', r'\beta '), ('ℓ', r'\ell'), ('λ', r'\lambda '), ('ρ', r'\rho '),
+       ('θ', r'\theta'), ('Δ', r'\Delta '), ('ω', r'\omega'), ('τ', r'\tau '), ('∈', r'\in '), ('⁰', '^{0}'),
+       ('₀', '_0'), ('₁', '_1'), ('₂', '_2')]
+
+
+def symbols(tip):
+    """'W_Q, W_K: learned; ...' -> the part before each ':' as inline TeX ($...$), for KaTeX auto-render in the tip."""
+    parts = []
+    for part in tip.split('; '):
+        sym, sep, rest = part.partition(': ')
+        if sep:
+            for a, b in TEX:
+                sym = sym.replace(a, b)
+            sym = '$' + re.sub(r'_([A-Za-z]{2,})', r'_{\\text{\1}}', sym) + '$'
+        parts.append(sym + sep + rest)
+    return '; '.join(parts)
+
+
 def attr(tip, math):
-    if tip:  # one formula per line where the source separates them with ';\quad'
+    if tip:
+        tip = symbols(tip)  # one formula per line where the source separates them with ';\quad'
         math = r'\begin{gathered}' + r'\\'.join(part.strip() for part in math.split(r';\quad')) + r'\end{gathered}'
     return f' data-t="{html.escape(tip, quote=True)}" data-m="{html.escape(math, quote=True)}"' if tip else ''
 
@@ -49,30 +69,30 @@ def text(x, y, s, anchor='middle', cls=''):
 
 
 # ---- the math of each block, in this model's terms ----------------------------------------------------------
-LN = ('Each token on its own is normalised over its 256 features to zero mean and unit variance, then scaled and shifted by learned γ, β; it mixes no tokens or heads.',
+LN = ('x: one token’s 256 features; μ, σ²: their mean and variance; ε = 10⁻⁵; γ, β: learned 256-d scale and shift.',
       r'\mu=\tfrac{1}{256}\textstyle\sum_i x_i,\ \ \sigma^2=\tfrac{1}{256}\sum_i(x_i-\mu)^2;\quad \mathrm{LN}(x)=\gamma\odot(x-\mu)/\sqrt{\sigma^2+\epsilon}+\beta')
-FFN = ('The same two-layer MLP is applied to every token on its own, widening 256 → 1024 → 256 with a ReLU.',
+FFN = ('x: one 256-d token; W₁, b₁, W₂, b₂: learned, shared by every token.',
        r'\mathrm{FFN}(x)=W_2\,\mathrm{ReLU}(W_1x+b_1)+b_2;\quad W_1:1024\times256,\ \ W_2:256\times1024')
-SELF = ('Every token (outline point, object, query) forms a query, key and value and mixes in all other tokens, in 8 heads of 32 dimensions.',
+SELF = ('X: the N scene tokens as columns; W_Q, W_K, W_V, W_O: learned 256×256; Q_h, K_h, V_h: the 32 rows of head h; A_h: head h’s attention weights, each column sums to 1.',
         r'Q=W_QX,\ \ K=W_KX,\ \ V=W_VX\quad(256\times N);\quad A_h=\mathrm{softmax}(K_h^{\top}Q_h/\sqrt{32})\quad(N\times N,\ h=1..8);\quad \mathrm{out}=W_O\,[V_1A_1;\dots;V_8A_8]')
-RES_E1 = ('The attention output is added back to the tokens, so the layer learns a correction to the scene.', r'X\leftarrow X+\mathrm{MHA}(\mathrm{LN}(X))')
-RES_E2 = ('The feed-forward output is added back to the tokens.', r'X\leftarrow X+\mathrm{FFN}(\mathrm{LN}(X))')
+RES_E1 = ('X: the 256×N scene tokens.', r'X\leftarrow X+\mathrm{MHA}(\mathrm{LN}(X))')
+RES_E2 = ('X: the 256×N scene tokens.', r'X\leftarrow X+\mathrm{FFN}(\mathrm{LN}(X))')
 GAMMA = r'\gamma(u)=\big[u,\ \sin(2^{k-1}u),\ \cos(2^{k-1}u)\big]_{k=0}^{5}'
 
 
 def encoder(standalone):
     s = [text(20, 44, 'Scene encoder', 'start', 'ttl')]
     ins = [(50, 'outline', 'B×64×2', ['Fourier', 'Linear'],
-            'Each of the 64 points along the table outline is Fourier-encoded and projected to a 256-d token.',
+            'p_i: point i of 64 on the outline (x, y); s_xy: the XY scale, 0.31 m; γ: Fourier features; W_o: learned 256×26.',
             r'e_i=W_o\,\gamma(p_i/s_{xy})\in\mathbb{R}^{256},\ p_i\in\mathbb{R}^2,\ ' + GAMMA + r'\in\mathbb{R}^{26}'),
-           (120, 'source', 'B', ['Embed'], 'The dataset the table came from (one of 4) is looked up as a learned 256-d vector.',
+           (120, 'source', 'B', ['Embed'], 'd: the dataset, one of 4; E_src: learned, one row per dataset.',
             r'e_{\text{src}}=E_{\text{src}}[d],\quad E_{\text{src}}\in\mathbb{R}^{4\times256}'),
-           (190, 'type', 'B', ['Embed'], 'The table type (one of 7, e.g. bathroom vanity or unknown) is looked up as a learned 256-d vector.',
+           (190, 'type', 'B', ['Embed'], 'τ: the table type, one of 7; E_type: learned, one row per type.',
             r'e_{\text{type}}=E_{\text{type}}[\tau],\quad E_{\text{type}}\in\mathbb{R}^{7\times256}'),
            (260, 'objects', 'B×n×8', ['Fourier+', 'Lin+Emb'],
-            'Each placed object’s pose is Fourier-encoded and projected, and its class embedding is added.',
+            'x_j, y_j, z_j: object j’s position; b̃_j: its normalised size; θ_j: its yaw; c_j: its class; W_p: learned 256×44.',
             r'e_j=W_p\big[\gamma(x_j,y_j,z_j),\,\log\tilde b_j,\,\cos2\theta_j,\,\sin2\theta_j\big]+E_{\text{cls}}[c_j],\ W_p\in\mathbb{R}^{256\times44}'),
-           (330, 'query', 'learned', ['learned', 'q₀'], 'One learned token whose output, after attending to the scene, summarises what should come next.',
+           (330, 'query', 'learned', ['learned', 'q₀'], 'q₀: one learned 256-d token; its output $h_q$ chooses the next object.',
             r'q_0\in\mathbb{R}^{256}\ \text{(a parameter, the same for every table)}')]
     for x, name, dims, label, tip, math in ins:
         s.append(text(x, 720, name) + text(x, 733, dims, cls='q sm'))
@@ -88,7 +108,7 @@ def encoder(standalone):
              + '<path d="M183,598 L197,586" class="ln"/>'
              + text(204, 589, 'concat', 'start', 'sm') + text(204, 601, '(64+2+n+1) × 256', 'start', 'q sm') + '</g>')
     s.append('<rect x="70" y="318" width="240" height="254" rx="10" class="box stack"/>')
-    s.append(text(62, 449, '6×', 'end', 'bold'))
+    s.append(text(62, 445, '6×', 'end', 'bold') + text(62, 459, 'in series', 'end', 'q sm'))
     s.append(box(100, 534, 180, 22, 'norm', [('LayerNorm', '')], *LN))
     s.append(wire((160, 534), (160, 514)) + wire((190, 534), (190, 514)) + wire((220, 534), (220, 514)))
     s.append(text(150, 527, 'Q', 'end', 'q xs') + text(198, 527, 'K', 'start', 'q xs') + text(228, 527, 'V', 'start', 'q xs'))
@@ -112,21 +132,21 @@ def encoder(standalone):
 def heads(standalone):
     s = [text(430, 44, 'Heads', 'start', 'ttl')]
     s.append(box(430, 340, 200, 40, 'head', [('Support head', 'bold'), ('p(s): B×(n+1)', 'q sm')],
-                 'The chosen class and its size form a query that is compared with the table token and every placed object; the best match is drawn as the support.',
+                 'h_q: the query token’s output; c, b̃: the sampled class and size; h_j: the token of the table or placed object j; W_k, W_b: learned.',
                  r'q=\mathrm{MLP}\big(h_q+E(c)+W_b\log\tilde b\big),\quad p(s{=}j)=\mathrm{softmax}_j\!\Big(\tfrac{(W_kh_j)^{\top}q}{\sqrt{256}}\Big),\ j\in\{\text{table},1,\dots,n\}'))
     s.append(wire((530, 412), (530, 381)))
     s.append(text(530, 425, 'sample c ~ p′(c)'))
     s.append(wire((530, 450), (530, 432)))
     s.append(box(430, 450, 200, 70, 'claude',
                  [('', ''), ('prompt → score s_c', 'sm claudet'), ('ℓ_c + λ log s_c − ρ n_c', 'sm claudet')],
-                 'Optionally, Claude Haiku scores each class against the prompt, and the scores tilt the logits before a class is sampled.',
+                 'ℓ_c: the model’s logit for class c; s_c: Claude Haiku’s score for c against the prompt (optional); n_c: copies of c on the table; λ, ρ: tilt and repeat weights.',
                  r'\tilde\ell_c=\ell_c+\lambda\log s_c-\rho\,n_c,\quad c\sim\mathrm{softmax}(\tilde\ell),\quad \lambda=2,\ \rho=1.5',
                  extra=' stroke-dasharray="5 3"'))
     s.append('<use href="#spark" x="440" y="458" width="20" height="20" pointer-events="none"/>')
     s.append(text(466, 473, 'Claude Haiku (optional)', 'start', 'bold claudet'))
     s.append(wire((530, 560), (530, 521)))
     s.append(box(430, 560, 200, 40, 'head', [('Class head', 'bold'), ('logits: B×198', 'q sm')],
-                 'The query token’s output is mapped to one logit per object class, plus one for stop.',
+                 'h_q: the query token’s output; W_c: learned 198×256.',
                  r'\ell=W_c\,h_q+b_c\in\mathbb{R}^{B\times198},\quad 197\ \text{classes}+\text{stop}'))
     if standalone:
         s.append(wire((530, 650), (530, 601)) + text(530, 664, 'h_q: B×256', cls='sm'))
@@ -136,21 +156,21 @@ def heads(standalone):
     return ''.join(s)
 
 
-RES_D = [('The self-attention output is added back to the placement token.', r'y\leftarrow y+\mathrm{SA}(\mathrm{LN}(y))'),
-         ('The cross-attention output is added back: the token now carries what it read from the scene.', r'y\leftarrow y+\mathrm{CA}(\mathrm{LN}(y),H)'),
-         ('The feed-forward output is added back to the placement token.', r'y\leftarrow y+\mathrm{FFN}(\mathrm{LN}(y))')]
+RES_D = [('y: the 256×1 placement token.', r'y\leftarrow y+\mathrm{SA}(\mathrm{LN}(y))'),
+         ('y: the 256×1 placement token; H: the encoder output.', r'y\leftarrow y+\mathrm{CA}(\mathrm{LN}(y),H)'),
+         ('y: the 256×1 placement token.', r'y\leftarrow y+\mathrm{FFN}(\mathrm{LN}(y))')]
 
 
 def decoder(standalone):
     s = [text(700, 44, 'Pose decoder (flow matching)', 'start', 'ttl')]
-    ins = [(730, None, None, ['Linear'], 'The chosen support’s encoder token tells the decoder what the object rests on.', r'W_s\,h_s,\quad h_s=H[s]\in\mathbb{R}^{B\times256}'),
-           (800, None, None, ['Embed'], 'The sampled class is looked up in the same class table as the encoder’s.', r'E_{\text{cls}}[c]\in\mathbb{R}^{256}'),
+    ins = [(730, None, None, ['Linear'], 's: the sampled support; h_s: its encoder token; W_s: learned 256×256.', r'W_s\,h_s,\quad h_s=H[s]\in\mathbb{R}^{B\times256}'),
+           (800, None, None, ['Embed'], 'c: the sampled class; E_cls: the encoder’s class table, shared.', r'E_{\text{cls}}[c]\in\mathbb{R}^{256}'),
            (870, 'noisy', 'x_t: B×4', ['Fourier', 'Linear'],
-            'The noisy placement (offset on the support and the doubled yaw) is Fourier-encoded and projected.',
+            'Δx, Δy: offset from the support’s anchor; θ: yaw, doubled so a turn of 180° gives the same box; W_x: learned 256×28.',
             r'W_x\big[\gamma(\Delta x,\Delta y),\,\cos2\theta,\,\sin2\theta\big],\ W_x\in\mathbb{R}^{256\times28}'),
-           (940, 'size', 'log b: B×3', ['Linear'], 'The object’s normalised log size is projected to 256 dimensions.',
+           (940, 'size', 'log b: B×3', ['Linear'], 'b: the box size (x, y, z); μ, σ: mean and spread of log b in the data; W_b: learned 256×3.',
             r'W_b\log\tilde b,\quad \log\tilde b=(\log b-\mu)/\sigma\in\mathbb{R}^3'),
-           (1010, 'time', 't: B', ['sinus.', 'MLP'], 'The flow time t becomes 64 sinusoids, then a two-layer MLP with GELU.',
+           (1010, 'time', 't: B', ['sinus.', 'MLP'], 't ∈ [0, 1]: flow time; ω_k: 32 frequencies; MLP: two layers with GELU.',
             r'\mathrm{MLP}\big([\sin(1000\,t\,\omega_k),\cos(1000\,t\,\omega_k)]_{k=0}^{31}\big),\quad \omega_k=1000^{-k/32}')]
     for x, name, dims, label, tip, math in ins:
         if name:
@@ -160,22 +180,22 @@ def decoder(standalone):
         s.append(wire((x, 652), (870 + (x - 870) * 0.07, 616 + 9), head=True))
     s.append(text(735, 720, 'support', 'start') + text(735, 733, 'h_s: B×256', 'start', 'q sm'))
     s.append(text(805, 720, 'class', 'start') + text(805, 733, 'c: B', 'start', 'q sm'))
-    s.append(oplus(870, 616, 'The five embeddings are summed into the single token the decoder refines.',
+    s.append(oplus(870, 616, 'y⁰: the decoder’s single input token.',
                    r'y^{0}=W_s h_s+E(c)+W_x\gamma(x_t)+W_b\log\tilde b+\mathrm{MLP}_t(t)\in\mathbb{R}^{B\times1\times256}', r=10))
     s.append(text(886, 612, 'y: B×1×256', 'start', 'q sm'))
     s.append(wire((870, 606), (870, 571)))
     s.append('<rect x="750" y="262" width="240" height="324" rx="10" class="box stack"/>')
-    s.append(text(742, 430, '4×', 'end', 'bold'))
+    s.append(text(742, 426, '4×', 'end', 'bold') + text(742, 440, 'in series', 'end', 'q sm'))
     s.append(box(780, 548, 180, 22, 'norm', [('LayerNorm', '')], *LN))
     s.append(wire((870, 548), (870, 537)))
     s.append(box(780, 506, 180, 30, 'attn', [('Self-Attention', '')],
-                 'With a single token, self-attention attends only to itself, so it reduces to a learned linear map of the token.',
+                 'y: the placement token, the only key, so the softmax is 1.',
                  r'Q=W_Qy,\ \ K=W_Ky,\ \ V=W_Vy\quad(256\times1);\quad A=\mathrm{softmax}(K^{\top}Q/\sqrt{32})=1;\quad \mathrm{out}=W_OW_V\,y'))
     s.append(wire((870, 506), (870, 497)) + oplus(870, 488, *RES_D[0]) + wire((870, 480), (870, 473)))
     s.append(box(780, 450, 180, 22, 'norm', [('LayerNorm', '')], *LN))
     s.append(wire((870, 450), (870, 437)))
     s.append(box(780, 400, 180, 36, 'attn', [('Multi-Head', ''), ('Cross-Attention', '')],
-                 'The placement token queries the scene: its query is compared with keys and values made from all N encoder tokens.',
+                 'y: the placement token; H: the N encoder tokens as columns; W_Q, W_K, W_V, W_O: learned 256×256; A_h: head h’s weights over the N tokens.',
                  r'Q=W_Qy\ (256\times1),\ \ K=W_KH,\ \ V=W_VH\ (256\times N);\quad A_h=\mathrm{softmax}(K_h^{\top}Q_h/\sqrt{32})\quad(N\times1);\quad \mathrm{out}=W_O\,[V_1A_1;\dots;V_8A_8]'))
     s.append(wire((870, 400), (870, 391)) + oplus(870, 382, *RES_D[1]) + wire((870, 374), (870, 367)))
     s.append(box(780, 344, 180, 22, 'norm', [('LayerNorm', '')], *LN))
@@ -188,12 +208,12 @@ def decoder(standalone):
     s.append(wire((870, 268), (870, 239)))
     s.append(box(780, 216, 180, 22, 'norm', [('LayerNorm', '')], *LN))
     s.append(wire((870, 216), (870, 201)))
-    s.append(box(780, 172, 180, 28, 'head', [('Linear → v_θ: B×4', '')], 'The refined token is mapped to the 4-d velocity of the placement.',
+    s.append(box(780, 172, 180, 28, 'head', [('Linear → v_θ: B×4', '')], 'y⁽⁴⁾: the token after 4 layers; W_v: learned 4×256.',
                  r'v_\theta=W_v\,\mathrm{LN}(y^{(4)})+b_v\in\mathbb{R}^{B\times4}'))
     s.append(wire((870, 172), (870, 152)))
-    s.append(f'<g class="blk"{attr("Starting from Gaussian noise, the velocity is integrated over 50 steps to reach the placement.", r"x_{k+1}=x_k+\tfrac{1}{50}\,v_\theta\big(x_k,\tfrac{k}{50}\big),\quad x_0\sim\mathcal{N}(0,I)\in\mathbb{R}^{B\times4}")}>'
+    s.append(f'<g class="blk"{attr("x_k: the placement after k of 50 steps; x₀: Gaussian noise; x₅₀: the output.", r"x_{k+1}=x_k+\tfrac{1}{50}\,v_\theta\big(x_k,\tfrac{k}{50}\big),\quad x_0\sim\mathcal{N}(0,I)\in\mathbb{R}^{B\times4}")}>'
              + text(870, 144, 'Euler × 50: x ← x + v_θ/50', cls='bold') + text(870, 128, 'placement: B×4 (Δx, Δy, cos 2θ, sin 2θ)', cls='q sm') + '</g>')
-    s.append(text(1021, 410, 'K, V = H', 'start', 'q sm'))
+    s.append(text(995, 410, 'K, V = H', 'start', 'q sm'))
     if standalone:
         s.append(wire((1050, 418), (961, 418)))
         s.append(wire((676, 770), (730, 770), (730, 687), head=True) + text(672, 774, 'h_s', 'end', 'sm'))
