@@ -78,8 +78,9 @@ svg .xs { font-size: 8.5px; }
 svg .ttl, svg .bold { font-weight: 600; }
 svg .box.claude { fill: #FBEFE9; stroke: #D97757; stroke-width: 1.6; }
 svg .claudet { fill: #B5532F; }
-svg .mha .card { transform: translate(var(--rx), var(--ry)); transition: transform 0.35s ease; }
-svg .mha:hover .card { transform: translate(var(--hx), var(--hy)); }
+svg .mha .card { transform: translate(0, 0); transition: transform 0.35s ease; }
+svg .mha.open .card { transform: translate(var(--rx), var(--ry)); }
+svg .mha.open:hover .card { transform: translate(var(--hx), var(--hy)); }
 svg .mha:hover rect { stroke-width: 1.2; }
 svg .bar { transform-box: fill-box; transform-origin: left center; transition: transform 0.8s ease; }
 svg .bar.cb { fill: #D97757; }
@@ -771,6 +772,20 @@ const onScreen = new Set();
 const seen = new IntersectionObserver(es => es.forEach(e => e.isIntersecting ? onScreen.add(e.target) : onScreen.delete(e.target)));
 spinners.forEach(v => seen.observe(v));
 setInterval(() => onScreen.forEach(v => { if (v.paused && v.style.visibility !== 'hidden') v.play().catch(() => {}); }), 1000);
+
+// the heads behind a multi-head block grow out while the pointer is inside its transformer layer box
+document.querySelectorAll('svg.diagram').forEach(svg => {
+  const pairs = [...svg.querySelectorAll('.mha')].map(m => {
+    const b = m.getBBox();
+    return [m, [...svg.querySelectorAll('rect.stack')].find(r => { const s = r.getBBox(); return b.x >= s.x && b.x + b.width <= s.x + s.width + 20 && b.y >= s.y && b.y + b.height <= s.y + s.height; })];
+  }).filter(([, r]) => r);
+  if (!pairs.length) return;
+  svg.addEventListener('pointermove', e => {
+    const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(svg.getScreenCTM().inverse());
+    for (const [m, r] of pairs) { const s = r.getBBox(); m.classList.toggle('open', p.x >= s.x && p.x <= s.x + s.width && p.y >= s.y && p.y <= s.y + s.height); }
+  });
+  svg.addEventListener('pointerleave', () => pairs.forEach(([m]) => m.classList.remove('open')));
+});
 
 // printing opens the collapsed sections so the PDF has them
 addEventListener('beforeprint', () => document.querySelectorAll('details.more').forEach(d => d.open = true));
