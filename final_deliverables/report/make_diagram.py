@@ -410,7 +410,7 @@ def svg(view, label, body):
 FIG2 = svg('0 0 1070 800', 'Full architecture: scene encoder, heads with optional Claude Haiku guidance, flow-matching pose decoder',
            encoder(False) + heads(False) + decoder(False) + connectors())
 ENC = svg('0 170 380 580', 'Scene encoder', encoder(True))
-HEADS = svg('360 292 340 300', 'Class and support heads', heads(True))
+HEADS = svg('336 292 364 300', 'Class and support heads', heads(True))
 DEC = svg('640 14 430 780', 'Pose decoder', decoder(True))
 
 if __name__ == '__main__':
