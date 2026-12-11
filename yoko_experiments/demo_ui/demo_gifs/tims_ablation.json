@@ -1,0 +1,218 @@
+[
+ {
+  "shape": "square",
+  "theme": "cafe",
+  "objects": 23,
+  "stacked": 3,
+  "own": {
+   "simulated": 23,
+   "dss_pct": 91.3,
+   "tipped": 1,
+   "off_table": 0
+  },
+  "tims": {
+   "simulated": 23,
+   "dss_pct": 91.3,
+   "tipped": 1,
+   "off_table": 0
+  }
+ },
+ {
+  "shape": "square",
+  "theme": "office",
+  "objects": 33,
+  "stacked": 2,
+  "own": {
+   "simulated": 33,
+   "dss_pct": 97.0,
+   "tipped": 0,
+   "off_table": 0
+  },
+  "tims": {
+   "simulated": 33,
+   "dss_pct": 97.0,
+   "tipped": 0,
+   "off_table": 0
+  }
+ },
+ {
+  "shape": "square",
+  "theme": "kitchen",
+  "objects": 23,
+  "stacked": 4,
+  "own": {
+   "simulated": 23,
+   "dss_pct": 78.3,
+   "tipped": 2,
+   "off_table": 0
+  },
+  "tims": {
+   "simulated": 23,
+   "dss_pct": 82.6,
+   "tipped": 2,
+   "off_table": 0
+  }
+ },
+ {
+  "shape": "square",
+  "theme": "dinner party",
+  "objects": 27,
+  "stacked": 5,
+  "own": {
+   "simulated": 27,
+   "dss_pct": 88.9,
+   "tipped": 2,
+   "off_table": 1
+  },
+  "tims": {
+   "simulated": 27,
+   "dss_pct": 88.9,
+   "tipped": 0,
+   "off_table": 0
+  }
+ },
+ {
+  "shape": "square",
+  "theme": "picnic",
+  "objects": 21,
+  "stacked": 2,
+  "own": {
+   "simulated": 21,
+   "dss_pct": 100.0,
+   "tipped": 0,
+   "off_table": 0
+  },
+  "tims": {
+   "simulated": 21,
+   "dss_pct": 100.0,
+   "tipped": 0,
+   "off_table": 0
+  }
+ },
+ {
+  "shape": "square",
+  "theme": "birthday",
+  "objects": 19,
+  "stacked": 3,
+  "own": {
+   "simulated": 19,
+   "dss_pct": 94.7,
+   "tipped": 0,
+   "off_table": 0
+  },
+  "tims": {
+   "simulated": 19,
+   "dss_pct": 89.5,
+   "tipped": 0,
+   "off_table": 0
+  }
+ },
+ {
+  "shape": "square",
+  "theme": "studying",
+  "objects": 24,
+  "stacked": 1,
+  "own": {
+   "simulated": 24,
+   "dss_pct": 100.0,
+   "tipped": 0,
+   "off_table": 0
+  },
+  "tims": {
+   "simulated": 24,
+   "dss_pct": 100.0,
+   "tipped": 0,
+   "off_table": 0
+  }
+ },
+ {
+  "shape": "square",
+  "theme": "toys",
+  "objects": 27,
+  "stacked": 3,
+  "own": {
+   "simulated": 27,
+   "dss_pct": 92.6,
+   "tipped": 2,
+   "off_table": 0
+  },
+  "tims": {
+   "simulated": 27,
+   "dss_pct": 88.9,
+   "tipped": 3,
+   "off_table": 0
+  }
+ },
+ {
+  "shape": "square",
+  "theme": "bathroom",
+  "objects": 22,
+  "stacked": 0,
+  "own": {
+   "simulated": 22,
+   "dss_pct": 90.9,
+   "tipped": 2,
+   "off_table": 0
+  },
+  "tims": {
+   "simulated": 22,
+   "dss_pct": 90.9,
+   "tipped": 2,
+   "off_table": 0
+  }
+ },
+ {
+  "shape": "square",
+  "theme": "none",
+  "objects": 30,
+  "stacked": 0,
+  "own": {
+   "simulated": 30,
+   "dss_pct": 100.0,
+   "tipped": 0,
+   "off_table": 0
+  },
+  "tims": {
+   "simulated": 30,
+   "dss_pct": 100.0,
+   "tipped": 0,
+   "off_table": 0
+  }
+ },
+ {
+  "shape": "rectangle",
+  "theme": "cafe",
+  "objects": 27,
+  "stacked": 4,
+  "own": {
+   "simulated": 27,
+   "dss_pct": 88.9,
+   "tipped": 1,
+   "off_table": 0
+  },
+  "tims": {
+   "simulated": 27,
+   "dss_pct": 88.9,
+   "tipped": 1,
+   "off_table": 0
+  }
+ },
+ {
+  "shape": "rectangle",
+  "theme": "office",
+  "objects": 40,
+  "stacked": 0,
+  "own": {
+   "simulated": 40,
+   "dss_pct": 100.0,
+   "tipped": 0,
+   "off_table": 0
+  },
+  "tims": {
+   "simulated": 40,
+   "dss_pct": 100.0,
+   "tipped": 0,
+   "off_table": 0
+  }
+ }
+]
