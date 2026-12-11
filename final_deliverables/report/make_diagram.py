@@ -163,7 +163,7 @@ GAMMA = r'\gamma(u)=\big[u,\ \sin(2^{k-1}u),\ \cos(2^{k-1}u)\big]_{k=0}^{5}'
 
 
 def encoder(standalone):
-    s = [text(20, 44, 'Scene encoder', 'start', 'ttl')]
+    s = [text(190, 44, 'Scene encoder', 'middle', 'ttl')]
     ins = [(50, 'outline', 'B×64×2', ['Fourier', 'Linear'],
             'p_i: outline point i of 64; s_xy: the XY scale; γ: Fourier features.',
             r'e_i=W_o\,\gamma(p_i/s_{xy})\in\mathbb{R}^{256};\quad p_i\in\mathbb{R}^2;\quad ' + GAMMA + r'\in\mathbb{R}^{26}'),
@@ -211,7 +211,7 @@ def encoder(standalone):
 
 
 def heads(standalone):
-    s = [text(430, 44, 'Heads', 'start', 'ttl')]
+    s = [text(530, 44, 'Heads', 'middle', 'ttl')]
     s.append(box(430, 340, 200, 40, 'head', [('Class head', 'bold'), ('logits: B×198', 'q sm')],
                  'h_q: the query token’s output.',
                  r'\ell=W_c\,h_q+b_c\in\mathbb{R}^{B\times198},\quad 197\ \text{classes}+\text{stop}', ex='logits'))
@@ -241,7 +241,7 @@ RES_D = [('y: the placement token.', r'y\leftarrow y+\mathrm{SA}(\mathrm{LN}(y))
 
 
 def decoder(standalone):
-    s = [text(700, 60, 'Pose decoder (flow matching)', 'start', 'ttl')]  # 44 after the group's -16
+    s = [text(870, 60, 'Pose decoder (flow matching)', 'middle', 'ttl')]  # 44 after the group's -16
     ins = [(800, None, None, ['Linear'], 'h_s: the chosen support’s token.', r'W_s\,h_s,\quad h_s=H[s]\in\mathbb{R}^{B\times256}'),
            (730, None, None, ['Embed'], 'c: the sampled class; E_cls: the class table the encoder also uses.', r'E_{\text{cls}}[c]\in\mathbb{R}^{256}'),
            (870, 'noisy', 'x_t: B×4', ['Fourier', 'Linear'],
@@ -305,10 +305,10 @@ def connectors():
     """The wires between the three parts; laid out so that none crosses another."""
     return ''.join([
         # one bus carries H; nodes break off h_j (support head), h_q (class head) and all of H (cross-attention)
-        '<path d="M190,266 V236 H690" class="bus"/>',
+        '<path d="M190,266 V236 H690" class="bus"/>' + '<path d="M294,243 L306,229" class="ln"/>',   # width mark
         dot(408, 236) + wire((408, 236), (408, 560), (429, 560)) + text(414, 254, 'h_j = H[67…66+n]', 'start', 'q sm'),   # -> support head
         dot(530, 236) + wire((530, 236), (530, 339)) + text(536, 254, 'h_q = H[N]', 'start', 'q sm'),                    # -> class head
-        wire((690, 236), (690, 402), (779, 402)),                                                                          # -> cross-attention K, V
+        '<path d="M690,236 V402 H768" class="bus"/>' + wire((767, 402), (779, 402)),   # bold feed, normal arrowhead                                                                          # -> cross-attention K, V
         wire((590, 509), (676, 509), (676, 770), (730, 770), (730, 671)),             # c -> decoder class input
         wire((631, 560), (650, 560), (650, 784), (800, 784), (800, 671)),             # h_s -> decoder support input
     ])
