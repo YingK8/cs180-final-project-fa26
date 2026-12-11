@@ -332,7 +332,7 @@ ol.refs li { margin-bottom: 0.4em; }
 <h2>Motivation</h2>
 <div class="cols">
   <p>Design tools such as the IKEA catalogue work from fixed catalogues. We first set out to edit 3D scenes with generated assets that adapt to the space they go into. That needs a model of <em>where things go</em>, and the tabletop is the smallest scene where the question is hard: objects must fit the outline, avoid each other, and often rest on one another.</p>
-  <p>Current methods depend on large hosted models: for 7 objects, TabletopGen [8] makes about 20 GPT calls and 7 Hunyuan3D mesh jobs. Such pipelines are slow and cannot run locally on a less powerful computer. General-purpose robots need light, efficient models with a similar understanding of a scene. Ours has 9.4M parameters and fills a table in about 12 s on a laptop CPU.</p>
+  <p>Prior methods do not learn placement end to end with flow matching. ATISS [9] generates scenes with an autoregressive transformer. MesaTask [4] builds on an LLM backbone and fine-tunes it for 3D spatial reasoning. TabletopGen [8] is training-free and leans on large hosted models: about 20 GPT calls and 7 Hunyuan3D mesh jobs for a scene of 7 objects. Such pipelines are slow and cannot run locally on a less powerful computer, yet general-purpose robots need light, efficient models with a similar understanding of a scene. We train one end to end, with flow matching, that can still interface with an LLM for light-weight guidance. It has 9.4M parameters and fills a table in about 12 s on a laptop CPU.</p>
   <p>Our idea is to learn stacking by taking scenes apart. We remove a real table's objects one at a time, top first, and train a flow-matching model [2] to put the next one back: what it is, what it rests on and where. Each cluttered table becomes many training examples, and stacking becomes placement on top of another object.</p>
   <p>Many of these ideas came from our TAs, Nithin and Hongsuk, and from PhD students Mingliang Tang and CK Wolfe.</p>
 </div>
@@ -774,11 +774,12 @@ ol.refs li { margin-bottom: 0.4em; }
   <li>A. Vaswani <i>et al.</i>, "Attention is all you need," <i>NeurIPS</i>, 2017.</li>
   <li>Y. Lipman, R. T. Q. Chen, H. Ben-Hamu, M. Nickel, M. Le, "Flow matching for generative modeling," <i>ICLR</i>, 2023.</li>
   <li>E. Todorov, T. Erez, Y. Tassa, "MuJoCo: A physics engine for model-based control," <i>IROS</i>, 2012.</li>
-  <li>MesaTask: tabletop scene generation dataset. <span class="todo">[cite]</span></li>
+  <li>J. Hao, N. Liang, Z. Luo <i>et al.</i>, "MesaTask: Towards task-driven tabletop scene generation via 3D spatial reasoning," <i>NeurIPS</i>, 2025. arXiv:2509.22281.</li>
   <li>InternScenes. <span class="todo">[cite]</span></li>
   <li>TO-Scene: a large-scale dataset for understanding 3D tabletop scenes, <i>ECCV</i>, 2022. <span class="todo">[cite]</span></li>
   <li>X. Wei, M. Liu, Z. Ling, H. Su, "Approximate convex decomposition for 3D meshes with collision-aware concavity and tree search (CoACD)," <i>SIGGRAPH</i>, 2022.</li>
-  <li>TabletopGen. <span class="todo">[cite]</span></li>
+  <li>Z. Wang, Y. He, L. Yang <i>et al.</i>, "TabletopGen: Tabletop scene generation and interactive simulation for robotic manipulation," arXiv:2512.01204, 2025.</li>
+  <li>D. Paschalidou, A. Kar, M. Shugrina <i>et al.</i>, "ATISS: Autoregressive transformers for indoor scene synthesis," <i>NeurIPS</i>, 2021. arXiv:2110.03675.</li>
 </ol>
 
 </div>
