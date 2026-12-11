@@ -82,6 +82,9 @@ svg .mha .card { transform: translate(0, 0); transition: transform 0.35s ease; }
 svg .mha.open .card { transform: translate(var(--rx), var(--ry)); }
 svg .bar { transform-box: fill-box; transform-origin: left center; transition: transform 0.8s ease; }
 svg .bar.cb { fill: #D97757; }
+.lossrow { display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: 0.6em; }
+.lossrow + .lossrow { margin-top: 0.6em; }
+.lossrow .katex-display { font-size: 0.72em; margin: 0.4em 0; overflow-x: auto; overflow-y: hidden; }
 details.more { margin-top: 0.8em; }
 details.more summary { cursor: pointer; color: var(--quiet); font-size: 0.85em; }
 details.more summary:hover { color: var(--ink); }
@@ -472,7 +475,8 @@ ol.refs li { margin-bottom: 0.4em; }
 <!-- Step 7: collision + boundary -->
 <div class="step">
   <figure>
-    <svg viewBox="0 0 560 420" role="img" aria-label="Overlap and boundary costs">
+    <div class="lossrow">
+      <svg viewBox="0 0 280 250" role="img" aria-label="Overlap cost">
       <!-- overlap -->
       <text x="10" y="18" font-weight="600">(a) overlap D</text>
       <g transform="translate(30,40)">
@@ -488,48 +492,41 @@ ol.refs li { margin-bottom: 0.4em; }
         <text x="101" y="158" text-anchor="middle" class="sm">depth</text>
         <text x="0" y="190" class="q sm">min over 4 face normals (SAT)</text>
       </g>
-      <!-- hinge plot for overlap -->
-      <g transform="translate(300,40)">
-        <line x1="0" y1="140" x2="230" y2="140" class="ln" marker-end="url(#ar)"/>
-        <line x1="0" y1="140" x2="0" y2="10" class="ln" marker-end="url(#ar)"/>
-        <path d="M0,140 H70 L210,30" class="ln" stroke-width="2"/>
-        <line x1="70" y1="140" x2="70" y2="146" class="ln"/>
-        <text x="70" y="158" text-anchor="middle" class="sm">D* + 0.01</text>
-        <text x="230" y="158" text-anchor="end" class="sm">D(b̂)</text>
-        <text x="6" y="16" class="sm">cost</text>
-        <text x="14" y="40" class="q sm">only overlap beyond</text><text x="14" y="53" class="q sm">the real scene's costs</text>
-      </g>
-      <!-- boundary -->
-      <text x="10" y="248" font-weight="600">(b) boundary B</text>
-      <g transform="translate(30,265)">
+</svg>
+      <div class="eqs">
+        $$ D(a,b) = \frac{\operatorname{relu}\!\big(\min_{u}\,(r_u - |o_u|)\big)}{\min(\text{short sides})}\,\mathbb{1}_z \tag{10} $$
+        $$ \mathcal{L}_{\text{ov}} = t \sum_j \operatorname{relu}\big(D(\hat{b}, b_j) - D(b^{*}, b_j) - 0.01\big) \tag{12} $$
+      </div>
+    </div>
+    <div class="lossrow">
+      <svg viewBox="290 0 280 250" role="img" aria-label="Boundary cost">      <!-- boundary -->
+      <text x="300" y="18" font-weight="600">(b) boundary B</text>
+      <g transform="translate(310,75)">
         <polygon points="0,20 150,0 200,70 120,130 10,110" class="box" fill="#FAFAFA"/>
         <g transform="translate(180,40) rotate(-15)">
-          <rect x="-30" y="-20" width="60" height="40" class="box" fill="#D8D8D8"/>
+          <rect x="-30" y="-20" width="60" height="40" class="box" fill="#FAFAFA" fill-opacity="0.6"/>
         </g>
-        <circle cx="203.8" cy="12.9" r="3" fill="#141414"/>
-        <line x1="174.3" y1="34" x2="201.5" y2="14.5" class="ln" marker-end="url(#ar)"/>
-        <text x="210" y="10" class="sm">δ = n·(c − p)</text>
-        <text x="0" y="150" class="q sm">corners past an edge</text>
-      </g>
-      <g transform="translate(300,260)">
-        <line x1="0" y1="120" x2="230" y2="120" class="ln" marker-end="url(#ar)"/>
-        <line x1="0" y1="120" x2="0" y2="0" class="ln" marker-end="url(#ar)"/>
-        <path d="M0,120 H90 L210,15" class="ln" stroke-width="2"/>
-        <line x1="90" y1="120" x2="90" y2="126" class="ln"/>
-        <text x="90" y="138" text-anchor="middle" class="sm">B* + 0.01</text>
-        <text x="230" y="138" text-anchor="end" class="sm">B(b̂)</text>
-        <text x="6" y="8" class="sm">cost</text>
+        <!-- the part of the box past the table edge -->
+        <mask id="offB"><rect x="-20" y="-40" width="280" height="200" fill="#fff"/><polygon points="0,20 150,0 200,70 120,130 10,110" fill="#000"/></mask>
+        <g mask="url(#offB)"><g transform="translate(180,40) rotate(-15)"><rect x="-30" y="-20" width="60" height="40" fill="url(#hatch)"/></g></g>
+        <circle cx="203.8" cy="12.9" r="2.2" fill="#141414"/>
+        <!-- δ as a dimension outside the box: extension lines from the edge point p and the corner c -->
+        <path d="M174.3,34 L159.8,13.7 M203.8,12.9 L189.3,-7.4" class="ln" stroke-opacity="0.45"/>
+        <line x1="161.5" y1="16.1" x2="191" y2="-5" class="ln" marker-start="url(#ar)" marker-end="url(#ar)"/>
+        <text x="160" y="-6" text-anchor="end" class="sm">δ = n·(c − p)</text>
+        <text x="0" y="155" class="q sm">corners past an edge</text>
       </g>
     </svg>
+      <div class="eqs">
+        $$ B(\hat{b}) = \frac{1}{s_{xy}} \sum_{\text{corners } c} \operatorname{relu}\!\Big(\max_{e}\ n_e^{\top}(c - p_e)\Big) \tag{11} $$
+        $$ \mathcal{L}_{\text{bd}} = t\ \operatorname{relu}\big(B(\hat{b}) - B(b^{*}) - 0.01\big) \tag{13} $$
+      </div>
+    </div>
   </figure>
   <div class="txt">
     <h4>Collision and tabletop-boundary costs</h4>
     <p>The flow's predicted end box is penalised for overlapping placed objects and for leaving the table or its support's top.</p>
     $$ \hat{x}_1 = x_t + (1-t)\, v_\theta \tag{9} $$
-    $$ D(a,b) = \frac{\operatorname{relu}\!\big(\min_{u}\,(r_u - |o_u|)\big)}{\min(\text{short sides})}\,\mathbb{1}_z \tag{10} $$
-    $$ B(\hat{b}) = \frac{1}{s_{xy}} \sum_{\text{corners } c} \operatorname{relu}\!\Big(\max_{e}\ n_e^{\top}(c - p_e)\Big) \tag{11} $$
-    $$ \mathcal{L}_{\text{ov}} = t \sum_j \operatorname{relu}\big(D(\hat{b}, b_j) - D(b^{*}, b_j) - 0.01\big) \tag{12} $$
-    $$ \mathcal{L}_{\text{bd}} = t\ \operatorname{relu}\big(B(\hat{b}) - B(b^{*}) - 0.01\big) \tag{13} $$
     $$ \mathcal{L} = \mathcal{L}_{\text{cls}} + \mathcal{L}_{\text{sup}} + \mathcal{L}_{\text{pose}} + 4\,\mathcal{L}_{\text{ov}} + 40\,\mathcal{L}_{\text{bd}} \tag{14} $$
     <p class="note">b* is the real box; 1_z is 1 when the boxes' heights overlap; weighting by t trusts the end estimate more late in the flow. For a stacked object the outline is the support's top. At inference the same tests are hard checks.</p>
   </div>
