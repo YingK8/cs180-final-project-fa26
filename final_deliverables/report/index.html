@@ -82,9 +82,11 @@ svg .mha .card { transform: translate(0, 0); transition: transform 0.35s ease; }
 svg .mha.open .card { transform: translate(var(--rx), var(--ry)); }
 svg .bar { transform-box: fill-box; transform-origin: left center; transition: transform 0.8s ease; }
 svg .bar.cb { fill: #D97757; }
-.lossrow { display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: 0.6em; }
+.step.wide { grid-template-columns: 2fr 1fr; }
+.step.wide .txt .katex-display { font-size: 0.9em; }
+.lossrow { display: grid; grid-template-columns: 5fr 7fr; align-items: center; gap: 1em; }
 .lossrow + .lossrow { margin-top: 0.6em; }
-.lossrow .katex-display { font-size: 0.72em; margin: 0.4em 0; overflow-x: auto; overflow-y: hidden; }
+.lossrow .katex-display { font-size: 1em; margin: 0.4em 0; overflow-x: auto; overflow-y: hidden; }
 details.more { margin-top: 0.8em; }
 details.more summary { cursor: pointer; color: var(--quiet); font-size: 0.85em; }
 details.more summary:hover { color: var(--ink); }
@@ -473,10 +475,10 @@ ol.refs li { margin-bottom: 0.4em; }
 </div>
 
 <!-- Step 7: collision + boundary -->
-<div class="step">
+<div class="step wide">
   <figure>
     <div class="lossrow">
-      <svg viewBox="0 0 280 250" role="img" aria-label="Overlap cost">
+      <svg viewBox="4 6 236 232" role="img" aria-label="Overlap cost">
       <!-- overlap -->
       <text x="10" y="18" font-weight="600">(a) overlap D</text>
       <g transform="translate(30,40)">
@@ -499,7 +501,7 @@ ol.refs li { margin-bottom: 0.4em; }
       </div>
     </div>
     <div class="lossrow">
-      <svg viewBox="290 0 280 250" role="img" aria-label="Boundary cost">      <!-- boundary -->
+      <svg viewBox="294 6 236 232" role="img" aria-label="Boundary cost">      <!-- boundary -->
       <text x="300" y="18" font-weight="600">(b) boundary B</text>
       <g transform="translate(310,75)">
         <polygon points="0,20 150,0 200,70 120,130 10,110" class="box" fill="#FAFAFA"/>
