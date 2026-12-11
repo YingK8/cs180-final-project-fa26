@@ -80,7 +80,14 @@ svg .box.claude { fill: #FBEFE9; stroke: #D97757; stroke-width: 1.6; }
 svg .claudet { fill: #B5532F; }
 svg .bar { transform-box: fill-box; transform-origin: left center; transition: transform 0.8s ease; }
 svg .bar.cb { fill: #D97757; }
-pre.prompt { font: inherit; font-size: 10.5px; line-height: 1.45; color: #B5532F; background: #FBEFE9; padding: 0.6em 1ch; white-space: pre-wrap; margin: 0.4em 0 0; }
+.chat { display: grid; gap: 0.9em; margin: 0.5em 0 0; font-size: 10.5px; }
+.bubble { position: relative; padding: 0.6em 1.2ch; border-radius: 10px; max-width: 92%; }
+.bubble pre { font: inherit; line-height: 1.45; margin: 0.2em 0 0; white-space: pre-wrap; }
+.bubble .who { font-size: 9.5px; opacity: 0.75; }
+.bubble.ask { background: #E4E4E4; justify-self: start; border-bottom-left-radius: 2px; }
+.bubble.ask::after { content: ""; position: absolute; left: 0; bottom: -7px; border: 7px solid transparent; border-left-color: #E4E4E4; border-bottom: 0; }
+.bubble.reply { background: #FBEFE9; color: #B5532F; justify-self: end; border-bottom-right-radius: 2px; }
+.bubble.reply::after { content: ""; position: absolute; right: 0; bottom: -7px; border: 7px solid transparent; border-right-color: #FBEFE9; border-bottom: 0; }
 svg .cli-spark { fill: #D97757; font-size: 17px; font-family: 'Apple Symbols', 'Segoe UI Symbol', sans-serif; }
 svg .blk { cursor: help; }
 svg .blk:hover rect, svg .blk:hover circle, svg .blk:hover .bus { stroke-width: 2.4; }
@@ -375,17 +382,18 @@ ol.refs li { margin-bottom: 0.4em; }
     $$ \tilde{\ell}_c = \ell_c + \lambda \log s_c - \rho\, n_c,\qquad p'(c) = \operatorname{softmax}(\tilde{\ell})_c \tag{4} $$
     <p class="note">λ = 2, ρ = 1.5; n_c is the number of copies of c already placed; s_c = 0 removes a class. In the “bathroom” run, "soap dispenser" rises from 0.09 to 0.35 and "bottle" falls from 0.31 to 0.07.</p>
     <p class="note">The prompt sent to Claude (from <code>theme.py</code>, shortened), and its saved answer:</p>
-    <pre class="prompt">"You help a program decide which
+    <div class="chat">
+      <div class="bubble ask"><div class="who">program → Claude</div><pre>"You help a program decide which
  objects to put on a table. The user
  asked for this theme:
  &lt;theme&gt;bathroom&lt;/theme&gt;
  The program can only place these
  object types: … (197 names)
- Reply with JSON only …"
-
-→ {'table_type': 'bathroom_vanity',
-   'scores': {'soap_dispenser': 1.0,
-              'bottle': 0.5, …}}</pre>
+ Reply with JSON only …"</pre></div>
+      <div class="bubble reply"><div class="who">✻ Claude</div><pre>{'table_type': 'bathroom_vanity',
+ 'scores': {'soap_dispenser': 1.0,
+            'bottle': 0.5, …}}</pre></div>
+    </div>
   </div>
 </div>
 
