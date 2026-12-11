@@ -24,3 +24,7 @@ data/
 .kaggle-outputs/
 kaggle.json
 *.log
+
+# local-only: the demo's self-signed HTTPS pair and a symlink to a file outside the repo
+*.pem
+grant_experiments/assets/meshes/library.json
