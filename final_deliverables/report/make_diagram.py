@@ -50,12 +50,11 @@ def text(x, y, s, anchor='middle', cls=''):
 
 # ---- the math of each block, in this model's terms ----------------------------------------------------------
 LN = ('Each token is normalised over its 256 features to zero mean and unit variance, then scaled and shifted by learned γ, β.',
-      r'\mathrm{LN}(x)=\gamma\odot\frac{x-\mu(x)}{\sqrt{\sigma^2(x)+10^{-5}}}+\beta,\quad \mu,\sigma^2\ \text{over the } d=256 \text{ features of one token}')
+      r'\mu=\tfrac{1}{256}\textstyle\sum_i x_i,\ \ \sigma^2=\tfrac{1}{256}\sum_i(x_i-\mu)^2;\quad \mathrm{LN}(x)=\gamma\odot(x-\mu)/\sqrt{\sigma^2+\epsilon}+\beta')
 FFN = ('The same two-layer MLP is applied to every token on its own, widening 256 → 1024 → 256 with a ReLU.',
-       r'\mathrm{FFN}(x)=W_2\,\max(0,\,W_1x+b_1)+b_2,\quad W_1\in\mathbb{R}^{1024\times256},\ W_2\in\mathbb{R}^{256\times1024}')
+       r'\mathrm{FFN}(x)=W_2\,\mathrm{ReLU}(W_1x+b_1)+b_2;\quad W_1:1024\times256,\ \ W_2:256\times1024')
 SELF = ('Every token (outline point, object, query) forms a query, key and value and mixes in all other tokens, in 8 heads of 32 dimensions.',
-        r'Q=\tilde XW_Q,\ K=\tilde XW_K,\ V=\tilde XW_V\in\mathbb{R}^{B\times N\times256};\quad '
-        r'\mathrm{head}_h=\mathrm{softmax}\!\Big(\tfrac{Q_hK_h^{\top}}{\sqrt{32}}+M\Big)V_h;\quad \mathrm{MHA}=[\mathrm{head}_1,\dots,\mathrm{head}_8]\,W_O')
+        r'Q=W_QX,\ \ K=W_KX,\ \ V=W_VX\quad(256\times N);\quad A_h=\mathrm{softmax}(K_h^{\top}Q_h/\sqrt{32})\quad(N\times N,\ h=1..8);\quad \mathrm{out}=W_O\,[V_1A_1;\dots;V_8A_8]')
 RES_E1 = ('The attention output is added back to the tokens, so the layer learns a correction to the scene.', r'X\leftarrow X+\mathrm{MHA}(\mathrm{LN}(X))')
 RES_E2 = ('The feed-forward output is added back to the tokens.', r'X\leftarrow X+\mathrm{FFN}(\mathrm{LN}(X))')
 GAMMA = r'\gamma(u)=\big[u,\ \sin(2^{k-1}u),\ \cos(2^{k-1}u)\big]_{k=0}^{5}'
@@ -83,7 +82,7 @@ def encoder(standalone):
     for x, d in [(50, '64'), (120, '1'), (190, '1'), (260, 'n'), (330, '1')]:
         s.append(text(x + 4, 628, f'{d}×256', 'start', 'q xs'))
     # the bus: wires join, one thick line carries all tokens up, the slash gives its width
-    s.append(f'<g class="blk"{attr("The token rows are stacked into one sequence; empty object slots are masked out of attention.", r"X^{0}=[\,e_{1:64};\ e_{\text{src}};\ e_{\text{type}};\ e_{1:n};\ q_0\,]\in\mathbb{R}^{B\times N\times256},\quad N=64+2+n+1")}>'
+    s.append(f'<g class="blk"{attr("The token rows are stacked into one sequence; empty object slots are masked out of attention.", r"X=[\,e_1\cdots e_{64}\ \ e_{\text{src}}\ \ e_{\text{type}}\ \ e_1\cdots e_n\ \ q_0\,];\quad 256\times N,\ \ N=64+2+n+1")}>'
              '<path d="M50,612 H330" class="bus"/><path d="M190,612 V573" class="bus"/>'
              + wire((190, 573), (190, 557))
              + '<path d="M183,598 L197,586" class="ln"/>'
@@ -171,14 +170,13 @@ def decoder(standalone):
     s.append(wire((870, 548), (870, 537)))
     s.append(box(780, 506, 180, 30, 'attn', [('Self-Attention', '')],
                  'With a single token, self-attention attends only to itself, so it reduces to a learned linear map of the token.',
-                 r'\mathrm{SA}(\tilde y)=\mathrm{softmax}\big(\tfrac{QK^{\top}}{\sqrt{32}}\big)V=\tilde y\,W_VW_O\quad(\text{one key, so the softmax is }1)'))
+                 r'Q=W_Qy,\ \ K=W_Ky,\ \ V=W_Vy\quad(256\times1);\quad A=\mathrm{softmax}(K^{\top}Q/\sqrt{32})=1;\quad \mathrm{out}=W_OW_V\,y'))
     s.append(wire((870, 506), (870, 497)) + oplus(870, 488, *RES_D[0]) + wire((870, 480), (870, 473)))
     s.append(box(780, 450, 180, 22, 'norm', [('LayerNorm', '')], *LN))
     s.append(wire((870, 450), (870, 437)))
     s.append(box(780, 400, 180, 36, 'attn', [('Multi-Head', ''), ('Cross-Attention', '')],
                  'The placement token queries the scene: its query is compared with keys and values made from all N encoder tokens.',
-                 r'Q=\tilde yW_Q\in\mathbb{R}^{B\times1\times256},\ K=HW_K,\ V=HW_V\in\mathbb{R}^{B\times N\times256};\quad '
-                 r'\mathrm{head}_h=\mathrm{softmax}\!\Big(\tfrac{Q_hK_h^{\top}}{\sqrt{32}}+M\Big)V_h'))
+                 r'Q=W_Qy\ (256\times1),\ \ K=W_KH,\ \ V=W_VH\ (256\times N);\quad A_h=\mathrm{softmax}(K_h^{\top}Q_h/\sqrt{32})\quad(N\times1);\quad \mathrm{out}=W_O\,[V_1A_1;\dots;V_8A_8]'))
     s.append(wire((870, 400), (870, 391)) + oplus(870, 382, *RES_D[1]) + wire((870, 374), (870, 367)))
     s.append(box(780, 344, 180, 22, 'norm', [('LayerNorm', '')], *LN))
     s.append(wire((870, 344), (870, 331)))
