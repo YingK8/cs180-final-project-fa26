@@ -55,9 +55,98 @@ def oplus(cx, cy, tip, math, r=8):
             f'<path d="M{cx - r + 2},{cy}h{2 * r - 4}M{cx},{cy - r + 2}v{2 * r - 4}" class="ln"/></g>')
 
 
-def wire(*pts, head=True, cls='ln'):
+def wire(*pts, head=True, cls='ln', flow=None):
+    """flow=(chip name, start s): index.html sends that chip (an example value, see CHIPS) along this wire every cycle."""
     d = 'M' + ' L'.join(f'{x},{y}' for x, y in pts)
-    return f'<path d="{d}" class="{cls}"{" marker-end=\"url(#ar)\"" if head else ""}/>'
+    f = f' data-flow="{flow[0]}" data-at="{flow[1]}"' if flow else ''
+    return f'<path d="{d}" class="{cls}"{" marker-end=\"url(#ar)\"" if head else ""}{f}/>' + (chip(flow[0]) if flow else '')
+
+
+def ghost(*pts, flow):
+    """An invisible path that only carries a chip (for values that do not travel on a drawn wire)."""
+    return wire(*pts, head=False, cls='ghost', flow=flow)
+
+
+# ---- example values: step 4 of the "bathroom" rectangle run, from the trained model (scratchpad real_values.py) --
+def dots(points, w=60, h=34):
+    xs, ys = [p[0] for p in points], [p[1] for p in points]
+    k = min(w / (max(xs) - min(xs)), h / (max(ys) - min(ys)))
+    cx, cy = (max(xs) + min(xs)) / 2, (max(ys) + min(ys)) / 2
+    return ''.join(f'<circle cx="{(x - cx) * k:.1f}" cy="{(cy - y) * k:.1f}" r="0.9"/>' for x, y in points)
+
+
+def perimeter(corners, n=64):
+    """n points evenly spaced along a closed polygon."""
+    import math
+    edges = list(zip(corners, corners[1:] + corners[:1]))
+    lengths = [math.dist(a, b) for a, b in edges]
+    total, out = sum(lengths), []
+    for i in range(n):
+        d = total * i / n
+        for (a, b), l in zip(edges, lengths):
+            if d <= l:
+                out.append((a[0] + (b[0] - a[0]) * d / l, a[1] + (b[1] - a[1]) * d / l)); break
+            d -= l
+    return out
+
+
+def _shapes():
+    import math
+    ring = lambda k, r=1, a0=0: [(r * math.cos(a0 + 2 * math.pi * i / k), r * math.sin(a0 + 2 * math.pi * i / k)) for i in range(k)]
+    half = [(math.cos(math.pi * i / 40), math.sin(math.pi * i / 40)) for i in range(41)]
+    return [('rectangle', perimeter([(-0.7, -0.4), (0.7, -0.4), (0.7, 0.4), (-0.7, 0.4)])), ('circle', ring(64)),
+            ('hexagon', perimeter(ring(6))), ('semicircle', perimeter(half)), ('oval', [(1.4 * x, y) for x, y in ring(64)])]
+
+
+def wireframe(w, d, h, px=1.25):
+    """An isometric wire box of w x d x h cm."""
+    import math
+    c, s_ = math.cos(math.radians(30)), math.sin(math.radians(30))
+    P = lambda x, y, z: ((x - y) * c * px, ((x + y) * s_ - z) * px)
+    pts = {(i, j, k): P(i * w, j * d, k * h) for i in (0, 1) for j in (0, 1) for k in (0, 1)}
+    oy = (min(p[1] for p in pts.values()) + max(p[1] for p in pts.values())) / 2
+    segs = [(a, b) for a in pts for b in pts if a < b and sum(x != y for x, y in zip(a, b)) == 1]
+    return ''.join(f'<line x1="{pts[a][0]:.1f}" y1="{pts[a][1] - oy:.1f}" x2="{pts[b][0]:.1f}" y2="{pts[b][1] - oy:.1f}"/>' for a, b in segs)
+
+
+CHIPS = {  # name: (lines of text, tone, drawing as (svg, height) or a list of variants)
+    'outline': (['outline: 64×2'], '', [(dots(p), 40) for _, p in _shapes()]),
+    'source': (["'MesaTask'"], '', None),
+    'type': (["'bathroom_vanity'"], '', None),
+    'objects': (["[{'name': 'tooth brush holder',", "  'xyz': (+0.46, +0.20, +0.10),", "  'size': (0.17, 0.07, 0.21), 'yaw': -1°},",
+                 " {'name': 'bottle', 'xyz': (-0.57, -0.32, +0.10), …},", " {'name': 'rolled bath towel', 'xyz': (-0.45, +0.00, +0.04), …}]"], '', None),
+    'X': (['X: 70×256', '[[+0.93, +0.39, +0.77, …],', '  …', ' [-0.00, -0.01, +0.01, …]]'], '', None),
+    'H': (['H: 70×256', '[[+0.02, +0.08, +0.87, …], …]'], '', None),
+    'h_q': (['h_q: [+0.67, -0.77, -0.37, …]'], '', None),
+    'logits': (["softmax(ℓ): {'bottle': 0.31,", "  'plant': 0.10, 'soap_dispenser': 0.09, …}"], '', None),
+    'tilted': (["p′(c): {'soap_dispenser': 0.35,", "  'towel': 0.18, 'plant': 0.10, …}"], 'claude', None),
+    'c': (["c = 160  # 'soap_dispenser'"], '', None),
+    'support': (["p(s): {'the table': 0.999,", "  'rolled bath towel': 0.001, …}"], '', None),
+    'h_s': (['h_s = the table token'], '', None),
+    'x0': (['x₀ ~ N(0, I): [+1.54, -0.29, -2.18, +0.57]'], '', None),
+    'size': (['b = (0.082, 0.082, 0.307) m'], '', None),
+    't': (['t = 0, 0.02, …, 0.98'], '', None),
+    'v': (['v_θ(x₀, 0) = [-1.26, +0.32, +2.98, -0.57]'], '', None),
+    'placed': (["{'name': 'soap_dispenser', 'xyz': (+0.59, -0.14, +0.15),", "  'yaw': 88°, 'mesh': 'a0dc1207….glb'}"], '', (wireframe(8.2, 8.2, 30.7), 56)),
+}
+
+
+def chip(name):
+    lines, tone, drawing = CHIPS[name]
+    variants = drawing if isinstance(drawing, list) else [drawing] if drawing else []
+    dh = max((v[1] for v in variants), default=0)
+    w = max(len(l) for l in lines) * 5.4 + 14
+    if variants:
+        w = max(w, 74)
+    h = len(lines) * 11 + 8 + dh
+    top = -h / 2
+    out = [f'<g class="chip {tone}"><rect x="{-w / 2:.1f}" y="{top:.1f}" width="{w:.1f}" height="{h:.1f}" rx="5"/>']
+    for k, (svg_, vh) in enumerate(variants):
+        out.append(f'<g class="v{" on" if k == 0 else ""}" transform="translate(0,{top + 4 + dh / 2:.1f})">{svg_}</g>')
+    x0 = -w / 2 + 7
+    for i, line in enumerate(lines):
+        out.append(f'<text x="{x0:.1f}" y="{top + dh + 13 + i * 11:.1f}" xml:space="preserve">{html.escape(line)}</text>')
+    return ''.join(out) + '</g>'
 
 
 def dot(x, y):
@@ -77,6 +166,9 @@ SELF = ('X̃: the normalised tokens, one per column; W_Q, W_K, W_V, W_O: this la
         r'Q=W_Q\tilde X;\quad K=W_K\tilde X;\quad V=W_V\tilde X\quad(\text{each }256\times N);\quad A_h=\mathrm{softmax}(K_h^{\top}Q_h/\sqrt{32})\quad(N\times N,\ h=1..8);\quad \mathrm{out}=W_O\,[V_1A_1;\dots;V_8A_8]\quad(256\times N)')
 RES_E1 = ('X: the 256×N scene tokens.', r'X\leftarrow X+\mathrm{MHA}(\mathrm{LN}(X))')
 RES_E2 = ('X: the 256×N scene tokens.', r'X\leftarrow X+\mathrm{FFN}(\mathrm{LN}(X))')
+H_TIP = ('H: the encoder’s output after 6 layers, one column per input token; the decoder’s cross-attention reads all of it, the heads read $h_q$ and the object columns.',
+         r'H=\mathrm{LN}\big(X^{(6)}\big)\in\mathbb{R}^{256\times N};\quad H=[\,\underbrace{h_1\cdots h_{64}}_{\text{outline}}\ \ h_{65}\ \ h_{66}\ \ '
+         r'\underbrace{h_{67}\cdots h_{66+n}}_{\text{objects}}\ \ \underbrace{h_N}_{h_q}\,]')
 GAMMA = r'\gamma(u)=\big[u,\ \sin(2^{k-1}u),\ \cos(2^{k-1}u)\big]_{k=0}^{5}'
 
 
@@ -96,7 +188,7 @@ def encoder(standalone):
             r'q_0\in\mathbb{R}^{256}\ \text{(a parameter, the same for every table)}')]
     for x, name, dims, label, tip, math in ins:
         s.append(text(x, 720, name) + text(x, 733, dims, cls='q sm'))
-        s.append(wire((x, 707), (x, 671)))
+        s.append(wire((x, 707), (x, 671), flow={50: ('outline', 0), 120: ('source', 1.0), 190: ('type', 1.8), 260: ('objects', 2.6)}.get(x)))
         s.append(box(x - 31, 636, 62, 34, 'emb', [(l, 'sm') for l in label], tip, math))
         s.append(wire((x, 636), (x, 612), head=False) + dot(x, 612))
     for x, d in [(50, '64'), (120, '1'), (190, '1'), (260, 'n'), (330, '1')]:
@@ -104,7 +196,7 @@ def encoder(standalone):
     # the bus: wires join, one thick line carries all tokens up, the slash gives its width
     s.append(f'<g class="blk"{attr("X: all tokens, one per column; attention skips empty object slots.", r"X=[\,e_1\cdots e_{64}\ \ e_{\text{src}}\ \ e_{\text{type}}\ \ e_1\cdots e_n\ \ q_0\,];\quad 256\times N,\ \ N=64+2+n+1")}>'
              '<rect x="40" y="574" width="300" height="50" fill="none" pointer-events="all"/><path d="M50,612 H330" class="bus"/><path d="M190,612 V573" class="bus"/>'
-             + wire((190, 573), (190, 557))
+             + wire((190, 573), (190, 557), flow=('X', 4.8))
              + '<path d="M183,598 L197,586" class="ln"/>'
              + text(204, 589, 'concat', 'start', 'sm') + text(204, 601, '(64+2+n+1) × 256', 'start', 'q sm') + '</g>')
     s.append('<rect x="70" y="318" width="240" height="254" rx="10" class="box stack"/>')
@@ -120,10 +212,10 @@ def encoder(standalone):
     s.append(wire((190, 566), (294, 566), (294, 458), (199, 458)) + dot(190, 566))
     s.append(wire((190, 446), (294, 446), (294, 338), (199, 338)) + dot(190, 446))
     s.append(wire((190, 330), (190, 289)))
-    s.append(box(100, 266, 180, 22, 'norm', [('LayerNorm', '')], *LN))
-    s.append(text(198, 256, 'H: B×N×256', 'start', 'q sm'))
+    s.append(box(100, 266, 180, 22, 'norm', [('LayerNorm', '')], *H_TIP))
+    s.append(f'<g class="blk"{attr(*H_TIP)}>' + text(198, 256, 'H: B×N×256', 'start', 'q sm') + '</g>')
     if standalone:
-        s.append(wire((190, 266), (190, 196)))
+        s.append(wire((190, 266), (190, 196), flow=('H', 6.6)))
         s.append(text(190, 186, 'H, h_q = H[N], h_j = H[67…66+n]', cls='sm'))
     return ''.join(s)
 
@@ -133,9 +225,9 @@ def heads(standalone):
     s.append(box(430, 340, 200, 40, 'head', [('Support head', 'bold'), ('p(s): B×(n+1)', 'q sm')],
                  'Picks the table or a placed object to rest the new object on; q: the query from the new object’s class $c$ and size $\tilde b$; h_j: the table or placed object’s token (the table’s is learned, the objects’ come from H).',
                  r'q=\mathrm{MLP}\big(h_q+E(c)+W_b\log\tilde b\big),\quad p(s{=}j)=\mathrm{softmax}_j\!\Big(\tfrac{(W_kh_j)^{\top}q}{\sqrt{256}}\Big),\ j\in\{\text{table},1,\dots,n\}'))
-    s.append(wire((530, 412), (530, 381)))
+    s.append(wire((530, 412), (530, 381), flow=('c', 12.8)))
     s.append(text(530, 425, 'sample c ~ p′(c)'))
-    s.append(wire((530, 450), (530, 432)))
+    s.append(wire((530, 450), (530, 432), flow=('tilted', 11.6)))
     s.append(box(430, 450, 200, 70, 'claude',
                  [('', ''), ('prompt → score s_c', 'sm claudet'), ('ℓ_c + λ log s_c − ρ n_c', 'sm claudet')],
                  'ℓ_c: the model’s logit for class c; s_c: Claude’s score for c (optional); n_c: copies of c on the table.',
@@ -143,15 +235,15 @@ def heads(standalone):
                  extra=' stroke-dasharray="5 3"'))
     s.append('<text x="450" y="475" text-anchor="middle" class="cli-spark" pointer-events="none">✻</text>')
     s.append(text(466, 473, 'Claude Haiku (optional)', 'start', 'bold claudet'))
-    s.append(wire((530, 560), (530, 521)))
+    s.append(wire((530, 560), (530, 521), flow=('logits', 8.6)))
     s.append(box(430, 560, 200, 40, 'head', [('Class head', 'bold'), ('logits: B×198', 'q sm')],
                  'h_q: the query token’s output.',
                  r'\ell=W_c\,h_q+b_c\in\mathbb{R}^{B\times198},\quad 197\ \text{classes}+\text{stop}'))
     if standalone:
-        s.append(wire((530, 650), (530, 601)) + text(530, 664, 'h_q: B×256', cls='sm'))
+        s.append(wire((530, 650), (530, 601), flow=('h_q', 6.8)) + text(530, 664, 'h_q: B×256', cls='sm'))
         s.append(wire((380, 360), (429, 360)) + text(376, 364, 'h_j', 'end', 'sm'))
-        s.append(wire((590, 421), (660, 421)) + text(664, 425, 'c', 'start', 'sm'))
-        s.append(wire((631, 360), (676, 360)) + text(680, 364, 'h_s', 'start', 'sm'))
+        s.append(wire((590, 421), (660, 421), flow=('c', 12.8)) + text(664, 425, 'c', 'start', 'sm'))
+        s.append(wire((631, 360), (676, 360), flow=('support', 14.0)) + text(680, 364, 'h_s', 'start', 'sm'))
     return ''.join(s)
 
 
@@ -174,7 +266,7 @@ def decoder(standalone):
     for x, name, dims, label, tip, math in ins:
         if name:
             s.append(text(x, 720, name) + text(x, 733, dims, cls='q sm'))
-            s.append(wire((x, 707), (x, 687)))
+            s.append(wire((x, 707), (x, 687), flow={870: ('x0', 15.8), 940: ('size', 16.4), 1010: ('t', 17.0)}.get(x)))
         s.append(box(x - 31, 652, 62, 34, 'emb', [(l, 'sm') for l in label], tip, math))
         s.append(wire((x, 652), (870 + (x - 870) * 0.07, 616 + 9), head=True))
     s.append(text(735, 720, 'support', 'start') + text(735, 733, 'h_s: B×256', 'start', 'q sm'))
@@ -209,26 +301,26 @@ def decoder(standalone):
     s.append(wire((870, 216), (870, 201)))
     s.append(box(780, 172, 180, 28, 'head', [('Linear → v_θ: B×4', '')], 'y⁽⁴⁾: the token after 4 layers.',
                  r'v_\theta=W_v\,\mathrm{LN}(y^{(4)})+b_v\in\mathbb{R}^{B\times4}'))
-    s.append(wire((870, 172), (870, 152)))
+    s.append(wire((870, 172), (870, 152), flow=('v', 18.4)))
     s.append(f'<g class="blk"{attr("x_k: the placement after step k; x₀: Gaussian noise.", r"x_{k+1}=x_k+\tfrac{1}{50}\,v_\theta\big(x_k,\tfrac{k}{50}\big),\quad x_0\sim\mathcal{N}(0,I)\in\mathbb{R}^{B\times4}")}>'
-             + text(870, 144, 'Euler × 50: x ← x + v_θ/50', cls='bold') + text(870, 128, 'placement: B×4 (Δx, Δy, cos 2θ, sin 2θ)', cls='q sm') + '</g>')
+             + text(870, 144, 'Euler × 50: x ← x + v_θ/50', cls='bold') + ghost((870, 96), (870, 70), flow=('placed', 20.0)) + text(870, 128, 'placement: B×4 (Δx, Δy, cos 2θ, sin 2θ)', cls='q sm') + '</g>')
     s.append(text(1000, 410, 'H', 'start', 'q sm'))
     if standalone:
-        s.append(wire((1050, 418), (961, 418)))
-        s.append(wire((676, 770), (730, 770), (730, 687), head=True) + text(672, 774, 'h_s', 'end', 'sm'))
-        s.append(wire((660, 784), (800, 784), (800, 687), head=True) + text(656, 788, 'c', 'end', 'sm'))
+        s.append(wire((1050, 418), (961, 418), flow=('H', 6.6)))
+        s.append(wire((676, 770), (730, 770), (730, 687), head=True, flow=('h_s', 14.8)) + text(672, 774, 'h_s', 'end', 'sm'))
+        s.append(wire((660, 784), (800, 784), (800, 687), head=True, flow=('c', 12.8)) + text(656, 788, 'c', 'end', 'sm'))
     return ''.join(s)
 
 
 def connectors():
     """The wires between the three parts; laid out so that none crosses another."""
     return ''.join([
-        wire((190, 266), (190, 18), (1050, 18), (1050, 418), (961, 418)),            # H -> cross-attention K, V
-        dot(190, 236) + wire((190, 236), (392, 236), (392, 640), (530, 640), (530, 601)),   # h_q -> class head
+        wire((190, 266), (190, 18), (1050, 18), (1050, 418), (961, 418), flow=('H', 6.6)),            # H -> cross-attention K, V
+        dot(190, 236) + wire((190, 236), (392, 236), (392, 640), (530, 640), (530, 601), flow=('h_q', 6.8)),   # h_q -> class head
         dot(190, 210) + wire((190, 210), (408, 210), (408, 360), (429, 360)),         # h_j -> support head
         text(300, 231, 'h_q: B×256', 'start', 'q sm') + text(230, 205, 'h_j: B×n×256', 'start', 'q sm'),
-        wire((590, 421), (660, 421), (660, 784), (800, 784), (800, 687)),             # c -> decoder class input
-        wire((631, 360), (676, 360), (676, 770), (730, 770), (730, 687)),             # h_s -> decoder support input
+        wire((590, 421), (660, 421), (660, 784), (800, 784), (800, 687), flow=('c', 12.8)),             # c -> decoder class input
+        wire((631, 360), (676, 360), (676, 770), (730, 770), (730, 687), flow=('h_s', 14.8)),             # h_s -> decoder support input
     ])
 
 
@@ -240,7 +332,7 @@ FIG2 = svg('0 0 1070 800', 'Full architecture: scene encoder, heads with optiona
            encoder(False) + heads(False) + decoder(False) + connectors())
 ENC = svg('0 170 380 580', 'Scene encoder', encoder(True))
 HEADS = svg('360 320 340 360', 'Class and support heads', heads(True))
-DEC = svg('640 110 430 690', 'Pose decoder', decoder(True))
+DEC = svg('640 30 430 770', 'Pose decoder', decoder(True))
 
 if __name__ == '__main__':
     page = PAGE.read_text()
