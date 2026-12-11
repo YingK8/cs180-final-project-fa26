@@ -212,28 +212,26 @@ def encoder(standalone):
 
 def heads(standalone):
     s = [text(430, 44, 'Heads', 'start', 'ttl')]
-    s.append(box(430, 340, 200, 40, 'head', [('Support head', 'bold'), ('p(s): B×(n+1)', 'q sm')],
-                 'Picks what the new object rests on; q: query from its class c and size b̃; h_j: the table or placed object’s token',
-                 r'q=\mathrm{MLP}\big(h_q+E(c)+W_b\log\tilde b\big),\quad p(s{=}j)=\mathrm{softmax}_j\!\Big(\tfrac{(W_kh_j)^{\top}q}{\sqrt{256}}\Big),\ j\in\{\text{table},1,\dots,n\}', ex='support'))
-    s.append(wire((530, 412), (530, 381)))
-    s.append(text(530, 425, 'sample c ~ p′(c)'))
-    s.append(wire((530, 450), (530, 432)))
-    s.append(box(430, 450, 200, 70, 'claude',
+    s.append(box(430, 340, 200, 40, 'head', [('Class head', 'bold'), ('logits: B×198', 'q sm')],
+                 'h_q: the query token’s output.',
+                 r'\ell=W_c\,h_q+b_c\in\mathbb{R}^{B\times198},\quad 197\ \text{classes}+\text{stop}', ex='logits'))
+    s.append(wire((530, 381), (530, 409)))
+    s.append(box(430, 410, 200, 70, 'claude',
                  [('', ''), ('prompt → score s_c', 'sm claudet'), ('ℓ_c + λ log s_c − ρ n_c', 'sm claudet')],
                  'ℓ_c: model logit for class c; s_c: Claude’s score for c; n_c: copies of c already placed',
                  r'\tilde\ell_c=\ell_c+\lambda\log s_c-\rho\,n_c,\quad c\sim\mathrm{softmax}(\tilde\ell),\quad \lambda=2,\ \rho=1.5',
                  extra=' stroke-dasharray="5 3"', ex='tilted'))
-    s.append('<text x="450" y="475" text-anchor="middle" class="cli-spark" pointer-events="none">✻</text>')
-    s.append(text(466, 473, 'Claude Haiku (optional)', 'start', 'bold claudet'))
-    s.append(wire((530, 560), (530, 521)))
-    s.append(box(430, 560, 200, 40, 'head', [('Class head', 'bold'), ('logits: B×198', 'q sm')],
-                 'h_q: the query token’s output.',
-                 r'\ell=W_c\,h_q+b_c\in\mathbb{R}^{B\times198},\quad 197\ \text{classes}+\text{stop}', ex='logits'))
+    s.append('<text x="450" y="435" text-anchor="middle" class="cli-spark" pointer-events="none">✻</text>')
+    s.append(text(466, 433, 'Claude Haiku (optional)', 'start', 'bold claudet'))
+    s.append(wire((530, 481), (530, 500)) + text(530, 513, 'sample c ~ p′(c)') + wire((530, 520), (530, 539)))
+    s.append(box(430, 540, 200, 40, 'head', [('Support head', 'bold'), ('p(s): B×(n+1)', 'q sm')],
+                 'Picks what the new object rests on; q: query from its class c and size b̃; h_j: the table or placed object’s token',
+                 r'q=\mathrm{MLP}\big(h_q+E(c)+W_b\log\tilde b\big),\quad p(s{=}j)=\mathrm{softmax}_j\!\Big(\tfrac{(W_kh_j)^{\top}q}{\sqrt{256}}\Big),\ j\in\{\text{table},1,\dots,n\}', ex='support'))
     if standalone:
-        s.append(wire((530, 650), (530, 601)) + text(530, 664, 'h_q: B×256', cls='sm'))
-        s.append(wire((380, 360), (429, 360)) + text(376, 364, 'h_j', 'end', 'sm'))
-        s.append(wire((590, 421), (660, 421)) + text(664, 425, 'c', 'start', 'sm'))
-        s.append(wire((631, 360), (676, 360)) + text(680, 364, 'h_s', 'start', 'sm'))
+        s.append(wire((530, 312), (530, 339)) + text(530, 306, 'h_q: B×256', cls='sm'))
+        s.append(wire((380, 560), (429, 560)) + text(376, 564, 'h_j', 'end', 'sm'))
+        s.append(wire((590, 509), (660, 509)) + text(664, 513, 'c', 'start', 'sm'))
+        s.append(wire((631, 560), (676, 560)) + text(680, 564, 'h_s', 'start', 'sm'))
     return ''.join(s)
 
 
@@ -243,9 +241,9 @@ RES_D = [('y: the placement token.', r'y\leftarrow y+\mathrm{SA}(\mathrm{LN}(y))
 
 
 def decoder(standalone):
-    s = [text(700, 44, 'Pose decoder (flow matching)', 'start', 'ttl')]
-    ins = [(730, None, None, ['Linear'], 'h_s: the chosen support’s token.', r'W_s\,h_s,\quad h_s=H[s]\in\mathbb{R}^{B\times256}'),
-           (800, None, None, ['Embed'], 'c: the sampled class; E_cls: the class table the encoder also uses.', r'E_{\text{cls}}[c]\in\mathbb{R}^{256}'),
+    s = [text(700, 60, 'Pose decoder (flow matching)', 'start', 'ttl')]  # 44 after the group's -16
+    ins = [(800, None, None, ['Linear'], 'h_s: the chosen support’s token.', r'W_s\,h_s,\quad h_s=H[s]\in\mathbb{R}^{B\times256}'),
+           (730, None, None, ['Embed'], 'c: the sampled class; E_cls: the class table the encoder also uses.', r'E_{\text{cls}}[c]\in\mathbb{R}^{256}'),
            (870, 'noisy', 'x_t: B×4', ['Fourier', 'Linear'],
             'Δx, Δy: offset from the support; θ: yaw, doubled so a 180° turn looks the same.',
             r'W_x\big[\gamma(\Delta x,\Delta y),\,\cos2\theta,\,\sin2\theta\big];\quad W_x\in\mathbb{R}^{256\times28}'),
@@ -255,18 +253,18 @@ def decoder(standalone):
             r'\mathrm{MLP}\big([\sin(1000\,t\,\omega_k),\cos(1000\,t\,\omega_k)]_{k=0}^{31}\big),\quad \omega_k=1000^{-k/32}')]
     for x, name, dims, label, tip, math in ins:
         if name:
-            s.append(text(x, 720, name) + text(x, 733, dims, cls='q sm'))
-            s.append(wire((x, 707), (x, 687)))
-        s.append(box(x - 31, 652, 62, 34, 'emb', [(l, 'sm') for l in label], tip, math, ex={730: 'h_s', 800: 'c', 870: 'x0', 940: 'size', 1010: 't'}.get(x)))
+            s.append(text(x, 736, name) + text(x, 749, dims, cls='q sm'))
+            s.append(wire((x, 723), (x, 687)))
+        s.append(box(x - 31, 652, 62, 34, 'emb', [(l, 'sm') for l in label], tip, math, ex={800: 'h_s', 730: 'c', 870: 'x0', 940: 'size', 1010: 't'}.get(x)))
         s.append(wire((x, 652), (870 + (x - 870) * 0.07, 616 + 9), head=True))
-    s.append(text(735, 720, 'support', 'start') + text(735, 733, 'h_s: B×256', 'start', 'q sm'))
-    s.append(text(805, 720, 'class', 'start') + text(805, 733, 'c: B', 'start', 'q sm'))
+    s.append(text(726, 736, 'class', 'end') + text(726, 749, 'c: B', 'end', 'q sm'))
+    s.append(text(796, 736, 'support', 'end') + text(796, 749, 'h_s: B×256', 'end', 'q sm'))
     s.append(oplus(870, 616, 'y⁰: the decoder’s one input token.',
                    r'y^{0}=W_s h_s+E(c)+W_x\gamma(x_t)+W_b\log\tilde b+\mathrm{MLP}_t(t)\in\mathbb{R}^{B\times1\times256}', r=10))
     s.append(text(886, 612, 'y: B×1×256', 'start', 'q sm'))
     s.append(wire((870, 606), (870, 571)))
-    s.append('<rect x="750" y="262" width="240" height="324" rx="10" class="box stack"/>')
-    s.append(text(742, 426, '4×', 'end', 'bold') + text(742, 440, 'in series', 'end', 'q sm'))
+    s.append('<rect x="750" y="262" width="240" height="326" rx="10" class="box stack"/>')
+    s.append(text(742, 470, '4×', 'end', 'bold') + text(742, 484, 'in series', 'end', 'q sm'))
     s.append(box(780, 548, 180, 22, 'norm', [('LayerNorm', '')], *LN))
     s.append(wire((870, 548), (870, 538)) + text(878, 546, 'ỹ', 'start', 'q xs'))
     s.append(box(780, 503, 180, 34, 'attn', [('Self-Attention', ''), ('W_Q ỹ · W_K ỹ · W_V ỹ', 'xs')],
@@ -283,9 +281,9 @@ def decoder(standalone):
     s.append(wire((870, 344), (870, 331)))
     s.append(box(780, 294, 180, 36, 'ffn', [('Feed', ''), ('Forward', '')], *FFN))
     s.append(wire((870, 294), (870, 285)) + oplus(870, 276, *RES_D[2]))
-    s.append(wire((870, 578), (766, 578), (766, 488), (861, 488)) + dot(870, 578))
-    s.append(wire((870, 478), (766, 478), (766, 382), (861, 382)) + dot(870, 478))
-    s.append(wire((870, 372), (766, 372), (766, 276), (861, 276)) + dot(870, 372))
+    s.append(wire((870, 578), (974, 578), (974, 488), (879, 488)) + dot(870, 578))
+    s.append(wire((870, 478), (974, 478), (974, 382), (879, 382)) + dot(870, 478))
+    s.append(wire((870, 372), (974, 372), (974, 276), (879, 276)) + dot(870, 372))
     s.append(wire((870, 268), (870, 239)))
     s.append(box(780, 216, 180, 22, 'norm', [('LayerNorm', '')], *LN))
     s.append(wire((870, 216), (870, 201)))
@@ -294,23 +292,24 @@ def decoder(standalone):
     s.append(wire((870, 172), (870, 152)))
     s.append(f'<g class="blk"{attr("x_k: the placement after step k; x₀: Gaussian noise.", r"x_{k+1}=x_k+\tfrac{1}{50}\,v_\theta\big(x_k,\tfrac{k}{50}\big),\quad x_0\sim\mathcal{N}(0,I)\in\mathbb{R}^{B\times4}", ex="placed")}>'
              + text(870, 144, 'Euler × 50: x ← x + v_θ/50', cls='bold') + text(870, 128, 'placement: B×4 (Δx, Δy, cos 2θ, sin 2θ)', cls='q sm') + '</g>')
-    s.append(text(1000, 410, 'H', 'start', 'q sm'))
+    s.append(text(744, 412, 'H', 'end', 'q sm'))
     if standalone:
-        s.append(wire((1050, 418), (961, 418)))
-        s.append(wire((676, 770), (730, 770), (730, 687), head=True) + text(672, 774, 'h_s', 'end', 'sm'))
+        s.append(wire((690, 418), (779, 418)))
+        s.append(wire((676, 786), (730, 786), (730, 687), head=True) + text(672, 790, 'c', 'end', 'sm'))
+        s.append(wire((650, 800), (800, 800), (800, 687), head=True) + text(646, 804, 'h_s', 'end', 'sm'))
         s.append(wire((660, 784), (800, 784), (800, 687), head=True) + text(656, 788, 'c', 'end', 'sm'))
-    return ''.join(s)
+    return '<g transform="translate(0,-16)">' + ''.join(s) + '</g>'   # bottoms line up with the encoder's
 
 
 def connectors():
     """The wires between the three parts; laid out so that none crosses another."""
     return ''.join([
-        wire((190, 266), (190, 18), (1050, 18), (1050, 418), (961, 418)),            # H -> cross-attention K, V
-        dot(190, 236) + wire((190, 236), (392, 236), (392, 640), (530, 640), (530, 601)),   # h_q -> class head
-        dot(190, 210) + wire((190, 210), (408, 210), (408, 360), (429, 360)),         # h_j -> support head
-        text(300, 231, 'h_q: B×256', 'start', 'q sm') + text(230, 205, 'h_j: B×n×256', 'start', 'q sm'),
-        wire((590, 421), (660, 421), (660, 784), (800, 784), (800, 687)),             # c -> decoder class input
-        wire((631, 360), (676, 360), (676, 770), (730, 770), (730, 687)),             # h_s -> decoder support input
+        wire((190, 266), (190, 18), (690, 18), (690, 402), (779, 402)),              # H -> cross-attention K, V, from the left
+        dot(190, 210) + wire((190, 210), (530, 210), (530, 339)),                     # h_q -> class head, from above
+        dot(190, 236) + wire((190, 236), (408, 236), (408, 560), (429, 560)),         # h_j -> support head
+        text(300, 205, 'h_q: B×256', 'start', 'q sm') + text(230, 231, 'h_j: B×n×256', 'start', 'q sm'),
+        wire((590, 509), (676, 509), (676, 770), (730, 770), (730, 671)),             # c -> decoder class input
+        wire((631, 560), (650, 560), (650, 784), (800, 784), (800, 671)),             # h_s -> decoder support input
     ])
 
 
@@ -377,8 +376,8 @@ def svg(view, label, body):
 FIG2 = svg('0 0 1070 800', 'Full architecture: scene encoder, heads with optional Claude Haiku guidance, flow-matching pose decoder',
            encoder(False) + heads(False) + decoder(False) + connectors())
 ENC = svg('0 170 380 580', 'Scene encoder', encoder(True))
-HEADS = svg('360 320 340 360', 'Class and support heads', heads(True))
-DEC = svg('640 30 430 770', 'Pose decoder', decoder(True))
+HEADS = svg('360 292 340 300', 'Class and support heads', heads(True))
+DEC = svg('640 14 430 780', 'Pose decoder', decoder(True))
 
 if __name__ == '__main__':
     page = PAGE.read_text()
