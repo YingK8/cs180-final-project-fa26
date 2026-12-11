@@ -35,6 +35,13 @@ def oplus(cx, cy, tip, math, r=8):
             f'<path d="M{cx - r + 2},{cy}h{2 * r - 4}M{cx},{cy - r + 2}v{2 * r - 4}" class="ln"/></g>')
 
 
+def layers(x, y, w, h, n):
+    """Open the group of an n-layer stack: n-1 hidden cards behind it that fan out on hover."""
+    cards = ''.join(f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="10" class="box stack card" style="--i:{i}"/>'
+                    for i in range(n - 1, 0, -1))
+    return f'<g class="layers">{cards}<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="10" class="box stack"/>'
+
+
 def wire(*pts, head=True, cls='ln'):
     d = 'M' + ' L'.join(f'{x},{y}' for x, y in pts)
     return f'<path d="{d}" class="{cls}"{" marker-end=\"url(#ar)\"" if head else ""}/>'
@@ -49,7 +56,7 @@ def text(x, y, s, anchor='middle', cls=''):
 
 
 # ---- the math of each block, in this model's terms ----------------------------------------------------------
-LN = ('Each token is normalised over its 256 features to zero mean and unit variance, then scaled and shifted by learned γ, β.',
+LN = ('Each token on its own is normalised over its 256 features to zero mean and unit variance, then scaled and shifted by learned γ, β; it mixes no tokens or heads.',
       r'\mu=\tfrac{1}{256}\textstyle\sum_i x_i,\ \ \sigma^2=\tfrac{1}{256}\sum_i(x_i-\mu)^2;\quad \mathrm{LN}(x)=\gamma\odot(x-\mu)/\sqrt{\sigma^2+\epsilon}+\beta')
 FFN = ('The same two-layer MLP is applied to every token on its own, widening 256 → 1024 → 256 with a ReLU.',
        r'\mathrm{FFN}(x)=W_2\,\mathrm{ReLU}(W_1x+b_1)+b_2;\quad W_1:1024\times256,\ \ W_2:256\times1024')
@@ -83,11 +90,11 @@ def encoder(standalone):
         s.append(text(x + 4, 628, f'{d}×256', 'start', 'q xs'))
     # the bus: wires join, one thick line carries all tokens up, the slash gives its width
     s.append(f'<g class="blk"{attr("The token rows are stacked into one sequence; empty object slots are masked out of attention.", r"X=[\,e_1\cdots e_{64}\ \ e_{\text{src}}\ \ e_{\text{type}}\ \ e_1\cdots e_n\ \ q_0\,];\quad 256\times N,\ \ N=64+2+n+1")}>'
-             '<path d="M50,612 H330" class="bus"/><path d="M190,612 V573" class="bus"/>'
+             '<rect x="40" y="574" width="300" height="50" fill="none" pointer-events="all"/><path d="M50,612 H330" class="bus"/><path d="M190,612 V573" class="bus"/>'
              + wire((190, 573), (190, 557))
              + '<path d="M183,598 L197,586" class="ln"/>'
              + text(204, 589, 'concat', 'start', 'sm') + text(204, 601, '(64+2+n+1) × 256', 'start', 'q sm') + '</g>')
-    s.append('<rect x="70" y="318" width="240" height="254" rx="10" class="box stack"/>')
+    s.append(layers(70, 318, 240, 254, 6))
     s.append(text(62, 449, '6×', 'end', 'bold'))
     s.append(box(100, 534, 180, 22, 'norm', [('LayerNorm', '')], *LN))
     s.append(wire((160, 534), (160, 514)) + wire((190, 534), (190, 514)) + wire((220, 534), (220, 514)))
@@ -99,7 +106,7 @@ def encoder(standalone):
     s.append(box(100, 358, 180, 36, 'ffn', [('Feed', ''), ('Forward', '')], *FFN))
     s.append(wire((190, 358), (190, 347)) + oplus(190, 338, *RES_E2))
     s.append(wire((190, 566), (294, 566), (294, 458), (199, 458)) + dot(190, 566))
-    s.append(wire((190, 446), (294, 446), (294, 338), (199, 338)) + dot(190, 446))
+    s.append(wire((190, 446), (294, 446), (294, 338), (199, 338)) + dot(190, 446) + '</g>')
     s.append(wire((190, 330), (190, 289)))
     s.append(box(100, 266, 180, 22, 'norm', [('LayerNorm', '')], *LN))
     s.append(text(198, 256, 'H: B×N×256', 'start', 'q sm'))
@@ -164,7 +171,7 @@ def decoder(standalone):
                    r'y^{0}=W_s h_s+E(c)+W_x\gamma(x_t)+W_b\log\tilde b+\mathrm{MLP}_t(t)\in\mathbb{R}^{B\times1\times256}', r=10))
     s.append(text(886, 612, 'y: B×1×256', 'start', 'q sm'))
     s.append(wire((870, 606), (870, 571)))
-    s.append('<rect x="750" y="262" width="240" height="324" rx="10" class="box stack"/>')
+    s.append(layers(750, 262, 240, 324, 4))
     s.append(text(742, 430, '4×', 'end', 'bold'))
     s.append(box(780, 548, 180, 22, 'norm', [('LayerNorm', '')], *LN))
     s.append(wire((870, 548), (870, 537)))
@@ -184,7 +191,7 @@ def decoder(standalone):
     s.append(wire((870, 294), (870, 285)) + oplus(870, 276, *RES_D[2]))
     s.append(wire((870, 578), (766, 578), (766, 488), (861, 488)) + dot(870, 578))
     s.append(wire((870, 478), (766, 478), (766, 382), (861, 382)) + dot(870, 478))
-    s.append(wire((870, 372), (766, 372), (766, 276), (861, 276)) + dot(870, 372))
+    s.append(wire((870, 372), (766, 372), (766, 276), (861, 276)) + dot(870, 372) + '</g>')
     s.append(wire((870, 268), (870, 239)))
     s.append(box(780, 216, 180, 22, 'norm', [('LayerNorm', '')], *LN))
     s.append(wire((870, 216), (870, 201)))
@@ -193,7 +200,7 @@ def decoder(standalone):
     s.append(wire((870, 172), (870, 152)))
     s.append(f'<g class="blk"{attr("Starting from Gaussian noise, the velocity is integrated over 50 steps to reach the placement.", r"x_{k+1}=x_k+\tfrac{1}{50}\,v_\theta\big(x_k,\tfrac{k}{50}\big),\quad x_0\sim\mathcal{N}(0,I)\in\mathbb{R}^{B\times4}")}>'
              + text(870, 144, 'Euler × 50: x ← x + v_θ/50', cls='bold') + text(870, 128, 'placement: B×4 (Δx, Δy, cos 2θ, sin 2θ)', cls='q sm') + '</g>')
-    s.append(text(1000, 410, 'K, V = H', 'middle', 'q sm'))
+    s.append(text(1021, 410, 'K, V = H', 'start', 'q sm'))
     if standalone:
         s.append(wire((1050, 418), (961, 418)))
         s.append(wire((676, 770), (730, 770), (730, 687), head=True) + text(672, 774, 'h_s', 'end', 'sm'))
