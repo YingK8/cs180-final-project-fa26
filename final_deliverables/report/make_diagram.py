@@ -308,7 +308,7 @@ def connectors():
         '<path d="M190,266 V236 H690" class="bus"/>' + '<path d="M294,243 L306,229" class="ln"/>',   # width mark
         dot(408, 236) + wire((408, 236), (408, 560), (429, 560)) + text(414, 254, 'h_j = H[67…66+n]', 'start', 'q sm'),   # -> support head
         dot(530, 236) + wire((530, 236), (530, 339)) + text(536, 254, 'h_q = H[N]', 'start', 'q sm'),                    # -> class head
-        '<path d="M690,236 V402 H768" class="bus"/>' + wire((767, 402), (779, 402)),   # bold feed, normal arrowhead                                                                          # -> cross-attention K, V
+        '<path d="M690,236 V402 H770" class="bus"/><path d="M769,396.5 L779,402 L769,407.5 Z" fill="#141414"/>',   # bold feed, solid head as wide as the bus                                                                          # -> cross-attention K, V
         wire((590, 509), (676, 509), (676, 770), (730, 770), (730, 671)),             # c -> decoder class input
         wire((631, 560), (650, 560), (650, 784), (800, 784), (800, 671)),             # h_s -> decoder support input
     ])
