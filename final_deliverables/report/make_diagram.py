@@ -304,10 +304,11 @@ def decoder(standalone):
 def connectors():
     """The wires between the three parts; laid out so that none crosses another."""
     return ''.join([
-        wire((190, 266), (190, 18), (690, 18), (690, 402), (779, 402)),              # H -> cross-attention K, V, from the left
-        dot(190, 210) + wire((190, 210), (530, 210), (530, 339)),                     # h_q -> class head, from above
-        dot(190, 236) + wire((190, 236), (408, 236), (408, 560), (429, 560)),         # h_j -> support head
-        text(300, 205, 'h_q: B×256', 'start', 'q sm') + text(230, 231, 'h_j: B×n×256', 'start', 'q sm'),
+        # one bus carries H; nodes break off h_j (support head), h_q (class head) and all of H (cross-attention)
+        '<path d="M190,266 V236 H690" class="bus"/>',
+        dot(408, 236) + wire((408, 236), (408, 560), (429, 560)) + text(414, 254, 'h_j = H[67…66+n]', 'start', 'q sm'),   # -> support head
+        dot(530, 236) + wire((530, 236), (530, 339)) + text(536, 254, 'h_q = H[N]', 'start', 'q sm'),                    # -> class head
+        wire((690, 236), (690, 402), (779, 402)),                                                                          # -> cross-attention K, V
         wire((590, 509), (676, 509), (676, 770), (730, 770), (730, 671)),             # c -> decoder class input
         wire((631, 560), (650, 560), (650, 784), (800, 784), (800, 671)),             # h_s -> decoder support input
     ])
