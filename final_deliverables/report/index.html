@@ -557,23 +557,31 @@ ol.refs li { margin-bottom: 0.4em; }
     <svg viewBox="0 0 560 240" role="img" aria-label="Object optimiser: matching a box to a real mesh">
       <g transform="translate(20,30)">
         <text x="0" y="-10" font-weight="600">generated box b</text>
-        <rect x="0" y="40" width="110" height="80" class="box dash" fill="none"/>
-        <text x="55" y="140" text-anchor="middle" class="q sm">b = (b_x, b_y, b_z)</text>
-        <rect x="25" y="30" width="60" height="10" class="box" fill="url(#hatch)"/>
-        <text x="90" y="28" class="q sm">carries</text>
+        <rect x="0" y="60" width="110" height="36" class="box dash" fill="none"/>
+        <rect x="30" y="48" width="50" height="12" class="box" fill="url(#hatch)"/>
+        <text x="86" y="46" class="q sm">carries</text>
+        <text x="55" y="116" text-anchor="middle" class="q sm">b = (b_x, b_y, b_z)</text>
       </g>
-      <line x1="150" y1="110" x2="190" y2="110" class="ln" marker-end="url(#ar)"/>
-      <text x="170" y="100" text-anchor="middle" class="sm">s*</text>
+      <line x1="150" y1="108" x2="190" y2="108" class="ln" marker-end="url(#ar)"/>
+      <text x="170" y="98" text-anchor="middle" class="sm">s*</text>
       <g transform="translate(200,30)" class="sm">
         <text x="0" y="-10" font-weight="600" style="font-size:11px">real meshes after scale s*</text>
-        <rect x="0" y="45" width="100" height="75" class="box" fill="#D8D8D8"/>
-        <rect x="0" y="40" width="110" height="80" class="box dash" fill="none"/>
-        <text x="0" y="140">low d ✓</text><text x="0" y="153" class="q">flat top, class match</text>
-        <path d="M170,120 q40,-110 80,0 z" class="box" fill="#E6E6E6"/>
-        <rect x="160" y="40" width="110" height="80" class="box dash" fill="none"/>
-        <text x="160" y="140">high d</text><text x="160" y="153" class="q">no flat top to carry on</text>
+        <!-- book, side view: cover, page block, page lines -->
+        <rect x="2" y="62" width="106" height="33" rx="3" class="box" fill="#D8D8D8"/>
+        <rect x="10" y="66" width="96" height="25" fill="#F4F4F4"/>
+        <path d="M12,70 H104 M12,74 H104 M12,78 H104 M12,82 H104 M12,86 H104" stroke="#9A9A9A" stroke-width="0.6"/>
+        <rect x="0" y="60" width="110" height="36" class="box dash" fill="none"/>
+        <text x="0" y="116">low d ✓  book</text><text x="0" y="129" class="q">sizes match, flat top</text>
+        <!-- teapot, side view: body, lid and knob, spout, handle -->
+        <path d="M192,96 Q178,70 200,60 H232 Q254,70 240,96 Z" class="box" fill="#E6E6E6"/>
+        <path d="M202,60 Q216,46 230,60" class="box" fill="#E6E6E6"/><circle cx="216" cy="49" r="3.2" class="box" fill="#E6E6E6"/>
+        <path d="M244,82 Q258,74 262,56 L267,56 Q264,78 242,90" class="box" fill="#E6E6E6"/>
+        <path d="M190,68 Q168,70 175,86 Q180,93 191,88" class="ln" fill="none" stroke-width="2.2"/>
+        <rect x="160" y="60" width="110" height="36" class="box dash" fill="none"/>
+        <text x="160" y="116">high d  teapot</text><text x="160" y="129" class="q">wrong proportions, round top</text>
       </g>
-      <text x="20" y="225" class="q sm">ranked by d; reuse of the same asset adds γ per copy</text>
+      <text x="20" y="200" class="q sm">dashed: the generated box; candidates are ranked by d,</text>
+      <text x="20" y="214" class="q sm">and reusing the same asset adds γ per copy</text>
     </svg>
   </figure>
   <div class="txt">
