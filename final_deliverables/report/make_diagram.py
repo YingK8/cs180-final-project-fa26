@@ -9,6 +9,8 @@ Routing: no two wires cross (encoder residuals on the right, decoder residuals o
 cross-attention from the right, and the two head outputs reach the decoder's leftmost inputs from below).
 """
 import html
+import math
+from math import exp
 import re
 from pathlib import Path
 
@@ -257,6 +259,10 @@ def decoder(standalone):
             s.append(wire((x, 723), (x, 687)))
         s.append(box(x - 31, 652, 62, 34, 'emb', [(l, 'sm') for l in label], tip, math, ex={800: 'h_s', 730: 'c', 870: 'x0', 940: 'size', 1010: 't'}.get(x)))
         s.append(wire((x, 652), (870 + (x - 870) * 0.07, 616 + 9), head=True))
+    # under "noisy": the noise the Euler loop starts from (torch.randn: a standard normal on each of the 4 numbers)
+    curve = ' L'.join('%.1f,%.1f' % (852 + 36 * k / 30, 772 - 13 * exp(-((k - 15) / 5) ** 2 / 2)) for k in range(31))
+    s.append(f'<path d="M{curve}" class="ln" fill="none"/><path d="M850,772 H890" class="ln" stroke-opacity="0.4"/>'
+             + text(870, 784, 'x₀ ~ 𝒩(0, I)', cls='q xs'))
     s.append(text(726, 736, 'class', 'end') + text(726, 749, 'c: B', 'end', 'q sm'))
     s.append(text(796, 736, 'support', 'end') + text(796, 749, 'h_s: B×256', 'end', 'q sm'))
     s.append(oplus(870, 616, 'y⁰: the decoder’s one input token.',
@@ -295,9 +301,7 @@ def decoder(standalone):
     s.append(text(744, 412, 'H', 'end', 'q sm'))
     if standalone:
         s.append(wire((690, 418), (779, 418)))
-        s.append(wire((676, 786), (730, 786), (730, 687), head=True) + text(672, 790, 'c', 'end', 'sm'))
-        s.append(wire((650, 800), (800, 800), (800, 687), head=True) + text(646, 804, 'h_s', 'end', 'sm'))
-        s.append(wire((660, 784), (800, 784), (800, 687), head=True) + text(656, 788, 'c', 'end', 'sm'))
+        s.append(wire((730, 723), (730, 687)) + wire((800, 723), (800, 687)))   # c and h_s, labelled below like the other inputs
     return '<g transform="translate(0,-16)">' + ''.join(s) + '</g>'   # bottoms line up with the encoder's
 
 
@@ -412,9 +416,8 @@ DEC = svg('640 14 430 780', 'Pose decoder', decoder(True))
 if __name__ == '__main__':
     page = PAGE.read_text()
     ENC_ATT, DEC_ATT = attention_figures()
-    NOISY = noisy_figure()
     for name, new in [('Full architecture', FIG2), ('Scene encoder', ENC), ('Class and support heads', HEADS), ('Pose decoder', DEC),
-                      ('Self-attention per head', ENC_ATT), ('Cross-attention per head', DEC_ATT), ('Noisy placement over flow time', NOISY)]:
+                      ('Self-attention per head', ENC_ATT), ('Cross-attention per head', DEC_ATT)]:
         page, k = re.subn(rf'<svg class="diagram" viewBox="[^"]*" role="img" aria-label="{re.escape(name)}[^"]*">.*?</svg>',
                           lambda _: new, page, count=1, flags=re.S)
         assert k == 1, f'no diagram svg labelled {name!r} in index.html'
