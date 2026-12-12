@@ -92,15 +92,15 @@ details.more { margin-top: 0.8em; }
 details.more summary { cursor: pointer; color: var(--quiet); font-size: 0.85em; }
 details.more summary:hover { color: var(--ink); }
 .chat { display: grid; gap: 0.35em; margin: 0.5em 0 0; font-size: 10.5px; }
-/* bubble and tail share one drop shadow (filter covers ::after); the tail overlaps the box by 1px so they read as one shape */
-.bubble { position: relative; padding: 0.6em 1.2ch; border-radius: 10px; max-width: 92%; filter: drop-shadow(0 2px 5px rgba(0,0,0,0.16)); }
+.bubble { position: relative; padding: 0.6em 1.2ch; border-radius: 10px; max-width: 92%; background: #fff; border: 1px solid var(--ink); }
 .bubble pre { font: inherit; line-height: 1.45; margin: 0.2em 0 0; white-space: pre-wrap; }
 .bubble .who { font-size: 9.5px; opacity: 0.75; }
-.bubble::after { content: ""; position: absolute; bottom: -9px; width: 14px; height: 10px; background: inherit; }
-.bubble.ask { background: #E4E4E4; justify-self: start; }
-.bubble.ask::after { left: 14px; clip-path: polygon(0 0, 100% 0, 0 100%); }
-.bubble.reply { background: #FBEFE9; color: #B5532F; justify-self: end; }
-.bubble.reply::after { right: 14px; clip-path: polygon(0 0, 100% 0, 100% 100%); }
+/* tail: a square turned 45 degrees, bordered on its two outer sides, covering the box's border where they meet */
+.bubble::after { content: ""; position: absolute; bottom: -6px; width: 10px; height: 10px; background: #fff; border: solid currentColor; border-width: 0 1px 1px 0; transform: rotate(45deg); }
+.bubble.ask { justify-self: start; color: var(--ink); }
+.bubble.ask::after { left: 16px; border-color: var(--ink); }
+.bubble.reply { justify-self: end; color: #B5532F; border-color: #D97757; }
+.bubble.reply::after { right: 16px; border-color: #D97757; }
 /* typing dots under each tail */
 .dots { display: flex; gap: 4px; padding: 10px 14px 0.6em; }
 .dots.ask { justify-self: start; } .dots.reply { justify-self: end; }
@@ -137,37 +137,26 @@ table caption { caption-side: bottom; text-align: left; font-size: 12px; color: 
 /* Fig. 4: one run in full, then a theme picker (left margin) over per-theme 2x4 videos; paper colour is baked in */
 .explore { position: relative; }
 .explore .screen { position: relative; display: grid; }
-.explore.intro .screen { width: 70%; margin: 0 auto; }   /* the single intro table, smaller than the 2x4 grids */
 .explore video { grid-area: 1 / 1; width: 100%; display: block; mix-blend-mode: normal; }
-.explore video[hidden] { display: none; }   /* the shown video alone sets the height: intro 720x500, grids 1280x444 */
-.explore .shapes { grid-area: 1 / 1; display: grid; grid-template-columns: repeat(4, 1fr); grid-template-rows: repeat(2, 1fr); pointer-events: none; font-size: 10.5px; color: var(--quiet); }
-.explore .shapes span { padding: 0.3em 0.8ch; }
-.explore .shapes[hidden] { display: none; }
-.replay { position: absolute; top: 0.6em; right: 0.6em; width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--ink); background: #fff; color: var(--ink); display: grid; place-items: center; cursor: pointer; padding: 0; opacity: 0; pointer-events: none; transition: opacity 0.6s, background 0.2s; box-shadow: 0 2px 6px rgba(0,0,0,0.15); }
+.explore video[hidden] { display: none; }   /* only the shown video takes space */
+.explore .screen { aspect-ratio: 1920 / 720; }   /* constant size: every grid video is 1920x720 (4x2 cells of 480x360), uncropped */
+.replay { position: absolute; top: 0.6em; right: 0.6em; width: 34px; height: 34px; border-radius: 50%; border: 0; background: var(--ink); color: #fff; display: grid; place-items: center; cursor: pointer; padding: 0; transition: opacity 0.6s; }
 .replay svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-.replay:hover { background: #EAEAEA; }
-.themes { position: absolute; top: 0; right: calc(100% + 3ch); opacity: 0; pointer-events: none; transition: opacity 0.8s; }
-.explore.ready .themes, .explore.ready .replay { opacity: 1; pointer-events: auto; }
-.themes ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.15em; justify-items: end; }
-.themes button { font: inherit; font-size: 12px; color: var(--quiet); background: none; border: 0; padding: 0.15em 0.6ch; cursor: pointer; white-space: nowrap; }
+/* the list spans the figure's height, so it can stay on screen (sticky) while Fig. 4 is in view */
+.themes { position: absolute; top: 0; bottom: 0; right: calc(100% + 3ch); }
+.themes ol { position: sticky; top: 2rem; list-style: none; margin: 0; padding: 0; display: grid; gap: 0.15em; justify-items: end; }
+.themes .sel { position: absolute; left: 0; top: 0; width: 7px; height: 7px; border-radius: 50%; background: var(--ink); pointer-events: none; transition: transform 0.35s cubic-bezier(0.3, 0.7, 0.3, 1), opacity 0.6s; }
+.themes ol:has(button:disabled) .sel { opacity: 0.3; }
+.themes button { font: inherit; font-size: 12px; color: var(--quiet); background: none; border: 0; padding: 0.15em 0.6ch; cursor: pointer; white-space: nowrap; display: flex; align-items: center; gap: 0.8ch; transition: opacity 0.6s, color 0.2s; }
+.themes button::after { content: ""; width: 7px; height: 7px; }   /* room for the moving selection dot (.sel) */
 .themes button:hover { color: var(--ink); }
-.themes button[aria-pressed="true"] { color: #fff; background: var(--ink); border-radius: 3px; }
-.explore.ready .themes li { animation: fadein 0.5s both; }
-.explore.ready .themes li:nth-child(1) { animation-delay: 0.00s; }
-.explore.ready .themes li:nth-child(2) { animation-delay: 0.08s; }
-.explore.ready .themes li:nth-child(3) { animation-delay: 0.16s; }
-.explore.ready .themes li:nth-child(4) { animation-delay: 0.24s; }
-.explore.ready .themes li:nth-child(5) { animation-delay: 0.32s; }
-.explore.ready .themes li:nth-child(6) { animation-delay: 0.40s; }
-.explore.ready .themes li:nth-child(7) { animation-delay: 0.48s; }
-.explore.ready .themes li:nth-child(8) { animation-delay: 0.56s; }
-.explore.ready .themes li:nth-child(9) { animation-delay: 0.64s; }
-.explore.ready .themes li:nth-child(10) { animation-delay: 0.72s; }
-@keyframes fadein { from { opacity: 0; transform: translateX(-6px); } to { opacity: 1; transform: none; } }
+.themes button[aria-pressed="true"] { color: var(--ink); font-weight: 700; }
+/* until the first run ends: shown, greyed out */
+.replay:disabled, .themes button:disabled { opacity: 0.3; cursor: default; pointer-events: none; }
 /* no room in the margin: the list sits above the videos */
 @media (max-width: 1180px) {
   .themes { position: static; margin-bottom: 0.6em; }
-  .themes ol { display: flex; flex-wrap: wrap; justify-items: start; }
+  .themes ol { position: relative; display: flex; flex-wrap: wrap; justify-items: start; }
   .explore { display: flex; flex-direction: column; } .explore .themes { order: -1; }
 }
 .stackv { display: grid; }
@@ -662,28 +651,28 @@ ol.refs li { margin-bottom: 0.4em; }
 
 <h3>A. Generalised tabletop placement with LLM scene steering</h3>
 
-<figure class="wide explore intro" id="explore">
+<figure class="wide explore" id="explore">
   <div class="screen">
-    <video id="ex-build" poster="explore/intro_poster.jpg" muted playsinline preload="auto" aria-label="One table filled by the model, then settled in physics"><source src="explore/intro_build.webm" type="video/webm"><source src="explore/intro_build.mp4" type="video/mp4"></video>
-    <video id="ex-spin" hidden muted loop playsinline preload="auto" aria-label="The finished tables spinning"><source src="explore/intro_spin.webm" type="video/webm"><source src="explore/intro_spin.mp4" type="video/mp4"></video>
-    <div class="shapes" hidden><span>circle</span><span>hexagon</span><span>oval</span><span>pentagon</span><span>polygon</span><span>rectangle</span><span>semicircle</span><span>square</span></div>
-    <button type="button" class="replay" aria-label="Replay the generation" title="Replay the generation"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66" /><path d="M20 4v5h-5" /></svg></button>
+    <video id="ex-build" muted playsinline preload="auto" aria-label="The model fills each table shape, then the meshes settle in physics"><source src="explore/picnic_build.webm" type="video/webm"><source src="explore/picnic_build.mp4" type="video/mp4"></video>
+    <video id="ex-spin" hidden muted loop playsinline preload="auto" aria-label="The finished tables spinning"><source src="explore/picnic_spin.webm" type="video/webm"><source src="explore/picnic_spin.mp4" type="video/mp4"></video>
+    <button type="button" class="replay" disabled aria-label="Replay the generation" title="Replay the generation"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66" /><path d="M20 4v5h-5" /></svg></button>
   </div>
   <nav class="themes" aria-label="Themes">
     <ol>
-      <li><button type="button" data-theme="bathroom">&ldquo;bathroom&rdquo;</button></li>
-      <li><button type="button" data-theme="birthday">&ldquo;birthday&rdquo;</button></li>
-      <li><button type="button" data-theme="cafe">&ldquo;cafe&rdquo;</button></li>
-      <li><button type="button" data-theme="dinner-party">&ldquo;dinner party&rdquo;</button></li>
-      <li><button type="button" data-theme="kitchen">&ldquo;kitchen&rdquo;</button></li>
-      <li><button type="button" data-theme="none">unconditioned</button></li>
-      <li><button type="button" data-theme="office">&ldquo;office&rdquo;</button></li>
-      <li><button type="button" data-theme="picnic">&ldquo;picnic&rdquo;</button></li>
-      <li><button type="button" data-theme="studying">&ldquo;studying&rdquo;</button></li>
-      <li><button type="button" data-theme="toys">&ldquo;toys&rdquo;</button></li>
+      <li><button type="button" data-theme="bathroom" disabled>&ldquo;bathroom&rdquo;</button></li>
+      <li><button type="button" data-theme="birthday" disabled>&ldquo;birthday&rdquo;</button></li>
+      <li><button type="button" data-theme="cafe" disabled>&ldquo;cafe&rdquo;</button></li>
+      <li><button type="button" data-theme="dinner-party" disabled>&ldquo;dinner party&rdquo;</button></li>
+      <li><button type="button" data-theme="kitchen" disabled>&ldquo;kitchen&rdquo;</button></li>
+      <li><button type="button" data-theme="none" disabled>unconditioned</button></li>
+      <li><button type="button" data-theme="office" disabled>&ldquo;office&rdquo;</button></li>
+      <li><button type="button" data-theme="picnic" disabled aria-pressed="true">&ldquo;picnic&rdquo;</button></li>
+      <li><button type="button" data-theme="studying" disabled>&ldquo;studying&rdquo;</button></li>
+      <li><button type="button" data-theme="toys" disabled>&ldquo;toys&rdquo;</button></li>
+      <span class="sel" aria-hidden="true"></span>
     </ol>
   </nav>
-  <figcaption>One &ldquo;picnic&rdquo; run on an oval table: the model places one object at a time, then each box becomes a mesh and drops under gravity. Pick a theme to see it on all 8 table shapes (seed 0); &#8635; replays the generation.</figcaption>
+  <figcaption>&ldquo;Picnic&rdquo; on all 8 table shapes (seed 0): the model places one object at a time, then each box becomes a mesh and drops under gravity. Pick a theme to see its finished tables; &#8635; replays the generation.</figcaption>
 </figure>
 
 
@@ -768,27 +757,35 @@ ol.refs li { margin-bottom: 0.4em; }
 
 <script>
 // Fig. 3: placement plays once, then the finished tables spin (loop) in its place
-// Fig. 4: the intro run plays once in full (starting when it scrolls into view), then spins; then the theme list fades in.
-// A theme shows its 8 tables spinning; the replay button plays the current pick's generation, then spins again.
+// Fig. 4: the "picnic" grid plays its generation once in full (starting when it scrolls into view), then spins and the
+// theme list and replay button switch on. A theme shows its 8 tables spinning; replay plays the current theme's generation.
 (() => {
   const fig = document.getElementById('explore'), build = document.getElementById('ex-build'), spin = document.getElementById('ex-spin');
-  const shapes = fig.querySelector('.shapes'), buttons = [...fig.querySelectorAll('.themes button')];
+  const buttons = [...fig.querySelectorAll('.themes button')], replay = fig.querySelector('.replay');
   const src = (v, name) => { v.innerHTML = `<source src="explore/${name}.webm" type="video/webm"><source src="explore/${name}.mp4" type="video/mp4">`; v.load(); };
-  let current = 'intro';
+  let current = 'picnic';
+  build.defaultPlaybackRate = build.playbackRate = 4 / 3;   // the generation is baked at 1.5x speed; this plays it at 2x
+  // the selection dot slides to the chosen theme's slot (each button keeps a 7px slot at its right, before its padding)
+  const dot = fig.querySelector('.themes .sel');
+  const moveDot = () => {
+    const b = buttons.find(x => x.getAttribute('aria-pressed') === 'true'); if (!b) return;
+    const pad = parseFloat(getComputedStyle(b).paddingRight);
+    dot.style.transform = `translate(${b.offsetLeft + b.offsetWidth - pad - 7}px, ${b.offsetTop + b.offsetHeight / 2 - 3.5}px)`;
+  };
+  document.fonts.ready.then(moveDot); addEventListener('resize', moveDot);
   const showSpin = () => { spin.hidden = false; build.hidden = true; spin.currentTime = 0; spin.play().catch(() => {}); };
   const playBuild = () => { spin.pause(); spin.hidden = true; build.hidden = false; build.currentTime = 0; build.play().catch(() => {}); };
-  build.addEventListener('ended', () => { showSpin(); fig.classList.add('ready'); });
+  build.addEventListener('ended', () => { showSpin(); [replay, ...buttons].forEach(b => b.disabled = false); });
   const go = new IntersectionObserver(es => { if (es[0].isIntersecting) { build.play().catch(() => {}); go.disconnect(); } }, { threshold: 0.6 });
   go.observe(build);
   buttons.forEach(b => b.addEventListener('click', () => {
-    current = b.dataset.theme; fig.classList.remove('intro');
-    buttons.forEach(x => x.setAttribute('aria-pressed', x === b));
-    shapes.hidden = false;
-    src(build, current + '_build'); src(spin, current + '_spin');
+    current = b.dataset.theme;
+    buttons.forEach(x => x.setAttribute('aria-pressed', x === b)); moveDot();
+    src(spin, current + '_spin');
     spin.addEventListener('loadeddata', showSpin, { once: true });
   }));
-  fig.querySelector('.replay').addEventListener('click', () => {
-    if (current !== 'intro' && !build.currentSrc.includes(current + '_build')) src(build, current + '_build');
+  replay.addEventListener('click', () => {
+    if (!build.currentSrc.includes('/' + current + '_build')) src(build, current + '_build');
     playBuild();
   });
 })();
