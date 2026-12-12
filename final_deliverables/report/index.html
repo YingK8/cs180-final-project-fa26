@@ -164,7 +164,7 @@ table caption { caption-side: bottom; text-align: left; font-size: 12px; color: 
 .explore { position: relative; }
 /* page colour picker, top centre: the page takes the chosen colour (--paper); black inverts the page, then inverts
    photos and videos back so they keep their real colours */
-.palette { position: fixed; top: 0.8rem; left: 50%; transform: translateX(-50%); z-index: 10; display: flex; gap: 8px; padding: 7px 9px; background: #fff; border-radius: 16px; }
+.palette { position: fixed; top: 0.8rem; left: 50%; transform: translateX(-50%); z-index: 10; display: flex; gap: 8px; padding: 7px 9px; background: var(--paper); border-radius: 16px; }   /* the page colour itself; Fig. 4's wash is mixed in from script */
 .palette button[data-colour] { position: relative; z-index: 1; width: 18px; height: 18px; border-radius: 50%; border: 1px solid rgba(0,0,0,0.2); background: var(--c); padding: 0; cursor: pointer; transition: transform 0.15s; }
 .palette button[data-colour]:hover { transform: scale(1.3); }
 /* one ring, which slides to the chosen colour */
@@ -172,6 +172,8 @@ table caption { caption-side: bottom; text-align: left; font-size: 12px; color: 
 .totop:hover { transform: scale(1.1); }
 .totop svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
 html.dark .totop { background: #fff; color: #141414; }
+html.dark .palette { background: #262626; }   /* --paper is the pre-inversion light grey here; the page shows #262626 */
+html.dark .palette .ring { border-color: #fff; }   /* the selection ring stays visible on the dark pill */
 @media print { .totop { display: none; } }
 .palette .ring { position: absolute; left: 0; top: 0; width: 24px; height: 24px; box-sizing: border-box; border-radius: 50%; border: 2px solid #141414; pointer-events: none; transition: transform 0.3s cubic-bezier(0.3, 0.7, 0.3, 1); }
 html.dark #sheet { background: #262626; }
@@ -252,7 +254,7 @@ ol.refs li { margin-bottom: 0.4em; }
 .try .frame { position: relative; aspect-ratio: 3 / 2; border-radius: 10px; background: var(--paper); overflow: hidden; }
 #try-pad { position: absolute; inset: 0; display: block; width: 100%; height: 100%; cursor: crosshair; touch-action: none; transition: opacity 0.5s; }
 .try .frame.filling #try-pad { cursor: default; }
-.try .frame.done #try-pad { opacity: 0; pointer-events: none; }
+.try .frame.done #try-pad { pointer-events: none; }   /* the grid stays behind the polaroid */
 .try .odds { position: absolute; top: 12px; right: 12px; width: 31%; padding: 10px 12px; border-radius: 10px; font-size: 11px; line-height: 1.55;
              background: color-mix(in srgb, var(--paper) 90%, transparent); box-shadow: 0 2px 10px rgba(0,0,0,0.08); }
 .try .odds .head { font-weight: 600; margin-bottom: 4px; }
@@ -270,7 +272,17 @@ ol.refs li { margin-bottom: 0.4em; }
 .try .odds .key i { position: static; display: inline-block; width: 10px; height: 7px; margin: 0 3px 0 6px; vertical-align: middle; }
 .try .odds .key i:first-child { margin-left: 0; }
 .try .bar { display: flex; flex-wrap: wrap; align-items: center; gap: 1ch; font-size: 12px; }
-.try .bar + .bar { justify-content: space-between; color: var(--quiet); margin-top: -0.5ch; }
+.try .bar + .bar { margin-top: -0.5ch; }
+.try .bar.hint { color: var(--quiet); opacity: 0.7; font-size: 11px; }
+.try .tools { position: absolute; bottom: 12px; right: 12px; z-index: 1; display: flex; flex-direction: column; gap: 2px; padding: 4px; border-radius: 18px;
+              background: var(--paper); box-shadow: 0 1px 2px rgba(0,0,0,0.1), 0 3px 10px rgba(0,0,0,0.08); transition: opacity 0.3s; }
+.try .frame:is(.filling, .done) .tools { opacity: 0; pointer-events: none; }
+.try .tools button { display: flex; align-items: center; gap: 6px; padding: 3px 10px 3px 6px; border-radius: 999px; background: transparent; }
+.try .tools button[aria-checked="true"] { background: color-mix(in srgb, var(--ink) 10%, transparent); font-weight: 600; }
+.try .tools .dot { width: 14px; height: 14px; border-radius: 50%; box-sizing: border-box; }
+.try .tools .dot.table { background: var(--ink); }
+.try .tools .dot.obstacle { border: 1.5px solid #D9483B;   /* as OBSTACLE_RED in try.js */
+                            background: repeating-linear-gradient(45deg, #D9483B 0 1.5px, transparent 1.5px 4px); }
 .try button, .try select { font: inherit; font-size: 12px; color: var(--ink); background: var(--paper); border: 0; border-radius: 12px; padding: 3px 10px; cursor: pointer; }
 #try-theme { max-width: 26ch; }
 .try .go { background: var(--ink); color: var(--paper); font-weight: 600; padding: 3px 16px; }
@@ -361,9 +373,9 @@ html.dark .page .polaroid { filter: invert(1) hue-rotate(180deg); }   /* a photo
 
 <figure class="wide">
   <div class="row r3">
-    <div><div class="crop loose"><img src="demo_gifs/rectangle/rectangle_bathroom_0_build.webp?v=4" alt="Objects placed one by one on a rectangular table, bathroom theme"></div><div class="tag">(a) placement, one object at a time</div></div>
-    <div><div class="crop loose"><img src="demo_gifs/rectangle/rectangle_bathroom_0_spin.webp?v=4" alt="The finished bathroom table, turning"></div><div class="tag">(b) settled meshes after physics</div></div>
-    <div><div class="crop loose"><img src="demo_gifs/rectangle/rectangle_bathroom_0_final.png?v=4" alt="Final bathroom table"></div><div class="tag">(c) final scene</div></div>
+    <div><div class="crop loose"><img src="demo_gifs/rectangle/rectangle_bathroom_0_build.webp?v=5" alt="Objects placed one by one on a rectangular table, bathroom theme"></div><div class="tag">(a) placement, one object at a time</div></div>
+    <div><div class="crop loose"><img src="demo_gifs/rectangle/rectangle_bathroom_0_spin.webp?v=5" alt="The finished bathroom table, turning"></div><div class="tag">(b) settled meshes after physics</div></div>
+    <div><div class="crop loose"><img src="demo_gifs/rectangle/rectangle_bathroom_0_final.png?v=5" alt="Final bathroom table"></div><div class="tag">(c) final scene</div></div>
   </div>
   <figcaption>A rectangular table filled with the prompt "bathroom": 40 objects placed one at a time by the flow-matching model, then replaced with real meshes and settled in MuJoCo.</figcaption>
 </figure>
@@ -705,8 +717,8 @@ html.dark .page .polaroid { filter: invert(1) hue-rotate(180deg); }   /* a photo
 <div class="step">
   <figure>
     <div class="row r2">
-      <img src="demo_gifs/stack on objects/stack-on-book_studying_0_build.webp?v=4" alt="Objects stacked on a book">
-      <img src="demo_gifs/stack on objects/stack-on-book_studying_0_final.png?v=4" alt="Final stack on a book">
+      <img src="demo_gifs/stack on objects/stack-on-book_studying_0_build.webp?v=5" alt="Objects stacked on a book">
+      <img src="demo_gifs/stack on objects/stack-on-book_studying_0_final.png?v=5" alt="Final stack on a book">
     </div>
   </figure>
   <div class="txt">
@@ -756,7 +768,7 @@ html.dark .page .polaroid { filter: invert(1) hue-rotate(180deg); }   /* a photo
 <!-- Step 10: physics -->
 <div class="step">
   <figure>
-    <img src="demo_gifs/rectangle/rectangle_bathroom_0_spin.webp?v=4" alt="Settled bathroom table">
+    <img src="demo_gifs/rectangle/rectangle_bathroom_0_spin.webp?v=5" alt="Settled bathroom table">
   </figure>
   <div class="txt">
     <h4>Physics settling</h4>
@@ -807,19 +819,19 @@ html.dark .page .polaroid { filter: invert(1) hue-rotate(180deg); }   /* a photo
 
 <figure class="wide">
   <div class="row r6">
-    <div><div class="crop"><img src="object_sweep/n001_final.png?v=4" alt="n = 1"></div><div class="tag">n = 1</div></div>
-    <div><div class="crop"><img src="object_sweep/n005_final.png?v=4" alt="n = 5"></div><div class="tag">n = 5</div></div>
-    <div><div class="crop"><img src="object_sweep/n010_final.png?v=4" alt="n = 10"></div><div class="tag">n = 10</div></div>
-    <div><div class="crop"><img src="object_sweep/n015_final.png?v=4" alt="n = 15"></div><div class="tag">n = 15</div></div>
-    <div><div class="crop"><img src="object_sweep/n020_final.png?v=4" alt="n = 20"></div><div class="tag">n = 20</div></div>
-    <div><div class="crop"><img src="object_sweep/n027_final.png?v=4" alt="n = 27"></div><div class="tag">n = 27</div></div>
+    <div><div class="crop"><img src="object_sweep/n001_final.png?v=5" alt="n = 1"></div><div class="tag">n = 1</div></div>
+    <div><div class="crop"><img src="object_sweep/n005_final.png?v=5" alt="n = 5"></div><div class="tag">n = 5</div></div>
+    <div><div class="crop"><img src="object_sweep/n010_final.png?v=5" alt="n = 10"></div><div class="tag">n = 10</div></div>
+    <div><div class="crop"><img src="object_sweep/n015_final.png?v=5" alt="n = 15"></div><div class="tag">n = 15</div></div>
+    <div><div class="crop"><img src="object_sweep/n020_final.png?v=5" alt="n = 20"></div><div class="tag">n = 20</div></div>
+    <div><div class="crop"><img src="object_sweep/n027_final.png?v=5" alt="n = 27"></div><div class="tag">n = 27</div></div>
   </div>
   <figcaption>One "cafe" fill on a rectangular table, cut after n objects. Each cut is simulated and scored as a scene of its own.</figcaption>
 </figure>
 
 <div class="step result">
   <figure>
-    <img src="object_sweep/sweep.png?v=4" alt="Fullness and physics against number of objects">
+    <img src="object_sweep/sweep.png?v=5" alt="Fullness and physics against number of objects">
   </figure>
   <div class="txt">
     <p>Coverage rises to 45% with no colliding pairs, and stability stays at or above 86%.</p>
@@ -858,6 +870,10 @@ html.dark .page .polaroid { filter: invert(1) hue-rotate(180deg); }   /* a photo
 <h2>Try it</h2>
 <div class="try" id="try">
   <div class="frame" id="try-frame">
+    <div class="tools" id="try-tools" role="radiogroup" aria-label="What a click draws">
+      <button type="button" role="radio" aria-checked="true" data-tool="table" title="table edge: click to add corners"><i class="dot table"></i>table</button>
+      <button type="button" role="radio" aria-checked="false" data-tool="obstacle" title="obstacle: click to add, click again to remove"><i class="dot obstacle"></i>obstacle</button>
+    </div>
     <canvas id="try-pad" aria-label="Drawing pad: left click places table corners, right click places obstacles; the fill is shown here step by step"></canvas>
     <aside class="odds" id="try-odds" hidden aria-live="polite">
       <div class="head" id="try-next"></div>
@@ -874,7 +890,8 @@ html.dark .page .polaroid { filter: invert(1) hue-rotate(180deg); }   /* a photo
     <button type="button" id="try-clear">clear</button>
     <button type="button" id="try-gif" disabled>save GIF</button>
   </div>
-  <div class="bar"><span><b>left click</b> table corner (click the first one to close) · <b>right click</b> obstacle (again to remove)</span><span id="try-status" aria-live="polite"></span></div>
+  <div class="bar" id="try-status" aria-live="polite"></div>
+  <div class="bar hint"><span>pick <b>table</b> and click to place corners; double click (or click the first corner) to close · pick <b>obstacle</b> and click to drop one, click it again to remove</span></div>
 </div>
 <p class="try-note">The model runs in your browser, with ONNX Runtime Web on your own CPU. That is the 9.4M-parameter model, 19 MB, plus one 3D model per object type. Unlike the figures above, this version has no physics settling. Each step shows the model's odds for the next object (grey: the model alone; black: with the theme's scores and the repeat penalty), its odds for what the object rests on, and a heatmap of where the flow model's 16 samples land, before the object's box drops in. Save GIF records one full turn of the finished table in its polaroid frame.</p>
 
@@ -919,7 +936,7 @@ html.dark .page .polaroid { filter: invert(1) hue-rotate(180deg); }   /* a photo
   // transparent backgrounds: Safari plays HEVC with alpha (.mov), the others VP9 with alpha (.webm)
   const ALPHA = /^((?!chrome|android|crios|fxios).)*safari/i.test(navigator.userAgent) ? 'mov' : 'webm';
   let current = 'none', video = null, ramp = null;
-  const clip = name => `explore/${name}${document.documentElement.classList.contains('dark') ? '_dark' : ''}.${ALPHA}?v=4`;   // dark mode: dark-table renders
+  const clip = name => `explore/${name}${document.documentElement.classList.contains('dark') ? '_dark' : ''}.${ALPHA}?v=5`;   // dark mode: dark-table renders
   addEventListener('tablestone', () => screen.querySelectorAll('video').forEach(v => {
     const t = v.currentTime, playing = !v.paused;
     v.src = clip(v.dataset.clip);
@@ -959,7 +976,7 @@ html.dark .page .polaroid { filter: invert(1) hue-rotate(180deg); }   /* a photo
     current = b.dataset.theme;
     buttons.forEach(x => { x.setAttribute('aria-pressed', x === b); x.disabled = false; });
     show(current + '_spin', false);
-    wash.style.background = shade(b.style.getPropertyValue('--c'));
+    wash.style.background = shade(b.style.getPropertyValue('--c')); if (typeof tint === 'function') tint();   // the pill picks up the new theme's wash
   }
   // scrolling: segment k is the k-th theme in the list, top to bottom; the opening run is the first theme's
   const track = document.getElementById('explore-track');
@@ -968,14 +985,17 @@ html.dark .page .polaroid { filter: invert(1) hue-rotate(180deg); }   /* a photo
   const size = () => { track.style.height = fig.offsetHeight + buttons.length * SEG() + 'px'; };
   let segment = 0;
   // the page washes into the theme's pastel as the text above scrolls away, and back out as the text below comes in
-  const wash = document.getElementById('tint');
+  const wash = document.getElementById('tint'), pill = document.querySelector('.palette');
   const shade = c => document.documentElement.classList.contains('dark') ? `color-mix(in srgb, ${c} 22%, #262626)` : c;   // dark grey page: a dark shade
   wash.style.background = shade(buttons[0].style.getPropertyValue('--c'));
   const tint = () => {
     const p = pinTop() - track.getBoundingClientRect().top, range = track.offsetHeight - fig.offsetHeight;
     const fadeIn = Math.max(pinTop(), 120), fadeOut = Math.max(innerHeight - pinTop() - fig.offsetHeight, 120);
-    wash.style.opacity = Math.max(0, Math.min(1, p / fadeIn, (range - p) / fadeOut));
+    const op = Math.max(0, Math.min(1, p / fadeIn, (range - p) / fadeOut));
+    wash.style.opacity = op;
     wash.style.background = shade(buttons.find(x => x.getAttribute('aria-pressed') === 'true').style.getPropertyValue('--c'));   // follows the page colour picker too
+    const page = document.documentElement.classList.contains('dark') ? '#262626' : 'var(--paper)';
+    pill.style.background = op > 0 ? `color-mix(in srgb, ${wash.style.background} ${op * 100}%, ${page})` : '';   // the pill matches the screen under the wash too
   };
   const onScroll = () => {
     tint();
