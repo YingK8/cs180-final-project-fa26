@@ -490,8 +490,8 @@ html.dark .page .polaroid { filter: invert(1) hue-rotate(180deg); }   /* a photo
 <h2>Motivation</h2>
 <div class="cols">
   <p>Design tools like the IKEA planner offer only a fixed catalogue. We first set out to edit 3D scenes with generated assets that fit the space around them, which needs a model of <em>where things go</em>. We focused on tabletop scenes, the smallest scenes where this question is non-trivial. Compared to room furniture, the semantic relationships between tabletop objects are less structured and more constrained, since the objects must fit on the table, avoid each other and often stack on one another.</p>
-  <p>Prior methods don't learn placement end to end with flow matching. ATISS [9] predicts each pose attribute of floor-standing furniture as a mixture of logistics. MesaTask [4] builds on an LLM backbone, fine-tuned for 3D spatial reasoning. TabletopGen [8] is training-free and calls large hosted models (~20 GPT calls and 7 Hunyuan3D mesh jobs for a 7-object scene). MesaTask and TabletopGen are slow and can't run on modest local computers. General-purpose robots require lightweight, efficient, real-time models with sufficient understanding of a scene. We train such a model end to end with flow matching, while retaining optional guidance from an LLM. It has 9.4M parameters (36 MB of weights), fills a table in about 12 s on a laptop CPU and peaks at about 340 MB of RAM.</p>
-  <p>We learn placement by deconstructing a scene. We iteratively remove a real table's objects and train a flow-matching model [2] to predict each object's class and how to place it back. We generalise this method to object stacking by treating the top surfaces of placed objects as 'mini tabletops'.</p>
+  <p>Prior methods don't learn placement end to end with flow matching. ATISS [8] predicts each pose attribute of floor-standing furniture as a mixture of logistics. MesaTask [3] builds on an LLM backbone, fine-tuned for 3D spatial reasoning. TabletopGen [7] is training-free and calls large hosted models (~20 GPT calls and 7 Hunyuan3D mesh jobs for a 7-object scene). MesaTask and TabletopGen are slow and can't run on modest local computers. General-purpose robots require lightweight, efficient, real-time models with sufficient understanding of a scene. We train such a model end to end with flow matching, while retaining optional guidance from an LLM. It has 9.4M parameters (36 MB of weights), fills a table in about 12 s on a laptop CPU and peaks at about 340 MB of RAM.</p>
+  <p>We learn placement by deconstructing a scene. We iteratively remove a real table's objects and train a flow-matching model [1] to predict each object's class and how to place it back. We generalise this method to object stacking by treating the top surfaces of placed objects as 'mini tabletops'.</p>
 </div>
 
 <!-- ============================================================ -->
@@ -607,7 +607,7 @@ html.dark .page .polaroid { filter: invert(1) hue-rotate(180deg); }   /* a photo
   </figure>
   <div class="txt">
     <h4>Training by removal</h4>
-    <p>We cut each real table at a random point and train the model to put back one object that could come next. As in ATISS [9], we shuffle the removal order each time we sample a table, keeping every support ahead of what it carries, so the model doesn't learn one fixed order.</p>
+    <p>We cut each real table at a random point and train the model to put back one object that could come next. As in ATISS [8], we shuffle the removal order each time we sample a table, keeping every support ahead of what it carries, so the model doesn't learn one fixed order.</p>
     $$ \mathcal{S}_k = \{o_{\pi(1)},\dots,o_{\pi(k)}\},\quad k \sim \mathcal{U}\{0,\dots,N\} \tag{1} $$
     $$ \mathcal{L}_{\text{cls}} = -\sum_{c} m_c \log p_\theta(c \mid \mathcal{S}_k) \tag{2} $$
     <p class="note">π orders every support before what it carries; m is the mix of classes that may come next, plus stop when the table is done.</p>
@@ -867,9 +867,9 @@ html.dark .page .polaroid { filter: invert(1) hue-rotate(180deg); }   /* a photo
   </figure>
   <div class="txt">
     <h4>Physics settling</h4>
-    <p>We drop the meshes from 1 cm above their supports and simulate them in MuJoCo [3] until they stop. Anything that moves marks a box the model got wrong.</p>
+    <p>We drop the meshes from 1 cm above their supports and simulate them in MuJoCo [2] until they stop. Anything that moves marks a box the model got wrong.</p>
     $$ \text{DSS} = \frac{1}{N}\sum_{i} \mathbb{1}\big[\lVert \Delta p_i \rVert < 3\,\text{cm} \ \wedge\ \Delta\theta_i < 30^\circ\big] \tag{18} $$
-    <p class="note">Each run lasts at most 2.5 s. Objects collide as convex pieces (CoACD [7]), so a bowl stays hollow.</p>
+    <p class="note">Each run lasts at most 2.5 s. Objects collide as convex pieces (CoACD [6]), so a bowl stays hollow.</p>
     <table style="margin-top:1em">
       <thead><tr><th>meshes</th><th>objects</th><th>stacked</th><th>DSS %</th><th>tipped</th><th>off table</th></tr></thead>
       <tbody>
@@ -1014,7 +1014,6 @@ html.dark .page .polaroid { filter: invert(1) hue-rotate(180deg); }   /* a photo
 
 <h2 class="plain">References</h2>
 <ol class="refs">
-  <li>A. Vaswani <i>et al.</i>, "Attention is all you need," <i>NeurIPS</i>, 2017.</li>
   <li>Y. Lipman, R. T. Q. Chen, H. Ben-Hamu, M. Nickel, M. Le, "Flow matching for generative modeling," <i>ICLR</i>, 2023.</li>
   <li>E. Todorov, T. Erez, Y. Tassa, "MuJoCo: A physics engine for model-based control," <i>IROS</i>, 2012.</li>
   <li>J. Hao, N. Liang, Z. Luo <i>et al.</i>, "MesaTask: Towards task-driven tabletop scene generation via 3D spatial reasoning," <i>NeurIPS</i>, 2025. arXiv:2509.22281.</li>
