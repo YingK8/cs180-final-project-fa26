@@ -981,7 +981,8 @@ html.dark .page .polaroid { filter: invert(1) hue-rotate(180deg); }   /* a photo
 <script>
 // Fig. 3: placement plays once, then the finished tables spin (loop) in its place
 // Fig. 4: the unconditioned grid plays its generation once (starting when it scrolls into view), then spins and the theme
-// list switches on; each theme plays its own generation until it ends (leaving and coming back carries it on), then spins. While a generation plays, the round button skips it (fast-forwards into the spin); otherwise it
+// list switches on; each theme's generation, once started, runs on in the background (coming back shows where it is by now,
+// or the spin once it is over), so each plays once and every table ends up spinning. While a generation plays, the round button skips it (fast-forwards into the spin); otherwise it
 // replays the current theme's generation. Each new video fades in over the old one once it plays, so nothing flickers.
 (() => {
   const fig = document.getElementById('explore'), screen = fig.querySelector('.screen'), btn = fig.querySelector('.replay');
@@ -989,7 +990,8 @@ html.dark .page .polaroid { filter: invert(1) hue-rotate(180deg); }   /* a photo
   // transparent backgrounds: Safari plays HEVC with alpha (.mov), the others VP9 with alpha (.webm)
   const ALPHA = /^((?!chrome|android|crios|fxios).)*safari/i.test(navigator.userAgent) ? 'mov' : 'webm';
   let current = 'none', video = null, ramp = null;
-  const progress = new Map(), done = new Set();   // how far each theme's generation got (s), and the themes whose generation finished
+  // each theme's generation runs on in the background once started: when it started (s, page clock), and the themes whose generation is over
+  const started = new Map(), done = new Set(), clock = () => performance.now() / 1000;
   const clip = name => `explore/${name}${document.documentElement.classList.contains('dark') ? '_dark' : ''}.${ALPHA}?v=5`;   // dark mode: dark-table renders
   addEventListener('tablestone', () => screen.querySelectorAll('video').forEach(v => {
     const t = v.currentTime, playing = !v.paused;
@@ -1001,7 +1003,9 @@ html.dark .page .polaroid { filter: invert(1) hue-rotate(180deg); }   /* a photo
     Object.assign(v, { muted: true, playsInline: true, preload: 'auto', loop: !generation, className: 'incoming' });
     v.setAttribute('aria-label', generation ? 'The model fills each table shape, then the meshes settle in physics' : 'The finished tables spinning');
     v.dataset.clip = name; v.src = clip(name);
-    if (from) v.addEventListener('loadedmetadata', () => { v.currentTime = from; }, { once: true });   // carries on where it was left
+    if (from) v.addEventListener('loadedmetadata', () => {   // where it has got to in the background, or over already
+      if (from < v.duration) v.currentTime = from; else { done.add(name.replace(/_build$/, '')); if (video === v) spin(); }
+    }, { once: true });
     video = v;
     v.addEventListener('playing', () => {
       if (video !== v) return;   // replaced before it started (a stale one must not clear the screen)
@@ -1019,21 +1023,22 @@ html.dark .page .polaroid { filter: invert(1) hue-rotate(180deg); }   /* a photo
   const spin = () => { show(current + '_spin', false); buttons.forEach(b => b.disabled = false); };
   const first = show(current + '_build', true, false);
   first.classList.remove('incoming');
-  const go = new IntersectionObserver(es => { if (es[0].isIntersecting) { if (video === first) first.play().catch(() => {}); go.disconnect(); } }, { threshold: 0.6 });
+  const go = new IntersectionObserver(es => { if (es[0].isIntersecting) { if (video === first) { started.set('none', clock()); first.play().catch(() => {}); } go.disconnect(); } }, { threshold: 0.6 });
   go.observe(screen);
   btn.addEventListener('click', () => {
-    if (!btn.classList.contains('skip')) return show(current + '_build', true);
+    if (!btn.classList.contains('skip')) { started.set(current, clock()); done.delete(current); return show(current + '_build', true); }   // replay: from the start
     const v = video; clearInterval(ramp);   // speed up quickly to the end; its 'ended' starts the spin
     ramp = setInterval(() => { if (video !== v || v.ended) return clearInterval(ramp); v.playbackRate = Math.min(v.playbackRate * 1.5, 16); }, 60);
     if (v.paused) v.play().catch(() => {});
   });
   function select(b) {
     if (b.dataset.theme === current) return;
-    if (video && /_build$/.test(video.dataset.clip) && !video.ended) progress.set(current, video.currentTime);   // remember how far it got
     current = b.dataset.theme;
     buttons.forEach(x => { x.setAttribute('aria-pressed', x === b); x.disabled = false; });
     // a theme's generation plays until it ends, across visits: scrolling away and back (either way) carries it on, never restarts it
-    if (done.has(current)) show(current + '_spin', false); else show(current + '_build', true, true, progress.get(current) || 0);
+    if (done.has(current)) return show(current + '_spin', false);
+    if (!started.has(current)) started.set(current, clock());
+    show(current + '_build', true, true, clock() - started.get(current));
     wash.style.background = shade(b.style.getPropertyValue('--c')); if (typeof tint === 'function') tint();   // the pill picks up the new theme's wash
   }
   // scrolling: segment k is the k-th theme in the list, top to bottom; the opening run is the first theme's
