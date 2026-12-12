@@ -10,7 +10,7 @@
 <script>try { if (localStorage.getItem('report-colour') === 'black') document.documentElement.classList.add('dark'); } catch (e) {}</script>
 <script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
                                      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/" } }</script>
-<script type="module" src="demo/try.js?v=16"></script>
+<script type="module" src="demo/try.js?v=18"></script>
 <title>Learning to Stack: Autoregressive Flow-Matching Tabletop Arrangement</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@100..900&display=swap" rel="stylesheet">
@@ -261,6 +261,10 @@ ol.refs li { margin-bottom: 0.4em; }
 @supports (color: oklch(from red l c h)) { .try { --shade: oklch(from var(--paper) calc(l - 0.04) calc(c * 1.25) h); } }
 .try .frame { position: relative; container-type: inline-size; aspect-ratio: 1; width: 100%; max-width: var(--side); justify-self: center; border-radius: 28px;   /* concentric with the tool pill: its 16px radius + its 12px inset */
                 background: var(--shade); overflow: hidden; }
+/* a large faint label so the drawing area reads as something to try; it fades on hover and once drawing starts */
+.try .big { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; font-size: 22cqw; font-weight: 700; letter-spacing: 0.08em;
+            color: var(--ink); opacity: 0.09; transition: opacity 0.4s; }
+.try .frame:hover .big, .try .frame.drawn .big, .try:not([data-phase="draw"]) .big { opacity: 0; }
 #try-pad { position: absolute; inset: 0; display: block; width: 100%; height: 100%; cursor: crosshair; touch-action: none; transition: opacity 0.5s; }
 .try .frame.filling #try-pad { cursor: default; }
 .try .frame.done #try-pad { pointer-events: none; }   /* the grid stays behind the polaroid */
@@ -331,11 +335,11 @@ ol.refs li { margin-bottom: 0.4em; }
 .try .snap { position: absolute; inset: 0; padding-bottom: 44px; display: grid; place-items: center; opacity: 0; pointer-events: none; transition: opacity 0.6s; }
 .try .frame.done .snap { opacity: 1; pointer-events: auto; }
 .try .polaroid { --card: 72cqw; width: var(--card); aspect-ratio: 0.88; margin: 0;   /* 82% of the square frame's height, above the buttons */
-                 /* as POLAROID in try.js, in shares of the card's width: border 0.04, photo corners 0.035, the card's 0.075 (concentric) */
-                 padding: calc(0.04 * var(--card)) calc(0.04 * var(--card)) 0; border-radius: calc(0.075 * var(--card)); box-sizing: border-box; display: flex; flex-direction: column; background: #fff;
+                 /* as POLAROID in try.js, in shares of the card's width: border 0.04, photo corners 0.02, the card's 0.06 (concentric) */
+                 padding: calc(0.04 * var(--card)) calc(0.04 * var(--card)) 0; border-radius: calc(0.06 * var(--card)); box-sizing: border-box; display: flex; flex-direction: column; background: #fff;
                  box-shadow: 0 1px 2px rgba(0,0,0,0.12), 0 6px 18px rgba(0,0,0,0.12); transform: scale(0.97); transition: transform 0.6s; }
 .try .frame.done .polaroid { transform: none; }
-.try .polaroid .photo { aspect-ratio: 1; background: #CFCBC3; border-radius: calc(0.035 * var(--card)); overflow: hidden; }   /* darker than the white table top; as GIF.photoBg */
+.try .polaroid .photo { aspect-ratio: 1; background: #CFCBC3; border-radius: calc(0.02 * var(--card)); overflow: hidden; }   /* darker than the white table top; as GIF.photoBg */
 #try-3d { display: block; width: 100%; height: 100%; }
 .try .polaroid figcaption { flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 0.5em; margin: 0; padding: 0 1em; text-align: center; color: #141414; }
 .try .polaroid .prompt { font-size: 11px; font-weight: 700; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
@@ -909,7 +913,7 @@ html.dark .page .polaroid { filter: invert(1) hue-rotate(180deg); }   /* a photo
 
 <!-- ============================================================ -->
 <div class="hold-track" id="discuss-track"><div class="hold" id="discuss-hold">
-<h2>Discussion</h2>
+<h2>Discussion &amp; Demo</h2>
 <div class="discuss">
 <div class="text">
   <p><span class="todo">[What worked: removal as data, LLM tilting rather than choosing, the geometry losses.]</span></p>
@@ -922,6 +926,7 @@ html.dark .page .polaroid { filter: invert(1) hue-rotate(180deg); }   /* a photo
       <button type="button" role="radio" aria-checked="true" data-tool="table" aria-label="table" title="table"><i class="dot table"></i></button>
       <button type="button" role="radio" aria-checked="false" data-tool="obstacle" aria-label="obstacle" title="obstacle"><i class="dot obstacle"></i></button>
     </div>
+    <div class="big" aria-hidden="true">DEMO</div>
     <canvas id="try-pad" aria-label="Drawing pad: left click places table corners, right click places obstacles; the fill is shown here step by step"></canvas>
     <aside class="odds" id="try-odds" hidden aria-live="polite">
       <div class="head" id="try-next"></div>
@@ -976,7 +981,7 @@ html.dark .page .polaroid { filter: invert(1) hue-rotate(180deg); }   /* a photo
 <script>
 // Fig. 3: placement plays once, then the finished tables spin (loop) in its place
 // Fig. 4: the unconditioned grid plays its generation once (starting when it scrolls into view), then spins and the theme
-// list switches on; each other theme plays its own generation the first time it is picked, then spins. While a generation plays, the round button skips it (fast-forwards into the spin); otherwise it
+// list switches on; each theme plays its own generation until it ends (leaving and coming back carries it on), then spins. While a generation plays, the round button skips it (fast-forwards into the spin); otherwise it
 // replays the current theme's generation. Each new video fades in over the old one once it plays, so nothing flickers.
 (() => {
   const fig = document.getElementById('explore'), screen = fig.querySelector('.screen'), btn = fig.querySelector('.replay');
@@ -984,18 +989,19 @@ html.dark .page .polaroid { filter: invert(1) hue-rotate(180deg); }   /* a photo
   // transparent backgrounds: Safari plays HEVC with alpha (.mov), the others VP9 with alpha (.webm)
   const ALPHA = /^((?!chrome|android|crios|fxios).)*safari/i.test(navigator.userAgent) ? 'mov' : 'webm';
   let current = 'none', video = null, ramp = null;
-  const played = new Set(['none']);   // themes whose generation has played (the opening run is the unconditioned one)
+  const progress = new Map(), done = new Set();   // how far each theme's generation got (s), and the themes whose generation finished
   const clip = name => `explore/${name}${document.documentElement.classList.contains('dark') ? '_dark' : ''}.${ALPHA}?v=5`;   // dark mode: dark-table renders
   addEventListener('tablestone', () => screen.querySelectorAll('video').forEach(v => {
     const t = v.currentTime, playing = !v.paused;
     v.src = clip(v.dataset.clip);
     v.addEventListener('loadedmetadata', () => { v.currentTime = t; if (playing) v.play().catch(() => {}); }, { once: true });
   }));
-  function show(name, generation, autoplay = true) {
+  function show(name, generation, autoplay = true, from = 0) {
     const v = document.createElement('video');
     Object.assign(v, { muted: true, playsInline: true, preload: 'auto', loop: !generation, className: 'incoming' });
     v.setAttribute('aria-label', generation ? 'The model fills each table shape, then the meshes settle in physics' : 'The finished tables spinning');
     v.dataset.clip = name; v.src = clip(name);
+    if (from) v.addEventListener('loadedmetadata', () => { v.currentTime = from; }, { once: true });   // carries on where it was left
     video = v;
     v.addEventListener('playing', () => {
       if (video !== v) return;   // replaced before it started (a stale one must not clear the screen)
@@ -1003,7 +1009,7 @@ html.dark .page .polaroid { filter: invert(1) hue-rotate(180deg); }   /* a photo
       old.forEach(x => x.classList.add('outgoing'));
       setTimeout(() => { old.forEach(x => x.remove()); v.classList.remove('incoming'); }, old.length ? 160 : 0);
     }, { once: true });
-    if (generation) v.addEventListener('ended', () => { if (video === v) spin(); });
+    if (generation) v.addEventListener('ended', () => { done.add(name.replace(/_build$/, '')); if (video === v) spin(); });
     screen.insertBefore(v, btn);
     clearInterval(ramp); btn.classList.toggle('skip', generation);
     btn.setAttribute('aria-label', btn.title = generation ? 'Skip to the finished tables' : 'Replay the generation');
@@ -1022,11 +1028,12 @@ html.dark .page .polaroid { filter: invert(1) hue-rotate(180deg); }   /* a photo
     if (v.paused) v.play().catch(() => {});
   });
   function select(b) {
-    if (b.dataset.theme === current && !btn.classList.contains('skip')) return;
+    if (b.dataset.theme === current) return;
+    if (video && /_build$/.test(video.dataset.clip) && !video.ended) progress.set(current, video.currentTime);   // remember how far it got
     current = b.dataset.theme;
     buttons.forEach(x => { x.setAttribute('aria-pressed', x === b); x.disabled = false; });
-    const fresh = !played.has(current); played.add(current);   // a theme plays its generation the first time only, so scrolling back never restarts it
-    show(current + (fresh ? '_build' : '_spin'), fresh);
+    // a theme's generation plays until it ends, across visits: scrolling away and back (either way) carries it on, never restarts it
+    if (done.has(current)) show(current + '_spin', false); else show(current + '_build', true, true, progress.get(current) || 0);
     wash.style.background = shade(b.style.getPropertyValue('--c')); if (typeof tint === 'function') tint();   // the pill picks up the new theme's wash
   }
   // scrolling: segment k is the k-th theme in the list, top to bottom; the opening run is the first theme's
@@ -1034,10 +1041,6 @@ html.dark .page .polaroid { filter: invert(1) hue-rotate(180deg); }   /* a photo
   const SEG = () => Math.max(240, 0.35 * innerHeight);
   const pinTop = () => parseFloat(getComputedStyle(fig).top);
   const size = () => {
-    fig.style.top = Math.max(56, (innerHeight - fig.offsetHeight) / 2) + 'px';   // centred in the window, clear of the colour pill
-    fig.querySelector('.themes').style.height = fig.querySelector('.screen').offsetHeight + 'px';   // the list centres on the videos
-    track.style.height = fig.offsetHeight + buttons.length * SEG() + 'px';
-  };
   let segment = 0;
   // the page washes into the theme's pastel as the text above scrolls away, and back out as the text below comes in
   const wash = document.getElementById('tint'), pill = document.querySelector('.palette');

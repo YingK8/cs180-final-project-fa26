@@ -16,7 +16,7 @@ const INK = '#141414', ORANGE = '#D97757', OBSTACLE_RED = '#D9483B'   // red as 
 const SPIN_RAD_S = 0.5                    // the finished table's turn
 const ELEVATION = 0.65                    // rad above the table the camera looks from
 const GIF = { width: 400, frames: 60, delayMs: 70, photoBg: '#CFCBC3' }   // one full turn in 4.2 s; photoBg as .polaroid .photo
-const POLAROID = { border: 0.04, ratio: 0.88, photoRadius: 0.035, cardRadius: 0.075 }   // shares of the card's width, as .try .polaroid; the card's corners concentric with the photo's
+const POLAROID = { border: 0.04, ratio: 0.88, photoRadius: 0.02, cardRadius: 0.06 }   // shares of the card's width, as .try .polaroid; the card's corners concentric with the photo's
 const PACE = { odds: 350, heat: 450, drop: 250 }   // ms each step shows its odds, then its heatmap, then its box dropping in
 // the heatmap, as the original demo's (demo_ui/explain.py): a blurred count of where the flow samples land, the blur widening
 // as n^(-1/6) for fewer samples; worked out on a coarse grid and drawn scaled up with bilinear smoothing
@@ -111,10 +111,20 @@ function drawPad() {
 }
 function finishPad() {                               // the buttons below follow the phase (CSS shows the right ones)
   $('try').dataset.phase = phase
+  frame.classList.toggle('drawn', shape.polygon.length > 0)
+  pad.style.cursor = phase === 'draw' ? brush(tool === 'table' ? INK : OBSTACLE_RED) : 'default'
   go.disabled = !shape.closed
   if (!shape.closed) openThemes(false)
   runButton.disabled = recording
   runButton.setAttribute('aria-label', phase === 'fill' ? 'Filling; click to skip the pauses' : 'Save the turning table as a GIF')
+}
+// the cursor while drawing: a paint brush in the current tool's colour, its tip (2, 21) the point clicked
+function brush(colour) {
+  const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'>`
+    + `<g stroke='#fff' stroke-width='5' stroke-linecap='round' fill='#fff'><path d='M21 3 11 13'/><path d='M9.6 13.2c-2.6-.6-4.7 1-5.2 3.6-.3 1.6-1 2.6-2.4 3.2 3.2 1.5 7.6 1 8.9-2.4.8-2-.1-3.8-1.3-4.4z'/></g>`
+    + `<path d='M21 3 11 13' stroke='#8a6a4a' stroke-width='2.5' stroke-linecap='round'/>`
+    + `<path d='M9.6 13.2c-2.6-.6-4.7 1-5.2 3.6-.3 1.6-1 2.6-2.4 3.2 3.2 1.5 7.6 1 8.9-2.4.8-2-.1-3.8-1.3-4.4z' fill='${colour}'/></svg>`
+  return `url("data:image/svg+xml,${encodeURIComponent(svg)}") 2 21, crosshair`
 }
 function openThemes(open) { goPill.classList.toggle('open', open); go.setAttribute('aria-expanded', String(open)) }
 go.onclick = () => openThemes(!goPill.classList.contains('open'))
@@ -186,7 +196,7 @@ new IntersectionObserver((entries, observer) => {
   if (!entries.some(e => e.isIntersecting)) return
   observer.disconnect()
   setStatus('Loading the model (19 MB)…')
-  Promise.all([ready(), startView()]).then(() => setStatus(shape.closed ? '' : 'Left click to place the table’s corners.'))
+  Promise.all([ready(), startView()]).then(() => setStatus(shape.closed ? '' : 'Click to place the table’s corners.'))
     .catch(error => setStatus('Could not load the demo: ' + error.message))
 }, { rootMargin: '400px' }).observe($('try'))
 
