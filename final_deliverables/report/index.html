@@ -1041,7 +1041,7 @@ html.dark .page .polaroid { filter: invert(1) hue-rotate(180deg); }   /* a photo
   // transparent backgrounds: Safari plays HEVC with alpha (.mov), the others VP9 with alpha (.webm)
   const ALPHA = /^((?!chrome|android|crios|fxios).)*safari/i.test(navigator.userAgent) ? 'mov' : 'webm';
   let current = 'none', video = null, ramp = null;
-  const CUT_S = 2.5;   // a generation is over this long before its clip ends: the spin takes over from there
+  const CUT_S = 2;   // a generation is over this long before its clip ends: the spin takes over from there
   const cutAt = v => v.duration > CUT_S ? v.duration - CUT_S : v.duration;
   // all the themes' generations start together the moment Fig. 4 is first reached and run on whether shown or not: one start (s,
   // page clock; a replay restarts just its theme), and the themes whose generation is over
