@@ -82,6 +82,7 @@ svg .mha .card { transform: translate(0, 0); transition: transform 0.35s ease; }
 svg .mha.open .card { transform: translate(var(--rx), var(--ry)); }
 svg[data-odds] { display: block; width: 60%; margin: 1.2em auto 0; }
 svg.diagram[aria-label="Class and support heads"] { display: block; width: 72%; margin: 0 auto; }
+svg.diagram[aria-label="Scene encoder"], svg.diagram[aria-label="Pose decoder"] { display: block; width: 85%; margin: 0 auto; }
 svg .bar { transform-box: fill-box; transform-origin: left center; transition: transform 0.8s ease; }
 svg .bar.cb { fill: #D97757; }
 .lossrow { display: grid; grid-template-columns: 2fr 3fr; align-items: center; gap: 1em; }
@@ -90,14 +91,24 @@ svg .bar.cb { fill: #D97757; }
 details.more { margin-top: 0.8em; }
 details.more summary { cursor: pointer; color: var(--quiet); font-size: 0.85em; }
 details.more summary:hover { color: var(--ink); }
-.chat { display: grid; gap: 0.9em; margin: 0.5em 0 0; font-size: 10.5px; }
-.bubble { position: relative; padding: 0.6em 1.2ch; border-radius: 10px; max-width: 92%; }
+.chat { display: grid; gap: 0.35em; margin: 0.5em 0 0; font-size: 10.5px; }
+/* bubble and tail share one drop shadow (filter covers ::after); the tail overlaps the box by 1px so they read as one shape */
+.bubble { position: relative; padding: 0.6em 1.2ch; border-radius: 10px; max-width: 92%; filter: drop-shadow(0 2px 5px rgba(0,0,0,0.16)); }
 .bubble pre { font: inherit; line-height: 1.45; margin: 0.2em 0 0; white-space: pre-wrap; }
 .bubble .who { font-size: 9.5px; opacity: 0.75; }
-.bubble.ask { background: #E4E4E4; justify-self: start; border-bottom-left-radius: 2px; }
-.bubble.ask::after { content: ""; position: absolute; left: 0; bottom: -7px; border: 7px solid transparent; border-left-color: #E4E4E4; border-bottom: 0; }
-.bubble.reply { background: #FBEFE9; color: #B5532F; justify-self: end; border-bottom-right-radius: 2px; }
-.bubble.reply::after { content: ""; position: absolute; right: 0; bottom: -7px; border: 7px solid transparent; border-right-color: #FBEFE9; border-bottom: 0; }
+.bubble::after { content: ""; position: absolute; bottom: -9px; width: 14px; height: 10px; background: inherit; }
+.bubble.ask { background: #E4E4E4; justify-self: start; }
+.bubble.ask::after { left: 14px; clip-path: polygon(0 0, 100% 0, 0 100%); }
+.bubble.reply { background: #FBEFE9; color: #B5532F; justify-self: end; }
+.bubble.reply::after { right: 14px; clip-path: polygon(0 0, 100% 0, 100% 100%); }
+/* typing dots under each tail */
+.dots { display: flex; gap: 4px; padding: 10px 14px 0.6em; }
+.dots.ask { justify-self: start; } .dots.reply { justify-self: end; }
+.dots i { width: 5px; height: 5px; border-radius: 50%; background: #9A9A9A; animation: dot 1.2s ease-in-out infinite; }
+.dots.reply i { background: #D97757; }
+.dots i:nth-child(2) { animation-delay: 0.2s; } .dots i:nth-child(3) { animation-delay: 0.4s; }
+@keyframes dot { 0%, 70%, 100% { opacity: 0.25; transform: scale(0.75); } 35% { opacity: 1; transform: scale(1); } }
+@media (prefers-reduced-motion: reduce) { .dots i { animation: none; opacity: 0.6; } }
 svg .cli-spark { fill: #D97757; font-size: 17px; font-family: 'Apple Symbols', 'Segoe UI Symbol', sans-serif; }
 svg .blk { cursor: help; }
 svg .blk:hover rect, svg .blk:hover circle, svg .blk:hover .bus { stroke-width: 2.4; }
@@ -123,11 +134,42 @@ thead th { font-weight: 600; white-space: nowrap; }
 tbody tr:last-child td { font-weight: 600; }
 table caption { caption-side: bottom; text-align: left; font-size: 12px; color: var(--quiet); margin-top: 0.6em; }
 
-/* the theme x shape grid, baked into one video (fig_grid.mp4); labels stay text */
-.vgrid { display: grid; grid-template-columns: 16ch 1fr; column-gap: 0.8ch; font-size: 11px; color: var(--quiet); }
-.vgrid .cols8 { display: grid; grid-template-columns: repeat(8, 1fr); text-align: center; padding-bottom: 0.3em; }
-.vgrid .rows10 { display: grid; grid-template-rows: repeat(10, 1fr); align-items: center; text-align: right; }
-.vgrid video, video.strip { width: 100%; display: block; mix-blend-mode: normal; }  /* paper colour is baked into these videos */
+/* Fig. 4: one run in full, then a theme picker (left margin) over per-theme 2x4 videos; paper colour is baked in */
+.explore { position: relative; }
+.explore .screen { position: relative; display: grid; }
+.explore.intro .screen { width: 70%; margin: 0 auto; }   /* the single intro table, smaller than the 2x4 grids */
+.explore video { grid-area: 1 / 1; width: 100%; display: block; mix-blend-mode: normal; }
+.explore video[hidden] { display: none; }   /* the shown video alone sets the height: intro 720x500, grids 1280x444 */
+.explore .shapes { grid-area: 1 / 1; display: grid; grid-template-columns: repeat(4, 1fr); grid-template-rows: repeat(2, 1fr); pointer-events: none; font-size: 10.5px; color: var(--quiet); }
+.explore .shapes span { padding: 0.3em 0.8ch; }
+.explore .shapes[hidden] { display: none; }
+.replay { position: absolute; top: 0.6em; right: 0.6em; width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--ink); background: #fff; color: var(--ink); display: grid; place-items: center; cursor: pointer; padding: 0; opacity: 0; pointer-events: none; transition: opacity 0.6s, background 0.2s; box-shadow: 0 2px 6px rgba(0,0,0,0.15); }
+.replay svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.replay:hover { background: #EAEAEA; }
+.themes { position: absolute; top: 0; right: calc(100% + 3ch); opacity: 0; pointer-events: none; transition: opacity 0.8s; }
+.explore.ready .themes, .explore.ready .replay { opacity: 1; pointer-events: auto; }
+.themes ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.15em; justify-items: end; }
+.themes button { font: inherit; font-size: 12px; color: var(--quiet); background: none; border: 0; padding: 0.15em 0.6ch; cursor: pointer; white-space: nowrap; }
+.themes button:hover { color: var(--ink); }
+.themes button[aria-pressed="true"] { color: #fff; background: var(--ink); border-radius: 3px; }
+.explore.ready .themes li { animation: fadein 0.5s both; }
+.explore.ready .themes li:nth-child(1) { animation-delay: 0.00s; }
+.explore.ready .themes li:nth-child(2) { animation-delay: 0.08s; }
+.explore.ready .themes li:nth-child(3) { animation-delay: 0.16s; }
+.explore.ready .themes li:nth-child(4) { animation-delay: 0.24s; }
+.explore.ready .themes li:nth-child(5) { animation-delay: 0.32s; }
+.explore.ready .themes li:nth-child(6) { animation-delay: 0.40s; }
+.explore.ready .themes li:nth-child(7) { animation-delay: 0.48s; }
+.explore.ready .themes li:nth-child(8) { animation-delay: 0.56s; }
+.explore.ready .themes li:nth-child(9) { animation-delay: 0.64s; }
+.explore.ready .themes li:nth-child(10) { animation-delay: 0.72s; }
+@keyframes fadein { from { opacity: 0; transform: translateX(-6px); } to { opacity: 1; transform: none; } }
+/* no room in the margin: the list sits above the videos */
+@media (max-width: 1180px) {
+  .themes { position: static; margin-bottom: 0.6em; }
+  .themes ol { display: flex; flex-wrap: wrap; justify-items: start; }
+  .explore { display: flex; flex-direction: column; } .explore .themes { order: -1; }
+}
 .stackv { display: grid; }
 .stackv video { grid-area: 1 / 1; }
 .cols5 { display: grid; grid-template-columns: repeat(5, 1fr); text-align: center; font-size: 11px; color: var(--quiet); padding-bottom: 0.3em; }
@@ -410,9 +452,11 @@ ol.refs li { margin-bottom: 0.4em; }
  The program can only place these
  object types: … (197 names)
  Reply with JSON only …"</pre></div>
+      <div class="dots ask"><i></i><i></i><i></i></div>
       <div class="bubble reply"><div class="who">✻ Claude</div><pre>{'table_type': 'bathroom_vanity',
  'scores': {'soap_dispenser': 1.0,
             'bottle': 0.5, …}}</pre></div>
+      <div class="dots reply"><i></i><i></i><i></i></div>
     </div>
   </div>
 </div>
@@ -618,24 +662,30 @@ ol.refs li { margin-bottom: 0.4em; }
 
 <h3>A. Generalised tabletop placement with LLM scene steering</h3>
 
-<figure class="wide">
-  <div class="vgrid">
-    <div></div>
-    <div class="cols8"><span>circle</span><span>hexagon</span><span>oval</span><span>pentagon</span><span>polygon</span><span>rectangle</span><span>semicircle</span><span>square</span></div>
-    <div class="rows10"><span>&ldquo;bathroom&rdquo;</span><span>&ldquo;birthday&rdquo;</span><span>&ldquo;cafe&rdquo;</span><span>&ldquo;dinner party&rdquo;</span><span>&ldquo;kitchen&rdquo;</span><span>unconditioned</span><span>&ldquo;office&rdquo;</span><span>&ldquo;picnic&rdquo;</span><span>&ldquo;studying&rdquo;</span><span>&ldquo;toys&rdquo;</span></div>
-    <div class="stackv">
-      <video id="grid-spin" style="visibility:hidden" poster="fig_grid_spin_poster.jpg" muted loop playsinline preload="auto" aria-label="Finished tables spinning, themes by table shapes"><source src="fig_grid_spin.webm" type="video/webm"><source src="fig_grid_spin.mp4" type="video/mp4"></video>
-      <video id="grid-build" poster="fig_grid_spin_poster.jpg" autoplay muted playsinline aria-label="Placement, themes by table shapes"><source src="fig_grid_build.webm" type="video/webm"><source src="fig_grid_build.mp4" type="video/mp4"></video>
-    </div>
+<figure class="wide explore intro" id="explore">
+  <div class="screen">
+    <video id="ex-build" poster="explore/intro_poster.jpg" muted playsinline preload="auto" aria-label="One table filled by the model, then settled in physics"><source src="explore/intro_build.webm" type="video/webm"><source src="explore/intro_build.mp4" type="video/mp4"></video>
+    <video id="ex-spin" hidden muted loop playsinline preload="auto" aria-label="The finished tables spinning"><source src="explore/intro_spin.webm" type="video/webm"><source src="explore/intro_spin.mp4" type="video/mp4"></video>
+    <div class="shapes" hidden><span>circle</span><span>hexagon</span><span>oval</span><span>pentagon</span><span>polygon</span><span>rectangle</span><span>semicircle</span><span>square</span></div>
+    <button type="button" class="replay" aria-label="Replay the generation" title="Replay the generation"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66" /><path d="M20 4v5h-5" /></svg></button>
   </div>
-  <figcaption>Every theme (rows) on every table shape (columns), seed 0: objects placed one at a time, then the finished tables spin. The polygon table has no "birthday" run.</figcaption>
+  <nav class="themes" aria-label="Themes">
+    <ol>
+      <li><button type="button" data-theme="bathroom">&ldquo;bathroom&rdquo;</button></li>
+      <li><button type="button" data-theme="birthday">&ldquo;birthday&rdquo;</button></li>
+      <li><button type="button" data-theme="cafe">&ldquo;cafe&rdquo;</button></li>
+      <li><button type="button" data-theme="dinner-party">&ldquo;dinner party&rdquo;</button></li>
+      <li><button type="button" data-theme="kitchen">&ldquo;kitchen&rdquo;</button></li>
+      <li><button type="button" data-theme="none">unconditioned</button></li>
+      <li><button type="button" data-theme="office">&ldquo;office&rdquo;</button></li>
+      <li><button type="button" data-theme="picnic">&ldquo;picnic&rdquo;</button></li>
+      <li><button type="button" data-theme="studying">&ldquo;studying&rdquo;</button></li>
+      <li><button type="button" data-theme="toys">&ldquo;toys&rdquo;</button></li>
+    </ol>
+  </nav>
+  <figcaption>One &ldquo;picnic&rdquo; run on an oval table: the model places one object at a time, then each box becomes a mesh and drops under gravity. Pick a theme to see it on all 8 table shapes (seed 0); &#8635; replays the generation.</figcaption>
 </figure>
 
-<figure class="wide">
-  <div class="cols5"><span>&ldquo;bathroom&rdquo;</span><span>&ldquo;office&rdquo;</span><span>&ldquo;dinner party&rdquo;</span><span>&ldquo;kitchen&rdquo;</span><span>&ldquo;toys&rdquo;</span></div>
-  <video class="strip" poster="fig_square_spin_poster.jpg" autoplay muted loop playsinline aria-label="Square table, five themes, spinning"><source src="fig_square_spin.webm" type="video/webm"><source src="fig_square_spin.mp4" type="video/mp4"></video>
-  <figcaption>The square table up close, one theme per column: the same outline, filled to suit each prompt.</figcaption>
-</figure>
 
 <h3>B. Collision-free filling, with a density–plausibility trade-off</h3>
 
@@ -718,8 +768,30 @@ ol.refs li { margin-bottom: 0.4em; }
 
 <script>
 // Fig. 3: placement plays once, then the finished tables spin (loop) in its place
-const build = document.getElementById('grid-build'), spin = document.getElementById('grid-spin');
-build.addEventListener('ended', () => { spin.style.visibility = 'visible'; build.style.visibility = 'hidden'; spin.play(); });
+// Fig. 4: the intro run plays once in full (starting when it scrolls into view), then spins; then the theme list fades in.
+// A theme shows its 8 tables spinning; the replay button plays the current pick's generation, then spins again.
+(() => {
+  const fig = document.getElementById('explore'), build = document.getElementById('ex-build'), spin = document.getElementById('ex-spin');
+  const shapes = fig.querySelector('.shapes'), buttons = [...fig.querySelectorAll('.themes button')];
+  const src = (v, name) => { v.innerHTML = `<source src="explore/${name}.webm" type="video/webm"><source src="explore/${name}.mp4" type="video/mp4">`; v.load(); };
+  let current = 'intro';
+  const showSpin = () => { spin.hidden = false; build.hidden = true; spin.currentTime = 0; spin.play().catch(() => {}); };
+  const playBuild = () => { spin.pause(); spin.hidden = true; build.hidden = false; build.currentTime = 0; build.play().catch(() => {}); };
+  build.addEventListener('ended', () => { showSpin(); fig.classList.add('ready'); });
+  const go = new IntersectionObserver(es => { if (es[0].isIntersecting) { build.play().catch(() => {}); go.disconnect(); } }, { threshold: 0.6 });
+  go.observe(build);
+  buttons.forEach(b => b.addEventListener('click', () => {
+    current = b.dataset.theme; fig.classList.remove('intro');
+    buttons.forEach(x => x.setAttribute('aria-pressed', x === b));
+    shapes.hidden = false;
+    src(build, current + '_build'); src(spin, current + '_spin');
+    spin.addEventListener('loadeddata', showSpin, { once: true });
+  }));
+  fig.querySelector('.replay').addEventListener('click', () => {
+    if (current !== 'intro' && !build.currentSrc.includes(current + '_build')) src(build, current + '_build');
+    playBuild();
+  });
+})();
 </script>
 <div id="tip" role="tooltip"></div>
 <script>
@@ -763,12 +835,12 @@ if (oddsSvg && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
 }
 
 // keep the spinning tables spinning: some browsers (Safari, low-power mode) pause looping videos and do not resume them
-const spinners = [...document.querySelectorAll('video.strip, #grid-spin')];
+const spinners = [document.getElementById('ex-spin')];
 spinners.forEach(v => v.addEventListener('ended', () => { v.currentTime = 0; v.play().catch(() => {}); }));
 const onScreen = new Set();
 const seen = new IntersectionObserver(es => es.forEach(e => e.isIntersecting ? onScreen.add(e.target) : onScreen.delete(e.target)));
 spinners.forEach(v => seen.observe(v));
-setInterval(() => onScreen.forEach(v => { if (v.paused && v.style.visibility !== 'hidden') v.play().catch(() => {}); }), 1000);
+setInterval(() => onScreen.forEach(v => { if (v.paused && !v.hidden) v.play().catch(() => {}); }), 1000);
 
 // the heads behind a multi-head block grow out while the pointer is inside its transformer layer box
 document.querySelectorAll('svg.diagram').forEach(svg => {
