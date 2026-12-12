@@ -13,7 +13,7 @@
 <style>
 /* Portfolio visual language (Portfoliowebsite/guidelines/visual-language.md): Geist Mono on warm paper,
    no borders, rules, fills or rounded corners; structure from spacing. Pseudo-IEEE shell on top. */
-:root { --paper: #F4F4F4; --ink: #141414; --quiet: #666666; --soft: #E3E3E3; --claude: #D97757; }
+:root { --paper: #FFFFFF; --ink: #141414; --quiet: #666666; --soft: #E3E3E3; --claude: #D97757; }
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--paper); color: var(--ink); font: 13px/1.75 'Geist Mono', ui-monospace, monospace;
        counter-reset: sec fig step; -webkit-font-smoothing: antialiased; }
@@ -67,13 +67,14 @@ svg .sm { font-size: 9.5px; }
 svg .ln { stroke: var(--ink); stroke-width: 1.2; fill: none; }
 svg .dash { stroke-dasharray: 4 3; }
 svg .box { stroke: var(--ink); stroke-width: 1.2; }
-svg .norm { fill: #FAFAFA; }
-svg .attn { fill: #C9C9C9; }
-svg .ffn { fill: #E6E6E6; }
-svg .emb { fill: #D8D8D8; }
-svg .stack { fill: #EDEDED; }
-svg .head { fill: #FAFAFA; }
-svg .bus { stroke: #141414; stroke-width: 3.2; fill: none; }
+/* diagram greys are shades of the page colour, so the diagrams follow the colour picker */
+svg .norm { fill: color-mix(in srgb, var(--paper) 97%, #000); }
+svg .attn { fill: color-mix(in srgb, var(--paper) 79%, #000); }
+svg .ffn { fill: color-mix(in srgb, var(--paper) 90%, #000); }
+svg .emb { fill: color-mix(in srgb, var(--paper) 85%, #000); }
+svg .stack { fill: color-mix(in srgb, var(--paper) 93%, #000); }
+svg .head { fill: color-mix(in srgb, var(--paper) 97%, #000); }
+svg .bus { stroke: var(--ink); stroke-width: 3.2; fill: none; }
 svg .xs { font-size: 8.5px; }
 svg .ttl, svg .bold { font-weight: 600; }
 svg .box.claude { fill: #FBEFE9; stroke: #D97757; stroke-width: 1.6; }
@@ -136,22 +137,39 @@ table caption { caption-side: bottom; text-align: left; font-size: 12px; color: 
 
 /* Fig. 4: one run in full, then a theme picker (left margin) over per-theme 2x4 videos; paper colour is baked in */
 .explore { position: relative; }
-.explore .screen { position: relative; }
-.explore video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; display: block; mix-blend-mode: normal; transition: opacity 0.25s; }
-.explore video.incoming { opacity: 0; }   /* a new video stays invisible until it plays, then fades over the old one */
+/* page colour picker, top centre: the page takes the chosen colour (--paper); black inverts the page, then inverts
+   photos and videos back so they keep their real colours */
+.palette { position: fixed; top: 0.8rem; left: 50%; transform: translateX(-50%); z-index: 10; display: flex; gap: 8px; padding: 7px 9px; background: #fff; border-radius: 999px; }
+.palette button { position: relative; z-index: 1; width: 18px; height: 18px; border-radius: 50%; border: 1px solid rgba(0,0,0,0.2); background: var(--c); padding: 0; cursor: pointer; transition: transform 0.15s; }
+.palette button:hover { transform: scale(1.3); }
+/* one ring, which slides to the chosen colour */
+.palette .ring { position: absolute; left: 0; top: 0; width: 24px; height: 24px; box-sizing: border-box; border-radius: 50%; border: 2px solid #141414; pointer-events: none; transition: transform 0.3s cubic-bezier(0.3, 0.7, 0.3, 1); }
+html.dark body { background: #262626; }
+html.dark .page { filter: invert(1) hue-rotate(180deg); }   /* --paper is #D9D9D9 here, which inverts to #262626 */
+html.dark .page img, html.dark .page video, html.dark .page svg image { filter: invert(1) hue-rotate(180deg); }   /* images keep their real colours */
+html.dark .page img[src^="object_sweep/sweep"] { background: #fff; border-radius: 6px; }   /* plots are black ink: show them on a white card */
+@media print { .palette { display: none; } }
+/* full-screen wash in the current theme's pastel, behind the page; script sets its colour and opacity */
+#tint { position: fixed; inset: 0; z-index: -1; opacity: 0; pointer-events: none; transition: background 0.4s; }
+@media print { #tint { display: none; } }
+/* Fig. 4 stays pinned while the page scrolls through its track (height set by script); each SEG px flips to the next theme */
+.scrolly > .explore { position: sticky; top: max(1rem, calc(50vh - 220px)); }
+@media print { .scrolly { height: auto !important; } .scrolly > .explore { position: static; } }
+.explore .screen { position: relative; }   /* the videos are transparent: the page colour shows through */
+.explore video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; display: block; mix-blend-mode: multiply; transition: opacity 0.16s; }
+/* the videos are transparent, so they never overlap: the old one fades out, then the new one fades in */
+.explore video.incoming, .explore video.outgoing { opacity: 0; }
 .explore .screen { aspect-ratio: 1920 / 720; }   /* constant size: every grid video is 1920x720 (4x2 cells of 480x360), uncropped */
-.replay { position: absolute; bottom: 0.6em; left: 0.6em; width: 34px; height: 34px; border-radius: 50%; border: 0; background: var(--ink); color: #fff; display: grid; place-items: center; cursor: pointer; padding: 0; transition: opacity 0.6s; }
+.replay { position: absolute; bottom: 10px; left: 10px; z-index: 1; width: 34px; height: 34px; border-radius: 50%; border: 0; background: var(--ink); color: #fff; display: grid; place-items: center; cursor: pointer; padding: 0; transition: opacity 0.6s; }
 .replay .i-skip, .replay.skip .i-replay { display: none; }
 .replay.skip .i-skip { display: block; }
+.replay .i-skip { fill: currentColor; stroke: none; }
 .replay svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 /* the list spans the figure's height, so it can stay on screen (sticky) while Fig. 4 is in view */
 .themes { position: absolute; top: 0; bottom: 0; right: calc(100% + 3ch); }
-.themes ol { position: sticky; top: 2rem; list-style: none; margin: 0; padding: 0; display: grid; gap: 0.15em; justify-items: end; }
-.themes .sel { position: absolute; left: 0; top: 0; width: 7px; height: 7px; border-radius: 50%; background: var(--ink); pointer-events: none; transition: transform 0.35s cubic-bezier(0.3, 0.7, 0.3, 1), opacity 0.6s; }
-.themes ol:has(button:disabled) .sel { opacity: 0.3; }
-.themes button { font: inherit; font-size: 12px; color: var(--quiet); background: none; border: 0; padding: 0.15em 0.6ch; cursor: pointer; white-space: nowrap; display: flex; align-items: center; gap: 0.8ch; transition: opacity 0.6s, color 0.2s; }
-.themes button::after { content: ""; width: 7px; height: 7px; }   /* room for the moving selection dot (.sel) */
-/* the chosen theme is bold with the dot; the hovered one turns black */
+.themes ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.15em; justify-items: end; }
+.themes button { font: inherit; font-size: 12px; color: color-mix(in srgb, var(--quiet) 55%, var(--paper)); background: transparent; border: 0; border-radius: 999px; padding: 0.15em 1.2ch; cursor: pointer; white-space: nowrap; transition: opacity 0.6s, color 0.2s, background 0.25s; }
+/* the chosen theme is bold and black, the hovered one black, the rest dim */
 .themes button[aria-pressed="true"] { color: var(--ink); font-weight: 700; }
 .themes button.hot { color: var(--ink); }
 /* until the first run ends: shown, greyed out */
@@ -188,6 +206,8 @@ ol.refs li { margin-bottom: 0.4em; }
 </style>
 </head>
 <body>
+<div id="tint" aria-hidden="true"></div>
+<div class="palette" role="radiogroup" aria-label="Page colour"><button type="button" role="radio" data-colour="white" style="--c: #FFFFFF" aria-label="white" title="white"></button><button type="button" role="radio" data-colour="pink" style="--c: #FBE3EC" aria-label="pink" title="pink"></button><button type="button" role="radio" data-colour="blue" style="--c: #DCEFF5" aria-label="blue" title="blue"></button><button type="button" role="radio" data-colour="butter" style="--c: #FBF0D2" aria-label="butter" title="butter"></button><button type="button" role="radio" data-colour="sage" style="--c: #E6F2D9" aria-label="sage" title="sage"></button><button type="button" role="radio" data-colour="black" style="--c: #262626" aria-label="dark grey" title="dark grey"></button><span class="ring" aria-hidden="true"></span></div>
 
 <!-- Shared diagram parts. Fig. 2 and the Step figures all <use> these, so the encoder, the decoder and the
      heads are drawn once and look identical everywhere. Pre-norm layers, as in model.py (norm_first=True). -->
@@ -238,8 +258,8 @@ ol.refs li { margin-bottom: 0.4em; }
 
 <figure class="wide">
   <div class="row r3">
-    <div><div class="crop loose"><img src="demo_gifs/rectangle/rectangle_bathroom_0_build.gif" alt="Objects placed one by one on a rectangular table, bathroom theme"></div><div class="tag">(a) placement, one object at a time</div></div>
-    <div><div class="crop loose"><img src="demo_gifs/rectangle/rectangle_bathroom_0_spin.gif" alt="The finished bathroom table, turning"></div><div class="tag">(b) settled meshes after physics</div></div>
+    <div><div class="crop loose"><img src="demo_gifs/rectangle/rectangle_bathroom_0_build.webp" alt="Objects placed one by one on a rectangular table, bathroom theme"></div><div class="tag">(a) placement, one object at a time</div></div>
+    <div><div class="crop loose"><img src="demo_gifs/rectangle/rectangle_bathroom_0_spin.webp" alt="The finished bathroom table, turning"></div><div class="tag">(b) settled meshes after physics</div></div>
     <div><div class="crop loose"><img src="demo_gifs/rectangle/rectangle_bathroom_0_final.png" alt="Final bathroom table"></div><div class="tag">(c) final scene</div></div>
   </div>
   <figcaption>A rectangular table filled with the prompt "bathroom": 40 objects placed one at a time by the flow-matching model, then replaced with real meshes and settled in MuJoCo.</figcaption>
@@ -580,7 +600,7 @@ ol.refs li { margin-bottom: 0.4em; }
 <div class="step">
   <figure>
     <div class="row r2">
-      <img src="demo_gifs/stack on objects/stack-on-book_studying_0_build.gif" alt="Objects stacked on a book">
+      <img src="demo_gifs/stack on objects/stack-on-book_studying_0_build.webp" alt="Objects stacked on a book">
       <img src="demo_gifs/stack on objects/stack-on-book_studying_0_final.png" alt="Final stack on a book">
     </div>
   </figure>
@@ -631,7 +651,7 @@ ol.refs li { margin-bottom: 0.4em; }
 <!-- Step 10: physics -->
 <div class="step">
   <figure>
-    <img src="demo_gifs/rectangle/rectangle_bathroom_0_spin.gif" alt="Settled bathroom table">
+    <img src="demo_gifs/rectangle/rectangle_bathroom_0_spin.webp" alt="Settled bathroom table">
   </figure>
   <div class="txt">
     <h4>Physics settling</h4>
@@ -654,27 +674,28 @@ ol.refs li { margin-bottom: 0.4em; }
 
 <h3>A. Generalised tabletop placement with LLM scene steering</h3>
 
+<div class="scrolly" id="explore-track">
 <figure class="wide explore" id="explore">
   <div class="screen">
-    <button type="button" class="replay skip" aria-label="Skip to the finished tables" title="Skip to the finished tables"><svg class="i-replay" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66" /><path d="M20 4v5h-5" /></svg><svg class="i-skip" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6l7 6-7 6z M12 6l7 6-7 6z" /><path d="M20 5v14" /></svg></button>
+    <button type="button" class="replay skip" aria-label="Skip to the finished tables" title="Skip to the finished tables"><svg class="i-replay" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66" /><path d="M20 4v5h-5" /></svg><svg class="i-skip" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6l8 6-8 6z M12 6l8 6-8 6z" /></svg></button>
   </div>
   <nav class="themes" aria-label="Themes">
     <ol>
-      <li><button type="button" data-theme="bathroom" disabled>&ldquo;bathroom&rdquo;</button></li>
-      <li><button type="button" data-theme="birthday" disabled>&ldquo;birthday&rdquo;</button></li>
-      <li><button type="button" data-theme="cafe" disabled>&ldquo;cafe&rdquo;</button></li>
-      <li><button type="button" data-theme="dinner-party" disabled>&ldquo;dinner party&rdquo;</button></li>
-      <li><button type="button" data-theme="kitchen" disabled>&ldquo;kitchen&rdquo;</button></li>
-      <li><button type="button" data-theme="none" disabled>unconditioned</button></li>
-      <li><button type="button" data-theme="office" disabled>&ldquo;office&rdquo;</button></li>
-      <li><button type="button" data-theme="picnic" disabled aria-pressed="true">&ldquo;picnic&rdquo;</button></li>
-      <li><button type="button" data-theme="studying" disabled>&ldquo;studying&rdquo;</button></li>
-      <li><button type="button" data-theme="toys" disabled>&ldquo;toys&rdquo;</button></li>
-      <span class="sel" aria-hidden="true"></span>
+      <li><button type="button" data-theme="none" style="--c: #ECECEC" disabled aria-pressed="true">unconditioned</button></li>
+      <li><button type="button" data-theme="bathroom" style="--c: #DCEFF5" disabled>&ldquo;bathroom&rdquo;</button></li>
+      <li><button type="button" data-theme="birthday" style="--c: #FBE3EC" disabled>&ldquo;birthday&rdquo;</button></li>
+      <li><button type="button" data-theme="cafe" style="--c: #F1E6DA" disabled>&ldquo;cafe&rdquo;</button></li>
+      <li><button type="button" data-theme="dinner-party" style="--c: #EDE4F7" disabled>&ldquo;dinner party&rdquo;</button></li>
+      <li><button type="button" data-theme="kitchen" style="--c: #FBF0D2" disabled>&ldquo;kitchen&rdquo;</button></li>
+      <li><button type="button" data-theme="office" style="--c: #E1E8F5" disabled>&ldquo;office&rdquo;</button></li>
+      <li><button type="button" data-theme="picnic" style="--c: #E6F2D9" disabled>&ldquo;picnic&rdquo;</button></li>
+      <li><button type="button" data-theme="studying" style="--c: #E2F0EC" disabled>&ldquo;studying&rdquo;</button></li>
+      <li><button type="button" data-theme="toys" style="--c: #FFE6D6" disabled>&ldquo;toys&rdquo;</button></li>
     </ol>
   </nav>
-  <figcaption>&ldquo;Picnic&rdquo; on all 8 table shapes (seed 0): the model places one object at a time, then each box becomes a mesh and drops under gravity. Pick a theme to see its finished tables; &#8635; replays the generation.</figcaption>
+  <figcaption>All 8 table shapes, unconditioned (seed 0): the model places one object at a time, then each box becomes a mesh and drops under gravity. Scroll, or pick a theme, to flip through the finished tables; &#8635; replays the generation.</figcaption>
 </figure>
+</div>
 
 
 <h3>B. Collision-free filling, with a density–plausibility trade-off</h3>
@@ -758,22 +779,26 @@ ol.refs li { margin-bottom: 0.4em; }
 
 <script>
 // Fig. 3: placement plays once, then the finished tables spin (loop) in its place
-// Fig. 4: the "picnic" grid plays its generation once (starting when it scrolls into view), then spins and the theme
+// Fig. 4: the unconditioned grid plays its generation once (starting when it scrolls into view), then spins and the theme
 // list switches on. While a generation plays, the round button skips it (fast-forwards into the spin); otherwise it
 // replays the current theme's generation. Each new video fades in over the old one once it plays, so nothing flickers.
 (() => {
   const fig = document.getElementById('explore'), screen = fig.querySelector('.screen'), btn = fig.querySelector('.replay');
-  const buttons = [...fig.querySelectorAll('.themes button')], ol = fig.querySelector('.themes ol'), dot = fig.querySelector('.themes .sel');
-  const RATE = 4 / 3;   // generations are baked at 1.5x speed; they play at 2x
-  let current = 'picnic', video = null, ramp = null;
+  const buttons = [...fig.querySelectorAll('.themes button')], ol = fig.querySelector('.themes ol');
+  // transparent backgrounds: Safari plays HEVC with alpha (.mov), the others VP9 with alpha (.webm)
+  const ALPHA = /^((?!chrome|android|crios|fxios).)*safari/i.test(navigator.userAgent) ? 'mov' : 'webm';
+  let current = 'none', video = null, ramp = null;
   function show(name, generation, autoplay = true) {
     const v = document.createElement('video');
     Object.assign(v, { muted: true, playsInline: true, preload: 'auto', loop: !generation, className: 'incoming' });
     v.setAttribute('aria-label', generation ? 'The model fills each table shape, then the meshes settle in physics' : 'The finished tables spinning');
-    v.innerHTML = `<source src="explore/${name}.webm" type="video/webm"><source src="explore/${name}.mp4" type="video/mp4">`;
-    v.defaultPlaybackRate = v.playbackRate = generation ? RATE : 1;
+    v.src = `explore/${name}.${ALPHA}`;
     video = v;
-    v.addEventListener('playing', () => { v.classList.remove('incoming'); setTimeout(() => screen.querySelectorAll('video').forEach(x => x !== video && x.remove()), 300); }, { once: true });
+    v.addEventListener('playing', () => {
+      const old = [...screen.querySelectorAll('video')].filter(x => x !== v);
+      old.forEach(x => x.classList.add('outgoing'));
+      setTimeout(() => { old.forEach(x => x.remove()); v.classList.remove('incoming'); }, old.length ? 160 : 0);
+    }, { once: true });
     if (generation) v.addEventListener('ended', () => { if (video === v) spin(); });
     screen.insertBefore(v, btn);
     clearInterval(ramp); btn.classList.toggle('skip', generation);
@@ -792,20 +817,44 @@ ol.refs li { margin-bottom: 0.4em; }
     ramp = setInterval(() => { if (video !== v || v.ended) return clearInterval(ramp); v.playbackRate = Math.min(v.playbackRate * 1.5, 16); }, 60);
     if (v.paused) v.play().catch(() => {});
   });
-  // the selection dot slides to a theme's slot (each button keeps a 7px slot at its right, before its padding)
-  const moveDot = b => {
-    if (!b) return;
-    const pad = parseFloat(getComputedStyle(b).paddingRight);
-    dot.style.transform = `translate(${b.offsetLeft + b.offsetWidth - pad - 7}px, ${b.offsetTop + b.offsetHeight / 2 - 3.5}px)`;
+  function select(b) {
+    if (b.dataset.theme === current && !btn.classList.contains('skip')) return;
+    current = b.dataset.theme;
+    buttons.forEach(x => { x.setAttribute('aria-pressed', x === b); x.disabled = false; });
+    show(current + '_spin', false);
+    wash.style.background = shade(b.style.getPropertyValue('--c'));
+  }
+  // scrolling: segment k is the k-th theme in the list, top to bottom; the opening run is the first theme's
+  const track = document.getElementById('explore-track');
+  const SEG = () => Math.max(240, 0.35 * innerHeight);
+  const pinTop = () => parseFloat(getComputedStyle(fig).top);
+  const size = () => { track.style.height = fig.offsetHeight + buttons.length * SEG() + 'px'; };
+  let segment = 0;
+  // the page washes into the theme's pastel as the text above scrolls away, and back out as the text below comes in
+  const wash = document.getElementById('tint');
+  const shade = c => document.documentElement.classList.contains('dark') ? `color-mix(in srgb, ${c} 22%, #262626)` : c;   // dark grey page: a dark shade
+  wash.style.background = shade(buttons[0].style.getPropertyValue('--c'));
+  const tint = () => {
+    const p = pinTop() - track.getBoundingClientRect().top, range = track.offsetHeight - fig.offsetHeight;
+    const fadeIn = Math.max(pinTop(), 120), fadeOut = Math.max(innerHeight - pinTop() - fig.offsetHeight, 120);
+    wash.style.opacity = Math.max(0, Math.min(1, p / fadeIn, (range - p) / fadeOut));
+    wash.style.background = shade(buttons.find(x => x.getAttribute('aria-pressed') === 'true').style.getPropertyValue('--c'));   // follows the page colour picker too
   };
-  const chosen = () => buttons.find(x => x.getAttribute('aria-pressed') === 'true');
-  document.fonts.ready.then(() => moveDot(chosen())); addEventListener('resize', () => moveDot(chosen()));
-  buttons.forEach(b => {
+  const onScroll = () => {
+    tint();
+    const k = Math.max(0, Math.min(buttons.length - 1, Math.floor((pinTop() - track.getBoundingClientRect().top) / SEG())));
+    if (k === segment) return;
+    segment = k;
+    select(buttons[k]);
+  };
+  document.fonts.ready.then(size); addEventListener('resize', size); size();
+  addEventListener('scroll', () => requestAnimationFrame(onScroll), { passive: true });
+  buttons.forEach((b, i) => {
     b.addEventListener('pointerenter', () => { if (b.disabled) return; buttons.forEach(x => x.classList.toggle('hot', x === b)); });
-    b.addEventListener('click', () => {
-      current = b.dataset.theme;
-      buttons.forEach(x => x.setAttribute('aria-pressed', x === b)); moveDot(b);
-      show(current + '_spin', false);
+    b.addEventListener('click', () => {   // jump to the theme's segment, so scrolling carries on from there
+      segment = i;
+      scrollTo({ top: scrollY + track.getBoundingClientRect().top - pinTop() + (i + 0.5) * SEG(), behavior: 'instant' });
+      select(b);
     });
   });
   ol.addEventListener('pointerleave', () => buttons.forEach(x => x.classList.remove('hot')));
@@ -880,6 +929,24 @@ if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
   let k = 0;
   setInterval(() => { k = (k + 1) % SPIN.length; document.querySelectorAll('.cli-spark').forEach(el => { el.textContent = SPIN[k]; }); }, 120);
 }
+</script>
+<script>
+// page colour picker: remembered between visits
+(() => {
+  const buttons = [...document.querySelectorAll('.palette button')], ring = document.querySelector('.palette .ring');
+  const pick = name => {
+    const b = buttons.find(x => x.dataset.colour === name) || buttons[0];
+    buttons.forEach(x => x.setAttribute('aria-checked', x === b));
+    ring.style.transform = `translate(${b.offsetLeft - 3}px, ${b.offsetTop - 3}px)`;
+    document.documentElement.classList.toggle('dark', b.dataset.colour === 'black');
+    document.documentElement.style.setProperty('--paper', b.dataset.colour === 'black' ? '#D9D9D9' : b.style.getPropertyValue('--c'));
+    try { localStorage.setItem('report-colour', b.dataset.colour); } catch (e) {}
+    dispatchEvent(new Event('scroll'));   // Fig. 4's wash picks up the new page colour
+  };
+  buttons.forEach(b => b.addEventListener('click', () => pick(b.dataset.colour)));
+  let saved = 'white'; try { saved = localStorage.getItem('report-colour') || 'white'; } catch (e) {}
+  ring.style.transition = 'none'; pick(saved); ring.offsetWidth; ring.style.transition = '';   // no slide on load
+})();
 </script>
 </body>
 </html>
