@@ -1041,6 +1041,8 @@ html.dark .page .polaroid { filter: invert(1) hue-rotate(180deg); }   /* a photo
   // transparent backgrounds: Safari plays HEVC with alpha (.mov), the others VP9 with alpha (.webm)
   const ALPHA = /^((?!chrome|android|crios|fxios).)*safari/i.test(navigator.userAgent) ? 'mov' : 'webm';
   let current = 'none', video = null, ramp = null;
+  const CUT_S = 5;   // a generation is over this long before its clip ends: the spin takes over from there
+  const cutAt = v => v.duration > CUT_S ? v.duration - CUT_S : v.duration;
   // all the themes' generations start together the moment Fig. 4 is first reached and run on whether shown or not: one start (s,
   // page clock; a replay restarts just its theme), and the themes whose generation is over
   let start = null;
@@ -1058,16 +1060,18 @@ html.dark .page .polaroid { filter: invert(1) hue-rotate(180deg); }   /* a photo
     v.setAttribute('aria-label', generation ? 'The model fills each table shape, then the meshes settle in physics' : 'The finished tables spinning');
     v.dataset.clip = name; v.src = clip(name);
     if (from) v.addEventListener('loadedmetadata', () => {   // where it has got to in the background, or over already
-      if (from < v.duration) v.currentTime = from; else { done.add(name.replace(/_build$/, '')); if (video === v) spin(); }
+      if (from < cutAt(v)) v.currentTime = from; else over();
     }, { once: true });
     video = v;
+    let ended = false;
+    const over = () => { if (ended) return; ended = true; done.add(name.replace(/_build$/, '')); if (video === v) spin(); };
     v.addEventListener('playing', () => {
       if (video !== v) return;   // replaced before it started (a stale one must not clear the screen)
       const old = [...screen.querySelectorAll('video')].filter(x => x !== v);
       old.forEach(x => x.classList.add('outgoing'));
       setTimeout(() => { old.forEach(x => x.remove()); v.classList.remove('incoming'); }, old.length ? 160 : 0);
     }, { once: true });
-    if (generation) v.addEventListener('ended', () => { done.add(name.replace(/_build$/, '')); if (video === v) spin(); });
+    if (generation) { v.addEventListener('ended', over); v.addEventListener('timeupdate', () => { if (v.currentTime >= cutAt(v)) over(); }); }
     screen.insertBefore(v, btn);
     clearInterval(ramp); btn.classList.toggle('skip', generation);
     btn.setAttribute('aria-label', btn.title = generation ? 'Skip to the finished tables' : 'Replay the generation');
