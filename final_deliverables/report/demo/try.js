@@ -27,7 +27,7 @@ const HEAT_COLOURS = [[40, 60, 220, 0], [30, 170, 235, 130], [60, 215, 110, 170]
 let shape = { polygon: [], closed: false, obstacles: [], draft: [] }, hover = null   // obstacles: [{ polygon, h }]; draft: the obstacle being drawn
 let phase = 'draw', run = null, fast = false, recording = false, tool = 'table', theme = 'none'
 // while filling, the drawing zooms so the table sits left of the odds panel: px on the canvas = s * px drawn + (ox, oy)
-const ODDS_SHARE = 0.42                   // of the frame's width the odds panel takes, its margin included
+const ODDS_SHARE = 0.48                   // of the frame's width the odds panel takes, its margin included
 let zoom = { s: 1, ox: 0, oy: 0 }, zoomGoal = zoom
 
 // ---- the frame: the drawing, then the fill seen from above ----
@@ -40,8 +40,9 @@ function eventM(event) {
 function fitView() {                      // the table's box, fitted into the frame left of the odds panel
   const points = shape.polygon.map(toPx), xs = points.map(p => p[0]), ys = points.map(p => p[1]), margin = 0.06 * pad.height
   const w = Math.max(...xs) - Math.min(...xs), h = Math.max(...ys) - Math.min(...ys), room = pad.width * (1 - ODDS_SHARE) - 2 * margin
-  const s = Math.min(room / w, (pad.height - 2 * margin) / h, 2)
-  return { s, ox: margin + (room - s * w) / 2 - s * Math.min(...xs), oy: (pad.height - s * h) / 2 - s * Math.min(...ys) }
+  const below = 44 * (devicePixelRatio || 1), tall = pad.height - 2 * margin - below   // the buttons along the bottom
+  const s = Math.min(room / w, tall / h, 2)
+  return { s, ox: margin + (room - s * w) / 2 - s * Math.min(...xs), oy: margin + (tall - s * h) / 2 - s * Math.min(...ys) }
 }
 function outlinePath(g) { shape.polygon.map(toPx).forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath() }
 function boxPath(g, [x, y, , sx, sy, , , yaw]) {

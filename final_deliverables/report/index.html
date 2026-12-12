@@ -10,7 +10,7 @@
 <script>try { if (localStorage.getItem('report-colour') === 'black') document.documentElement.classList.add('dark'); } catch (e) {}</script>
 <script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
                                      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/" } }</script>
-<script type="module" src="demo/try.js?v=10"></script>
+<script type="module" src="demo/try.js?v=12"></script>
 <title>Learning to Stack: Autoregressive Flow-Matching Tabletop Arrangement</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@100..900&display=swap" rel="stylesheet">
@@ -251,20 +251,23 @@ ol.refs li { margin-bottom: 0.4em; }
    (odds, heatmap, boxes), then the 3D result in a polaroid; the controls below */
 /* the section holds still for a while as the page scrolls past (sticky in a taller track, sized by try.js), with the
    frame centred in the window */
-.try-track { margin: 0 0 1rem; }
-.try { position: sticky; display: grid; gap: 1.5ch; --side: min(520px, 68vh); --shade: color-mix(in srgb, var(--paper) 95%, #000); }   /* the frame's and the buttons' shade */
+/* Discussion: the text on the left, the demo on the right */
+.discuss { display: grid; grid-template-columns: 1fr 1fr; gap: 4ch; align-items: start; margin: 0 0 1rem; }
+.discuss .text { text-align: justify; hyphens: auto; }
+.discuss .text p { margin: 0 0 0.9em; }
+.try { position: sticky; display: grid; gap: 1.5ch; --side: min(100%, 68vh); --shade: color-mix(in srgb, var(--paper) 95%, #000); }   /* the frame's and the buttons' shade */
 @supports (color: oklch(from red l c h)) { .try { --shade: oklch(from var(--paper) calc(l - 0.04) calc(c * 1.25) h); } }
-.try .frame { position: relative; aspect-ratio: 1; width: 100%; max-width: var(--side); justify-self: center; border-radius: 28px;   /* concentric with the tool pill: its 16px radius + its 12px inset */
+.try .frame { position: relative; container-type: inline-size; aspect-ratio: 1; width: 100%; max-width: var(--side); justify-self: center; border-radius: 28px;   /* concentric with the tool pill: its 16px radius + its 12px inset */
                 background: var(--shade); overflow: hidden; }
 #try-pad { position: absolute; inset: 0; display: block; width: 100%; height: 100%; cursor: crosshair; touch-action: none; transition: opacity 0.5s; }
 .try .frame.filling #try-pad { cursor: default; }
 .try .frame.done #try-pad { pointer-events: none; }   /* the grid stays behind the polaroid */
-.try .odds { position: absolute; top: 12px; right: 12px; width: 38%;   /* as ODDS_SHARE in try.js, less its margin */
-             padding: 10px 12px; border-radius: 10px; font-size: 11px; line-height: 1.55;
+.try .odds { position: absolute; top: 12px; right: 12px; width: 44%;   /* as ODDS_SHARE in try.js, less its margin */
+             padding: 10px 12px; border-radius: 10px; font-size: 10px; line-height: 1.55;
              background: color-mix(in srgb, var(--paper) 90%, transparent); box-shadow: 0 2px 10px rgba(0,0,0,0.08); }
 .try .odds .head { font-weight: 600; margin-bottom: 4px; }
 .try .odds .head.sub { margin: 8px 0 2px; font-weight: 400; color: var(--quiet); }
-.try .odds .row { display: grid; grid-template-columns: 12ch 1fr 4ch; gap: 6px; align-items: center; }
+.try .odds .row { display: grid; grid-template-columns: 9ch 1fr 3.5ch; gap: 6px; align-items: center; }
 .try .odds .row span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .try .odds .row span:last-child { text-align: right; color: var(--quiet); }
 .try .odds .row.chosen { font-weight: 600; }
@@ -279,7 +282,7 @@ ol.refs li { margin-bottom: 0.4em; }
 .try .bar { width: 100%; max-width: var(--side); justify-self: center; display: flex; flex-wrap: wrap; align-items: center; gap: 1ch; font-size: 12px; }
 .try .bar + .bar { margin-top: -0.5ch; }
 .try .bar.hint { color: var(--quiet); opacity: 0.7; font-size: 11px; }
-.try .tools { position: absolute; bottom: 12px; right: 12px; z-index: 1; display: flex; flex-direction: column; gap: 8px; padding: 9px 7px; border-radius: 16px;   /* as .palette, stood on end */
+.try .tools { position: absolute; bottom: 12px; left: 12px; z-index: 1; display: flex; flex-direction: column; gap: 8px; padding: 9px 7px; border-radius: 16px;   /* as .palette, stood on end */
               background: var(--paper); transition: opacity 0.3s; }
 .try .frame:is(.filling, .done) .tools { opacity: 0; pointer-events: none; }
 .try .tools button { display: block; width: 18px; height: 18px; padding: 0; border-radius: 50%; background: transparent; transition: transform 0.15s; }
@@ -296,13 +299,14 @@ ol.refs li { margin-bottom: 0.4em; }
 .try button, .try select { font: inherit; font-size: 12px; color: var(--ink); background: var(--shade); border: 0; border-radius: 12px; padding: 3px 10px; cursor: pointer; }
 /* the buttons below the frame, centred, by phase: clear and go while drawing; one button while filling (three pulsing dots,
    a click skips the pauses) that turns into export (save GIF) when done, with a way back to the drawing */
-.try .controls { justify-content: center; align-items: flex-start; }
+.try .controls { position: absolute; bottom: 12px; left: 50%; transform: translateX(-50%); z-index: 2; display: flex; gap: 1ch; align-items: flex-end; font-size: 12px; }
+.try .controls button:not(.go) { background: var(--paper); }   /* on the frame's shade */
 .try [data-show] { display: none; }
 .try[data-phase="draw"] [data-show~="draw"], .try[data-phase="fill"] [data-show~="fill"], .try[data-phase="done"] [data-show~="done"] { display: revert; }
 .try[data-phase="draw"] .go-pill { display: flex; }
 .try .go { background: var(--ink); color: var(--paper); font-weight: 600; padding: 3px 16px; }
-.try .go-pill { flex-direction: column; border-radius: 12px; background: var(--ink); color: var(--paper); overflow: hidden; width: 8ch; transition: width 0.3s; }
-.try .go-pill.open { width: 34ch; }
+.try .go-pill { flex-direction: column-reverse; border-radius: 12px; background: var(--ink); color: var(--paper); overflow: hidden; width: 8ch; transition: width 0.3s; }
+.try .go-pill.open { width: min(30ch, 52cqw); }   /* clear of the tool pill in a narrow frame */
 .try .go-pill .go { background: transparent; }
 .try .go-pill .list { max-height: 0; overflow-y: auto; scrollbar-width: thin; transition: max-height 0.3s; }
 .try .go-pill.open .list { max-height: calc(3.5 * 24px); }   /* three and a half themes show; the rest scroll */
@@ -322,9 +326,9 @@ ol.refs li { margin-bottom: 0.4em; }
 .try-note { font-size: 12px; color: var(--quiet); text-align: center; }
 /* the result: an orthographic view of the table turning, in a polaroid that stays white in every page colour; it fades in
    over the frame once the fill is done */
-.try .snap { position: absolute; inset: 0; display: grid; place-items: center; opacity: 0; pointer-events: none; transition: opacity 0.6s; }
+.try .snap { position: absolute; inset: 0; padding-bottom: 44px; display: grid; place-items: center; opacity: 0; pointer-events: none; transition: opacity 0.6s; }
 .try .frame.done .snap { opacity: 1; pointer-events: auto; }
-.try .polaroid { width: 80%; aspect-ratio: 0.88; margin: 0;   /* 91% of the square frame's height; shape as POLAROID in try.js */
+.try .polaroid { width: 72%; aspect-ratio: 0.88; margin: 0;   /* 82% of the square frame's height, above the buttons; shape as POLAROID in try.js */
                  padding: 4% 4% 0; border-radius: 10px; display: flex; flex-direction: column; background: #fff;
                  box-shadow: 0 1px 2px rgba(0,0,0,0.12), 0 6px 18px rgba(0,0,0,0.12); transform: scale(0.97); transition: transform 0.6s; }
 .try .frame.done .polaroid { transform: none; }
@@ -335,6 +339,7 @@ ol.refs li { margin-bottom: 0.4em; }
 html.dark .page .polaroid { filter: invert(1) hue-rotate(180deg); }   /* a photo: real colours in dark mode too */
 
 @media (max-width: 760px) {
+  .discuss { grid-template-columns: 1fr; }
   .try .odds { width: 45%; }
   .cols { column-count: 1; }
   .step, .authors { grid-template-columns: 1fr; }
@@ -898,7 +903,13 @@ html.dark .page .polaroid { filter: invert(1) hue-rotate(180deg); }   /* a photo
 </div>
 
 <!-- ============================================================ -->
-<h2>Make your own</h2>
+<h2>Discussion</h2>
+<div class="discuss">
+<div class="text">
+  <p><span class="todo">[What worked: removal as data, LLM tilting rather than choosing, the geometry losses.]</span></p>
+  <p><span class="todo">[What did not: rare stacks, crowding past ~20 objects, box-to-mesh mismatch.]</span></p>
+  <p><b>Applications.</b> Our demo pairs the model with a language model: Claude steers its class odds. The model's output (boxes, supports and odds) is a compact, structured description of the scene, which LLMs could take as input for spatial reasoning specific to a task and an environment. The model is small and runs on a CPU, so it also suits edge computers and field or swarm robotics, where bandwidth and compute are scarce.</p>
+</div>
 <div class="try-track" id="try-track"><div class="try" id="try">
   <div class="frame" id="try-frame">
     <div class="tools" id="try-tools" role="radiogroup" aria-label="What a click draws">
@@ -914,30 +925,23 @@ html.dark .page .polaroid { filter: invert(1) hue-rotate(180deg); }   /* a photo
       <div class="key"><i class="model"></i>model alone <i class="theme"></i>with the theme · <span id="try-stop"></span></div>
     </aside>
     <div class="snap"><figure class="polaroid" id="try-polaroid"><div class="photo"><canvas id="try-3d" aria-label="The filled table in 3D"></canvas></div><figcaption id="try-caption">#BerkeleyCS180FinalProject2026</figcaption></figure></div>
-  </div>
-  <div class="bar controls">
-    <button type="button" id="try-clear" data-show="draw">clear</button>
-    <div class="go-pill" id="try-go-pill" data-show="draw">
-      <button type="button" id="try-go" class="go" disabled aria-expanded="false" aria-controls="try-themes">go</button>
-      <div class="list" id="try-themes" role="listbox" aria-label="Pick a theme to fill the table"></div>
+    <div class="controls">
+      <button type="button" id="try-clear" data-show="draw">clear</button>
+      <div class="go-pill" id="try-go-pill" data-show="draw">
+        <button type="button" id="try-go" class="go" disabled aria-expanded="false" aria-controls="try-themes">go</button>
+        <div class="list" id="try-themes" role="listbox" aria-label="Pick a theme to fill the table"></div>
+      </div>
+      <button type="button" id="try-run" class="go run" data-show="fill done">
+        <span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>
+        <svg class="export" aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3M7 8l5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>
+      </button>
+      <button type="button" id="try-again" data-show="done" aria-label="Back to the drawing" title="back to the drawing">↺</button>
     </div>
-    <button type="button" id="try-run" class="go run" data-show="fill done">
-      <span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>
-      <svg class="export" aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3M7 8l5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>
-    </button>
-    <button type="button" id="try-again" data-show="done" aria-label="Back to the drawing" title="back to the drawing">↺</button>
   </div>
   <div class="bar" id="try-status" aria-live="polite"></div>
   <div class="bar hint"><span class="legend"><i class="dot table"></i>table <i class="dot obstacle"></i>obstacle</span></div>
+  <p class="try-note">ONNX Runtime Web on your CPU · 9.4M parameters, 19 MB · no physics · limited meshes</p>
 </div></div>
-<p class="try-note">ONNX Runtime Web on your CPU · 9.4M parameters, 19 MB · no physics · limited meshes</p>
-
-<!-- ============================================================ -->
-<h2>Discussion</h2>
-<div class="cols">
-  <p><span class="todo">[What worked: removal as data, LLM tilting rather than choosing, the geometry losses.]</span></p>
-  <p><span class="todo">[What did not: rare stacks, crowding past ~20 objects, box-to-mesh mismatch.]</span></p>
-  <p><b>Applications.</b> Our demo pairs the model with a language model: Claude steers its class odds. The model's output (boxes, supports and odds) is a compact, structured description of the scene, which LLMs could take as input for spatial reasoning specific to a task and an environment. The model is small and runs on a CPU, so it also suits edge computers and field or swarm robotics, where bandwidth and compute are scarce.</p>
 </div>
 
 <h2 class="plain">Acknowledgments</h2>
@@ -1033,6 +1037,8 @@ html.dark .page .polaroid { filter: invert(1) hue-rotate(180deg); }   /* a photo
     wash.style.background = shade(buttons.find(x => x.getAttribute('aria-pressed') === 'true').style.getPropertyValue('--c'));   // follows the page colour picker too
     const page = document.documentElement.classList.contains('dark') ? '#262626' : 'var(--paper)';
     pill.style.background = op > 0 ? `color-mix(in srgb, ${wash.style.background} ${op * 100}%, ${page})` : '';   // the pill matches the screen under the wash too
+    pill.style.opacity = 1 - op; pill.style.visibility = op >= 1 ? 'hidden' : '';   // the pill fades out over Fig. 4 and back in after
+    pill.style.pointerEvents = op > 0.5 ? 'none' : '';
   };
   const onScroll = () => {
     tint();
