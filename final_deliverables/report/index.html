@@ -8,6 +8,9 @@
 <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
 <meta name="color-scheme" content="dark">
 <script>try { if (localStorage.getItem('report-colour') === 'black') document.documentElement.classList.add('dark'); } catch (e) {}</script>
+<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+                                     "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/" } }</script>
+<script type="module" src="demo/try.js"></script>
 <title>Learning to Stack: Autoregressive Flow-Matching Tabletop Arrangement</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@100..900&display=swap" rel="stylesheet">
@@ -242,7 +245,36 @@ ol.refs { font-size: 12px; padding-left: 4ch; }
 ol.refs li { margin-bottom: 0.4em; }
 .todo { color: var(--quiet); }
 
+/* "Try it": one rounded panel, a shade darker than the page: the drawing pad and the 3D view side by side, controls below */
+.try { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5ch; padding: 1.5ch; border-radius: 16px; margin: 0 0 1rem;
+       background: color-mix(in srgb, var(--paper) 95%, #000); }
+@supports (color: oklch(from red l c h)) { .try { background: oklch(from var(--paper) calc(l - 0.04) calc(c * 1.25) h); } }
+.try .pane { position: relative; aspect-ratio: 3 / 2; border-radius: 10px; background: var(--paper); overflow: hidden; }
+.try canvas { display: block; width: 100%; height: 100%; }
+#try-pad { cursor: crosshair; touch-action: none; }
+#try-photo { position: absolute; right: 8px; bottom: 8px; width: 30%; border-radius: 6px; pointer-events: none; }
+.try .bar { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 1ch; font-size: 12px; }
+.try .bar + .bar { justify-content: space-between; color: var(--quiet); margin-top: -0.5ch; }
+.try button, .try select { font: inherit; font-size: 12px; color: var(--ink); background: var(--paper); border: 0; border-radius: 12px; padding: 3px 10px; cursor: pointer; }
+#try-presets { display: contents; }
+#try-theme { max-width: 26ch; }
+.try label { margin-left: auto; }
+.try .go { background: var(--ink); color: var(--paper); font-weight: 600; padding: 3px 16px; }
+.try .go:disabled { opacity: 0.35; cursor: default; }
+#try-status { color: var(--ink); }
+.try-note { font-size: 12px; color: var(--quiet); }
+/* the result: an orthographic view of the table turning, in a polaroid that stays white in every page colour */
+.try .snap { aspect-ratio: 3 / 2; display: grid; place-items: center; }
+.try .polaroid { width: 56.67%; aspect-ratio: 0.85; margin: 0;   /* full height of the 3:2 frame: 0.85 x 2/3 */
+                 padding: 6% 6% 0; display: flex; flex-direction: column; background: #fff;
+                 box-shadow: 0 1px 2px rgba(0,0,0,0.12), 0 6px 18px rgba(0,0,0,0.12); transform: rotate(-1.5deg); }
+.try .polaroid .photo { aspect-ratio: 1; background: #EFEEEA; }
+.try .polaroid figcaption { flex: 1; display: grid; place-items: center; margin: 0; font-size: 12px; color: #141414; }
+.try .polaroid figcaption::before { content: none; }   /* not a numbered figure */
+html.dark .page .polaroid { filter: invert(1) hue-rotate(180deg); }   /* a photo: real colours in dark mode too */
+
 @media (max-width: 760px) {
+  .try { grid-template-columns: 1fr; }
   .cols { column-count: 1; }
   .step, .authors { grid-template-columns: 1fr; }
   .vgrid { grid-template-columns: 6ch 1fr; }
@@ -805,6 +837,24 @@ ol.refs li { margin-bottom: 0.4em; }
 </div>
 
 <!-- ============================================================ -->
+<h2>Try it</h2>
+<div class="try" id="try">
+  <div class="pane">
+    <canvas id="try-pad" aria-label="Drawing pad: left click places table corners, right click places obstacles"></canvas>
+    <img id="try-photo" alt="The photo this table comes from" hidden>
+  </div>
+  <div class="snap"><figure class="polaroid" id="try-polaroid"><div class="photo"><canvas id="try-3d" aria-label="The filled table in 3D"></canvas></div><figcaption id="try-caption">your table</figcaption></figure></div>
+  <div class="bar">
+    <span id="try-presets"></span><button type="button" id="try-clear">clear</button>
+    <label>theme <select id="try-theme"></select></label>
+    <button type="button" id="try-go" class="go" disabled>Fill</button>
+    <button type="button" id="try-gif" disabled>save GIF</button>
+  </div>
+  <div class="bar"><span><b>left click</b> table corner (click the first one to close) · <b>right click</b> obstacle (again to remove)</span><span id="try-status" aria-live="polite"></span></div>
+</div>
+<p class="try-note">The model runs in your browser, with ONNX Runtime Web on your own CPU. That is the 9.4M-parameter model, 19 MB, plus one 3D model per object type. Unlike the figures above, this version has no physics settling. Save GIF records one full turn of the table in its polaroid frame.</p>
+
+<!-- ============================================================ -->
 <h2>Discussion</h2>
 <div class="cols">
   <p><span class="todo">[What worked: removal as data, LLM tilting rather than choosing, the geometry losses.]</span></p>
@@ -814,7 +864,7 @@ ol.refs li { margin-bottom: 0.4em; }
 
 <h2 class="plain">Acknowledgments</h2>
 <div class="cols">
-  <p>We thank our TAs, Nithin and Hongsuk, and PhD students Mingliang Tang and CK Wolfe for their guidance and discussions.</p>
+  <p>We thank our TAs, Nithin and Hongsuk, and PhD students Mingliang Tang and CK Wolfe for their guidance and discussions. We also thank Kevin Ying (me) for designing this awesome website.</p>
 </div>
 
 <h2 class="plain">References</h2>
