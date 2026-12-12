@@ -10,7 +10,7 @@
 <script>try { if (localStorage.getItem('report-colour') === 'black') document.documentElement.classList.add('dark'); } catch (e) {}</script>
 <script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
                                      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/" } }</script>
-<script type="module" src="demo/try.js?v=8"></script>
+<script type="module" src="demo/try.js?v=10"></script>
 <title>Learning to Stack: Autoregressive Flow-Matching Tabletop Arrangement</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@100..900&display=swap" rel="stylesheet">
@@ -249,9 +249,13 @@ ol.refs li { margin-bottom: 0.4em; }
 
 /* "Try it": one rounded panel, a shade darker than the page, holding one frame: drawing first, then the fill step by step
    (odds, heatmap, boxes), then the 3D result in a polaroid; the controls below */
-.try { display: grid; gap: 1.5ch; margin: 0 0 1rem; --shade: color-mix(in srgb, var(--paper) 95%, #000); }   /* the frame's and the buttons' shade */
+/* the section holds still for a while as the page scrolls past (sticky in a taller track, sized by try.js), with the
+   frame centred in the window */
+.try-track { margin: 0 0 1rem; }
+.try { position: sticky; display: grid; gap: 1.5ch; --side: min(520px, 68vh); --shade: color-mix(in srgb, var(--paper) 95%, #000); }   /* the frame's and the buttons' shade */
 @supports (color: oklch(from red l c h)) { .try { --shade: oklch(from var(--paper) calc(l - 0.04) calc(c * 1.25) h); } }
-.try .frame { position: relative; aspect-ratio: 1; width: 100%; max-width: 640px; justify-self: center; border-radius: 10px; background: var(--shade); overflow: hidden; }
+.try .frame { position: relative; aspect-ratio: 1; width: 100%; max-width: var(--side); justify-self: center; border-radius: 28px;   /* concentric with the tool pill: its 16px radius + its 12px inset */
+                background: var(--shade); overflow: hidden; }
 #try-pad { position: absolute; inset: 0; display: block; width: 100%; height: 100%; cursor: crosshair; touch-action: none; transition: opacity 0.5s; }
 .try .frame.filling #try-pad { cursor: default; }
 .try .frame.done #try-pad { pointer-events: none; }   /* the grid stays behind the polaroid */
@@ -272,7 +276,7 @@ ol.refs li { margin-bottom: 0.4em; }
 .try .odds .key { margin-top: 8px; color: var(--quiet); }
 .try .odds .key i { position: static; display: inline-block; width: 10px; height: 7px; margin: 0 3px 0 6px; vertical-align: middle; }
 .try .odds .key i:first-child { margin-left: 0; }
-.try .bar { width: 100%; max-width: 640px; justify-self: center; display: flex; flex-wrap: wrap; align-items: center; gap: 1ch; font-size: 12px; }
+.try .bar { width: 100%; max-width: var(--side); justify-self: center; display: flex; flex-wrap: wrap; align-items: center; gap: 1ch; font-size: 12px; }
 .try .bar + .bar { margin-top: -0.5ch; }
 .try .bar.hint { color: var(--quiet); opacity: 0.7; font-size: 11px; }
 .try .tools { position: absolute; bottom: 12px; right: 12px; z-index: 1; display: flex; flex-direction: column; gap: 8px; padding: 9px 7px; border-radius: 16px;   /* as .palette, stood on end */
@@ -417,8 +421,8 @@ html.dark .page .polaroid { filter: invert(1) hue-rotate(180deg); }   /* a photo
 </div>
 
 <!-- ============================================================ -->
-<h2>Try it</h2>
-<div class="try" id="try">
+<h2>Make your own</h2>
+<div class="try-track" id="try-track"><div class="try" id="try">
   <div class="frame" id="try-frame">
     <div class="tools" id="try-tools" role="radiogroup" aria-label="What a click draws">
       <button type="button" role="radio" aria-checked="true" data-tool="table" aria-label="table" title="table"><i class="dot table"></i></button>
@@ -448,7 +452,7 @@ html.dark .page .polaroid { filter: invert(1) hue-rotate(180deg); }   /* a photo
   </div>
   <div class="bar" id="try-status" aria-live="polite"></div>
   <div class="bar hint"><span class="legend"><i class="dot table"></i>table <i class="dot obstacle"></i>obstacle</span></div>
-</div>
+</div></div>
 <p class="try-note">ONNX Runtime Web on your CPU · 9.4M parameters, 19 MB · no physics · limited meshes</p>
 
 <!-- ============================================================ -->

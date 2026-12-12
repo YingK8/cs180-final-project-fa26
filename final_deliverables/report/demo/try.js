@@ -67,9 +67,11 @@ function drawPad() {
   for (const key of ['s', 'ox', 'oy']) zoom[key] += (zoomGoal[key] - zoom[key]) * 0.15   // ease towards the goal
   g.setTransform(zoom.s, 0, 0, zoom.s, zoom.ox, zoom.oy)
   const x0 = -zoom.ox / zoom.s, x1 = (pad.width - zoom.ox) / zoom.s, y0 = -zoom.oy / zoom.s, y1 = (pad.height - zoom.oy) / zoom.s, step = GRID * k
-  g.strokeStyle = 'rgba(20,20,20,0.2)'; g.lineWidth = dpr / zoom.s   // 0.2: still seen as 1 px lines on a 1x screen
-  for (let x = Math.ceil(x0 / step) * step; x < x1; x += step) { g.beginPath(); g.moveTo(x, y0); g.lineTo(x, y1); g.stroke() }
-  for (let y = Math.ceil(y0 / step) * step; y < y1; y += step) { g.beginPath(); g.moveTo(x0, y); g.lineTo(x1, y); g.stroke() }
+  // crisp lines: a line one device pixel wide sits on a pixel's centre (half a pixel in), or it blurs over two at half strength
+  const crisp = zoom.s === 1 && Math.round(dpr) % 2 ? 0.5 : 0
+  g.strokeStyle = 'rgba(20,20,20,0.28)'; g.lineWidth = dpr / zoom.s
+  for (let x = Math.ceil(x0 / step) * step; x < x1; x += step) { g.beginPath(); g.moveTo(Math.round(x) + crisp, y0); g.lineTo(Math.round(x) + crisp, y1); g.stroke() }
+  for (let y = Math.ceil(y0 / step) * step; y < y1; y += step) { g.beginPath(); g.moveTo(x0, Math.round(y) + crisp); g.lineTo(x1, Math.round(y) + crisp); g.stroke() }
   if (phase === 'done') return finishPad()           // done: the grid only, behind the polaroid
   const points = shape.polygon.map(toPx)
   if (points.length) {
@@ -155,6 +157,16 @@ $('try-clear').onclick = () => {
   shape = { polygon: [], closed: false, obstacles: [], draft: [] }; toDraw(); setStatus('Click to place the table’s corners.')
 }
 addEventListener('resize', drawPad)
+// the scroll pause: the section is sticky, its frame's centre at the window's middle (below the colour pill), inside a
+// track taller than it by PAUSE of the window's height, as Fig. 4's
+const PAUSE = 0.4
+function holdStill() {
+  const section = $('try'), track = $('try-track')
+  const top = Math.max(56, innerHeight / 2 - frame.offsetTop - frame.offsetHeight / 2)
+  section.style.top = top + 'px'
+  track.style.height = section.offsetHeight + PAUSE * innerHeight + 'px'
+}
+addEventListener('resize', holdStill); new ResizeObserver(holdStill).observe($('try'))
 function setStatus(text) { status.textContent = text }
 function toDraw() { phase = 'draw'; run = null; zoom = zoomGoal = { s: 1, ox: 0, oy: 0 }; frame.classList.remove('filling', 'done'); $('try-odds').hidden = true; if (three) three.spinning = false; drawPad() }
 
