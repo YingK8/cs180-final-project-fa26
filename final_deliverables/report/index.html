@@ -1041,6 +1041,10 @@ html.dark .page .polaroid { filter: invert(1) hue-rotate(180deg); }   /* a photo
   const SEG = () => Math.max(240, 0.35 * innerHeight);
   const pinTop = () => parseFloat(getComputedStyle(fig).top);
   const size = () => {
+    fig.style.top = Math.max(56, (innerHeight - fig.offsetHeight) / 2) + 'px';   // centred in the window, clear of the colour pill
+    fig.querySelector('.themes').style.height = fig.querySelector('.screen').offsetHeight + 'px';   // the list centres on the videos
+    track.style.height = fig.offsetHeight + buttons.length * SEG() + 'px';
+  };
   let segment = 0;
   // the page washes into the theme's pastel as the text above scrolls away, and back out as the text below comes in
   const wash = document.getElementById('tint'), pill = document.querySelector('.palette');
