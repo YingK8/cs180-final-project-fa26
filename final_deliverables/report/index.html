@@ -194,8 +194,8 @@ html, body { background: #000; }
 /* arXiv-style watermark: one line of bold grey text up the left edge, fixed on screen (a strip turned a quarter turn:
    its width is the window's height, so the text sits centred on the edge) */
 .watermark { position: fixed; left: 1rem; top: 100vh; width: 100vh; display: flex; justify-content: center; transform: rotate(-90deg); transform-origin: top left; mix-blend-mode: multiply; pointer-events: none; user-select: none; }
-.watermark span { font-size: 28px; line-height: 1.25; font-weight: 700; letter-spacing: 0.02em; white-space: nowrap; color: #BDBDBD; }   /* grey multiplied onto whatever is behind: picks up the page colour and Fig. 4's wash */
-html.dark .watermark span { color: #3A3A3A; }
+.watermark a { text-decoration: none; pointer-events: auto; cursor: pointer; font-size: 28px; line-height: 1.25; font-weight: 700; letter-spacing: 0.02em; white-space: nowrap; color: #BDBDBD; }   /* grey multiplied onto whatever is behind: picks up the page colour and Fig. 4's wash */
+html.dark .watermark a { color: #3A3A3A; }
 html.dark .watermark { mix-blend-mode: screen; }   /* multiply on dark grey would vanish; screen lifts it the same way */
 @media (max-width: 1000px) { .watermark { display: none; } }   /* no room beside the text */
 #sheet { display: flow-root; min-height: 100%; border-radius: 16px; position: relative; z-index: 0; background: var(--paper); }   /* its own layer keeps #tint above the paper, below the text */
@@ -295,7 +295,7 @@ ol.refs li { margin-bottom: 0.4em; }
 
 <div id="scroller" tabindex="-1"><div id="sheet">
 <div id="tint" aria-hidden="true"></div>
-<div class="watermark" aria-hidden="true"><span>Group 45 #BerkeleyCS180FinalProject2026</span></div>
+<div class="watermark"><a href="https://cal-cs180.github.io/fa26/" target="_blank" rel="noopener">Group 45 #BerkeleyCS180FinalProject2026</a></div>
 <div class="page">
 
 <header>
