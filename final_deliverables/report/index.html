@@ -151,7 +151,7 @@ table caption { caption-side: bottom; text-align: left; font-size: 12px; color: 
 .themes ol:has(button:disabled) .sel { opacity: 0.3; }
 .themes button { font: inherit; font-size: 12px; color: var(--quiet); background: none; border: 0; padding: 0.15em 0.6ch; cursor: pointer; white-space: nowrap; display: flex; align-items: center; gap: 0.8ch; transition: opacity 0.6s, color 0.2s; }
 .themes button::after { content: ""; width: 7px; height: 7px; }   /* room for the moving selection dot (.sel) */
-/* the chosen theme stays bold; the hovered one turns black and the dot follows it */
+/* the chosen theme is bold with the dot; the hovered one turns black */
 .themes button[aria-pressed="true"] { color: var(--ink); font-weight: 700; }
 .themes button.hot { color: var(--ink); }
 /* until the first run ends: shown, greyed out */
@@ -801,14 +801,14 @@ ol.refs li { margin-bottom: 0.4em; }
   const chosen = () => buttons.find(x => x.getAttribute('aria-pressed') === 'true');
   document.fonts.ready.then(() => moveDot(chosen())); addEventListener('resize', () => moveDot(chosen()));
   buttons.forEach(b => {
-    b.addEventListener('pointerenter', () => { if (b.disabled) return; buttons.forEach(x => x.classList.toggle('hot', x === b)); moveDot(b); });
+    b.addEventListener('pointerenter', () => { if (b.disabled) return; buttons.forEach(x => x.classList.toggle('hot', x === b)); });
     b.addEventListener('click', () => {
       current = b.dataset.theme;
-      buttons.forEach(x => x.setAttribute('aria-pressed', x === b));
+      buttons.forEach(x => x.setAttribute('aria-pressed', x === b)); moveDot(b);
       show(current + '_spin', false);
     });
   });
-  ol.addEventListener('pointerleave', () => { buttons.forEach(x => x.classList.remove('hot')); moveDot(chosen()); });
+  ol.addEventListener('pointerleave', () => buttons.forEach(x => x.classList.remove('hot')));
   // keep the spin going: some browsers (Safari, low-power mode) pause looping videos and do not resume them
   let visible = false;
   new IntersectionObserver(es => { visible = es[0].isIntersecting; }).observe(screen);
