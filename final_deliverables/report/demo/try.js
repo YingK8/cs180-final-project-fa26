@@ -11,6 +11,7 @@ const INK = '#141414', ORANGE = '#D97757'
 const SPIN_RAD_S = 0.5                    // the finished table's turn
 const ELEVATION = 0.65                    // rad above the table the camera looks from
 const GIF = { width: 400, frames: 60, delayMs: 70, photoBg: '#EFEEEA' }   // one full turn in 4.2 s; photoBg as .polaroid .photo
+const POLAROID = { border: 0.04, ratio: 0.88, radius: 0.025 }   // shares of the card's width, as .try .polaroid
 
 // ---- presets: three shapes and the two demo photos (their tables measured by eye through a homography) ----
 const rounded = (w, d, r, n = 6) => [[1, 1], [-1, 1], [-1, -1], [1, -1]].flatMap(([sx, sy], k) =>
@@ -194,8 +195,6 @@ go.onclick = async () => {
     const { polygon, obstacles } = tableFrame()
     const table = fillModule.makeTable(polygon, obstacles)
     showTable(polygon, obstacles)
-    const theme = themeSelect.value === 'none' ? 'no theme' : themeSelect.value
-    $('try-caption').textContent = theme + ' …'
     const start = performance.now(), placed = []
     const result = await fillModule.fill(loaded, table, themeSelect.value, Math.floor(Math.random() * 2 ** 31), async ({ box, name, uid }) => {
       placed.push(name); setStatus(`${placed.length}. ${name.replaceAll('_', ' ')}`)
@@ -203,7 +202,6 @@ go.onclick = async () => {
       await new Promise(requestAnimationFrame)          // let the page draw between objects
     })
     three.spinning = true; gifButton.disabled = false
-    $('try-caption').textContent = `${theme} · ${result.boxes.length} objects`
     setStatus(`${result.boxes.length} objects in ${((performance.now() - start) / 1000).toFixed(1)} s. Drag to tilt; Fill again for another.`)
   } catch (error) { setStatus('Something went wrong: ' + error.message); console.error(error) }
   finally { busy = false; drawPad() }
@@ -215,27 +213,30 @@ gifButton.onclick = async () => {
   busy = true; gifButton.disabled = true; drawPad()
   try {
     const { GIFEncoder, quantize, applyPalette } = await import('https://cdn.jsdelivr.net/npm/gifenc@1.0.3/dist/gifenc.esm.js')
-    const { world, renderer, scene, camera } = three, W = GIF.width, margin = Math.round(W * 0.06), photo = W - 2 * margin, H = Math.round(W / 0.85)
+    const { world, renderer, scene, camera } = three, W = GIF.width, margin = Math.round(W * POLAROID.border), photo = W - 2 * margin, H = Math.round(W / POLAROID.ratio)
     const card = document.createElement('canvas'); card.width = W; card.height = H
     const g = card.getContext('2d', { willReadFrequently: true }), gif = GIFEncoder(), caption = $('try-caption').textContent, start = world.rotation.z
     three.spinning = false
     for (let k = 0; k < GIF.frames; k++) {
       world.rotation.z = start + 2 * Math.PI * k / GIF.frames
       renderer.render(scene, camera)                  // read back at once, before the buffer is cleared
-      g.fillStyle = '#fff'; g.fillRect(0, 0, W, H)
+      g.clearRect(0, 0, W, H); g.fillStyle = '#fff'; g.beginPath(); g.roundRect(0, 0, W, H, W * POLAROID.radius); g.fill()
       g.fillStyle = GIF.photoBg; g.fillRect(margin, margin, photo, photo)
       g.drawImage(view, margin, margin, photo, photo)
-      g.fillStyle = INK; g.font = '15px "Geist Mono", ui-monospace, monospace'; g.textAlign = 'center'; g.textBaseline = 'middle'
+      g.fillStyle = INK; g.font = '600 16px "Geist Mono", ui-monospace, monospace'; g.textAlign = 'center'; g.textBaseline = 'middle'
       g.fillText(caption, W / 2, (margin + photo + H) / 2)
-      const { data } = g.getImageData(0, 0, W, H), palette = quantize(data, 256)
-      gif.writeFrame(applyPalette(data, palette), W, H, { palette, delay: GIF.delayMs })
+      // 255 colours, plus one transparent entry for the rounded corners outside the card
+      const { data } = g.getImageData(0, 0, W, H), palette = quantize(data, 255), index = applyPalette(data, palette), clear = palette.length
+      for (let i = 0; i < index.length; i++) if (data[4 * i + 3] < 128) index[i] = clear
+      palette.push([0, 0, 0])
+      gif.writeFrame(index, W, H, { palette, delay: GIF.delayMs, transparent: true, transparentIndex: clear })
       setStatus(`Recording the GIF: ${k + 1} / ${GIF.frames}`)
       await new Promise(requestAnimationFrame)
     }
     gif.finish()
     const link = document.createElement('a')
     link.href = URL.createObjectURL(new Blob([gif.bytes()], { type: 'image/gif' }))
-    link.download = `table-${caption.split(' ·')[0].replaceAll(' ', '-')}.gif`; link.click()
+    link.download = `table-${themeSelect.value.replaceAll(' ', '-')}.gif`; link.click()
     setTimeout(() => URL.revokeObjectURL(link.href), 10000)
     world.rotation.z = start; setStatus('Saved the GIF.')
   } catch (error) { setStatus('Could not make the GIF: ' + error.message); console.error(error) }

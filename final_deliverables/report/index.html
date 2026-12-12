@@ -265,11 +265,11 @@ ol.refs li { margin-bottom: 0.4em; }
 .try-note { font-size: 12px; color: var(--quiet); }
 /* the result: an orthographic view of the table turning, in a polaroid that stays white in every page colour */
 .try .snap { aspect-ratio: 3 / 2; display: grid; place-items: center; }
-.try .polaroid { width: 56.67%; aspect-ratio: 0.85; margin: 0;   /* full height of the 3:2 frame: 0.85 x 2/3 */
-                 padding: 6% 6% 0; display: flex; flex-direction: column; background: #fff;
-                 box-shadow: 0 1px 2px rgba(0,0,0,0.12), 0 6px 18px rgba(0,0,0,0.12); transform: rotate(-1.5deg); }
+.try .polaroid { width: 58.67%; aspect-ratio: 0.88; margin: 0;   /* full height of the 3:2 frame: 0.88 x 2/3; as POLAROID in try.js */
+                 padding: 4% 4% 0; border-radius: 10px; display: flex; flex-direction: column; background: #fff;
+                 box-shadow: 0 1px 2px rgba(0,0,0,0.12), 0 6px 18px rgba(0,0,0,0.12); }
 .try .polaroid .photo { aspect-ratio: 1; background: #EFEEEA; }
-.try .polaroid figcaption { flex: 1; display: grid; place-items: center; margin: 0; font-size: 12px; color: #141414; }
+.try .polaroid figcaption { flex: 1; display: grid; place-items: center; margin: 0; font-size: 11px; font-weight: 600; color: #141414; }
 .try .polaroid figcaption::before { content: none; }   /* not a numbered figure */
 html.dark .page .polaroid { filter: invert(1) hue-rotate(180deg); }   /* a photo: real colours in dark mode too */
 
@@ -843,7 +843,7 @@ html.dark .page .polaroid { filter: invert(1) hue-rotate(180deg); }   /* a photo
     <canvas id="try-pad" aria-label="Drawing pad: left click places table corners, right click places obstacles"></canvas>
     <img id="try-photo" alt="The photo this table comes from" hidden>
   </div>
-  <div class="snap"><figure class="polaroid" id="try-polaroid"><div class="photo"><canvas id="try-3d" aria-label="The filled table in 3D"></canvas></div><figcaption id="try-caption">your table</figcaption></figure></div>
+  <div class="snap"><figure class="polaroid" id="try-polaroid"><div class="photo"><canvas id="try-3d" aria-label="The filled table in 3D"></canvas></div><figcaption id="try-caption">#BerkeleyCS180FinalProject2026</figcaption></figure></div>
   <div class="bar">
     <span id="try-presets"></span><button type="button" id="try-clear">clear</button>
     <label>theme <select id="try-theme"></select></label>
