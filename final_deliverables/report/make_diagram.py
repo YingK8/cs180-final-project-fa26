@@ -336,7 +336,7 @@ def heads(standalone):
                  'ℓ_c: model logit for class c; s_c: Claude’s score for c; n_c: copies of c already placed',
                  r'\tilde\ell_c=\ell_c+\lambda\log s_c-\rho\,n_c,\quad c\sim\mathrm{softmax}(\tilde\ell),\quad \lambda=2,\ \rho=1.5',
                  extra=' stroke-dasharray="5 3"', ex='tilted'))
-    s.append('<text x="450" y="435" text-anchor="middle" class="cli-spark" pointer-events="none">✻</text>')
+    s.append('<image href="claude_spark.gif" x="441" y="421" width="18" height="18" pointer-events="none"/>')   # the CLI spinner, baked as a GIF so it plays on phones
     s.append(text(466, 433, 'Claude Haiku (optional)', 'start', 'bold claudet'))
     s.append(wire((530, 481), (530, 500)) + text(530, 513, 'sample c ~ p′(c)') + wire((530, 520), (530, 539)))
     s.append(box(430, 540, 200, 40, 'head', [('Support head', 'bold'), ('p(s): B×(n+1)', 'q sm')],
