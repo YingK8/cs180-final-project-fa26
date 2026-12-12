@@ -261,7 +261,7 @@ ol.refs li { margin-bottom: 0.4em; }
 @supports (color: oklch(from red l c h)) { .try { --shade: oklch(from var(--paper) calc(l - 0.04) calc(c * 1.25) h); } }
 .try .frame { position: relative; container-type: inline-size; aspect-ratio: 1; width: 100%; max-width: var(--side); justify-self: center; border-radius: 28px;   /* concentric with the tool pill: its 16px radius + its 12px inset */
                 background: var(--shade); overflow: hidden; }
-/* a large faint label so the drawing area reads as something to try; it fades on hover and once drawing starts */
+/* a large faint TRY so the drawing area reads as something to try; it fades on hover and once drawing starts */
 .try .big { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; font-size: 22cqw; font-weight: 700; letter-spacing: 0.08em;
             color: var(--ink); opacity: 0.09; transition: opacity 0.4s; }
 .try .frame:hover .big, .try .frame.drawn .big, .try:not([data-phase="draw"]) .big { opacity: 0; }
@@ -926,7 +926,7 @@ html.dark .page .polaroid { filter: invert(1) hue-rotate(180deg); }   /* a photo
       <button type="button" role="radio" aria-checked="true" data-tool="table" aria-label="table" title="table"><i class="dot table"></i></button>
       <button type="button" role="radio" aria-checked="false" data-tool="obstacle" aria-label="obstacle" title="obstacle"><i class="dot obstacle"></i></button>
     </div>
-    <div class="big" aria-hidden="true">DEMO</div>
+    <div class="big" aria-hidden="true">TRY</div>
     <canvas id="try-pad" aria-label="Drawing pad: left click places table corners, right click places obstacles; the fill is shown here step by step"></canvas>
     <aside class="odds" id="try-odds" hidden aria-live="polite">
       <div class="head" id="try-next"></div>
