@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#000000">
 <title>Learning to Stack: Autoregressive Flow-Matching Tabletop Arrangement</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@100..900&display=swap" rel="stylesheet">
@@ -39,7 +40,7 @@ h3 { font-size: 13px; font-weight: 600; font-style: italic; margin: 2rem 0 0.75r
 p { margin: 0 0 0.9em; }
 
 figure { margin: 0; break-inside: avoid; }
-figure img, figure video { width: 100%; display: block; mix-blend-mode: multiply; }
+figure img, figure video { width: 100%; display: block; mix-blend-mode: normal; }
 figcaption { font-size: 12px; line-height: 1.6; color: var(--quiet); margin-top: 0.6em; }
 figcaption::before { counter-increment: fig; content: "Fig. " counter(fig) ". "; color: var(--ink); font-weight: 600; }
 .wide { margin: 2.5rem 0; }
@@ -139,10 +140,14 @@ table caption { caption-side: bottom; text-align: left; font-size: 12px; color: 
 .explore { position: relative; }
 /* page colour picker, top centre: the page takes the chosen colour (--paper); black inverts the page, then inverts
    photos and videos back so they keep their real colours */
-.palette { position: fixed; top: 0.8rem; left: 50%; transform: translateX(-50%); z-index: 10; display: flex; gap: 8px; padding: 7px 9px; background: #fff; border-radius: 999px; }
-.palette button { position: relative; z-index: 1; width: 18px; height: 18px; border-radius: 50%; border: 1px solid rgba(0,0,0,0.2); background: var(--c); padding: 0; cursor: pointer; transition: transform 0.15s; }
-.palette button:hover { transform: scale(1.3); }
+.palette { position: fixed; top: 0.8rem; left: 50%; transform: translateX(-50%); z-index: 10; display: flex; gap: 8px; padding: 7px 9px; background: #fff; border-radius: 16px; }
+.palette button[data-colour] { position: relative; z-index: 1; width: 18px; height: 18px; border-radius: 50%; border: 1px solid rgba(0,0,0,0.2); background: var(--c); padding: 0; cursor: pointer; transition: transform 0.15s; }
+.palette button[data-colour]:hover { transform: scale(1.3); }
 /* one ring, which slides to the chosen colour */
+.totop { position: absolute; top: 0; left: calc(100% + 8px); z-index: 10; width: 32px; height: 32px; border-radius: 16px; border: 0; padding: 0; font: inherit; background: #141414; color: #fff; cursor: pointer; display: grid; place-items: center; transition: transform 0.15s; }
+.totop:hover { transform: scale(1.1); }
+.totop svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+@media print { .totop { display: none; } }
 .palette .ring { position: absolute; left: 0; top: 0; width: 24px; height: 24px; box-sizing: border-box; border-radius: 50%; border: 2px solid #141414; pointer-events: none; transition: transform 0.3s cubic-bezier(0.3, 0.7, 0.3, 1); }
 html.dark body { background: #262626; }
 html.dark .page { filter: invert(1) hue-rotate(180deg); }   /* --paper is #D9D9D9 here, which inverts to #262626 */
@@ -150,13 +155,19 @@ html.dark .page img, html.dark .page video, html.dark .page svg image { filter: 
 html.dark .page img[src^="object_sweep/sweep"] { background: #fff; border-radius: 6px; }   /* plots are black ink: show them on a white card */
 @media print { .palette { display: none; } }
 /* full-screen wash in the current theme's pastel, behind the page; script sets its colour and opacity */
+/* viewport frame, as on the portfolio: the page is a rounded rectangle on black; theme-color paints the browser bar black */
+#frame { position: fixed; inset: 0; z-index: 20; pointer-events: none; border-radius: 16px; box-shadow: 0 0 0 40px #000; }
+html { background: #000; scrollbar-width: none; }   /* page still scrolls; the bar is hidden */
+html::-webkit-scrollbar { display: none; }
+body { display: flow-root; min-height: 100vh; border-radius: 16px; position: relative; z-index: 0; }   /* rounded ends show when the page springs past top or bottom; its own layer keeps #tint above the page colour */   /* keeps .page's margins inside the body, so no black shows above or below it */
+@media print { #frame { display: none; } html { background: none; } }
 #tint { position: fixed; inset: 0; z-index: -1; opacity: 0; pointer-events: none; transition: background 0.4s; }
 @media print { #tint { display: none; } }
 /* Fig. 4 stays pinned while the page scrolls through its track (height set by script); each SEG px flips to the next theme */
 .scrolly > .explore { position: sticky; top: max(1rem, calc(50vh - 220px)); }
 @media print { .scrolly { height: auto !important; } .scrolly > .explore { position: static; } }
 .explore .screen { position: relative; }   /* the videos are transparent: the page colour shows through */
-.explore video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; display: block; mix-blend-mode: multiply; transition: opacity 0.16s; }
+.explore video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; display: block; mix-blend-mode: normal; transition: opacity 0.16s; }
 /* the videos are transparent, so they never overlap: the old one fades out, then the new one fades in */
 .explore video.incoming, .explore video.outgoing { opacity: 0; }
 .explore .screen { aspect-ratio: 1920 / 720; }   /* constant size: every grid video is 1920x720 (4x2 cells of 480x360), uncropped */
@@ -184,7 +195,7 @@ html.dark .page img[src^="object_sweep/sweep"] { background: #fff; border-radius
 .stackv video { grid-area: 1 / 1; }
 .cols5 { display: grid; grid-template-columns: repeat(5, 1fr); text-align: center; font-size: 11px; color: var(--quiet); padding-bottom: 0.3em; }
 .crop { position: relative; overflow: hidden; aspect-ratio: 58 / 37; }
-.crop img { position: absolute; width: 124.14%; max-width: none; left: -12.07%; top: -16.22%; mix-blend-mode: multiply; }
+.crop img { position: absolute; width: 124.14%; max-width: none; left: -12.07%; top: -16.22%; mix-blend-mode: normal; }
 .crop.loose { aspect-ratio: 3 / 2; }
 .crop.loose img { width: 120%; left: -10%; top: -12.5%; }
 
@@ -206,8 +217,9 @@ ol.refs li { margin-bottom: 0.4em; }
 </style>
 </head>
 <body>
+<div id="frame" aria-hidden="true"></div>
 <div id="tint" aria-hidden="true"></div>
-<div class="palette" role="radiogroup" aria-label="Page colour"><button type="button" role="radio" data-colour="white" style="--c: #FFFFFF" aria-label="white" title="white"></button><button type="button" role="radio" data-colour="pink" style="--c: #FBE3EC" aria-label="pink" title="pink"></button><button type="button" role="radio" data-colour="blue" style="--c: #DCEFF5" aria-label="blue" title="blue"></button><button type="button" role="radio" data-colour="butter" style="--c: #FBF0D2" aria-label="butter" title="butter"></button><button type="button" role="radio" data-colour="sage" style="--c: #E6F2D9" aria-label="sage" title="sage"></button><button type="button" role="radio" data-colour="black" style="--c: #262626" aria-label="dark grey" title="dark grey"></button><span class="ring" aria-hidden="true"></span></div>
+<div class="palette" role="radiogroup" aria-label="Page colour"><button type="button" role="radio" data-colour="white" style="--c: #FFFFFF" aria-label="white" title="white"></button><button type="button" role="radio" data-colour="pink" style="--c: #FBE3EC" aria-label="pink" title="pink"></button><button type="button" role="radio" data-colour="blue" style="--c: #DCEFF5" aria-label="blue" title="blue"></button><button type="button" role="radio" data-colour="butter" style="--c: #FBF0D2" aria-label="butter" title="butter"></button><button type="button" role="radio" data-colour="sage" style="--c: #E6F2D9" aria-label="sage" title="sage"></button><button type="button" role="radio" data-colour="black" style="--c: #262626" aria-label="dark grey" title="dark grey"></button><span class="ring" aria-hidden="true"></span><button type="button" class="totop" aria-label="Back to top" title="Back to top" onclick="window.scrollTo({ top: 0, behavior: 'smooth' })"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7" /></svg></button></div>
 
 <!-- Shared diagram parts. Fig. 2 and the Step figures all <use> these, so the encoder, the decoder and the
      heads are drawn once and look identical everywhere. Pre-norm layers, as in model.py (norm_first=True). -->
@@ -248,9 +260,9 @@ ol.refs li { margin-bottom: 0.4em; }
 <header>
   <h1>Learning to Stack: Autoregressive Flow-Matching Tabletop Arrangement</h1>
   <div class="authors">
+    <div><b><a href="#">Grant Luo</a>*</b><span class="aff">EECS, UC Berkeley</span></div>
     <div><b><a href="https://yingk8.github.io/Portfoliowebsite/">Kevin Ying</a>*</b><span class="aff">EECS, UC Berkeley</span></div>
     <div><b><a href="#">Tim Nguyen</a>*</b><span class="aff">EECS, UC Berkeley</span></div>
-    <div><b><a href="#">Grant Luo</a>*</b><span class="aff">EECS, UC Berkeley</span></div>
     <div><b><a href="#">Yoko Furukawa</a>*</b><span class="aff"><span class="todo">[Dept.]</span>, UC Berkeley</span></div>
   </div>
   <div class="equal">*Equal contribution.</div>
@@ -933,7 +945,7 @@ if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
 <script>
 // page colour picker: remembered between visits
 (() => {
-  const buttons = [...document.querySelectorAll('.palette button')], ring = document.querySelector('.palette .ring');
+  const buttons = [...document.querySelectorAll('.palette button[data-colour]')], ring = document.querySelector('.palette .ring');
   const pick = name => {
     const b = buttons.find(x => x.dataset.colour === name) || buttons[0];
     buttons.forEach(x => x.setAttribute('aria-checked', x === b));
