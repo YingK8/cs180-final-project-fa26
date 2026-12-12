@@ -101,17 +101,18 @@ details.more summary:hover { color: var(--ink); }
 svg .cli-spark { fill: #D97757; font-size: 17px; font-family: 'Apple Symbols', 'Segoe UI Symbol', sans-serif; }
 svg .blk { cursor: help; }
 svg .blk:hover rect, svg .blk:hover circle, svg .blk:hover .bus { stroke-width: 2.4; }
-#tip { position: fixed; z-index: 10; max-width: 64ch; padding: 0.7em 1ch; background: #FAFAFA; box-shadow: 0 3px 14px rgba(0,0,0,0.14);
+#tip { position: fixed; z-index: 10; width: max-content; max-width: 48ch; padding: 0.4em 0.8ch; line-height: 1.35; background: #FAFAFA; box-shadow: 0 3px 14px rgba(0,0,0,0.14);
        font-size: 12px; line-height: 1.55; pointer-events: none; display: none; }
 #tip .m { overflow-x: auto; }
-#tip .m .katex-display, #tip .m .katex-display > .katex { text-align: left; margin: 0.2em 0; }
+#tip .m .katex-display, #tip .m .katex-display > .katex { text-align: left; margin: 0.1em 0; }
+#tip .m .katex { font-size: 1em; }
 #tip .w { color: var(--quiet); }
-#tip .x { margin-top: 0.6em; padding-top: 0.5em; box-shadow: 0 -1px 0 #E0E0E0; }
+#tip .x { margin-top: 0.35em; padding-top: 0.3em; box-shadow: 0 -1px 0 #E0E0E0; }
 #tip .x pre { font: inherit; font-size: 10.5px; line-height: 1.4; margin: 0.3em 0 0; white-space: pre; }
 #tip .car { overflow: hidden; }
-#tip .track { display: flex; transition: transform 0.5s ease; }
+#tip .track { display: flex; transition: transform 0.35s ease; }
 #tip .slide { flex: 0 0 100%; min-width: 0; overflow: hidden; }
-#tip .x .pic { width: 78px; height: 44px; margin: 0.4em 0.6ch 0 0; }
+#tip .x .pic { width: 70px; height: 40px; margin: 0.2em 0.6ch 0 0; }
 #tip .x .pic circle { fill: #141414; } #tip .x .pic line { stroke: #141414; stroke-width: 0.9; }
 @media print { #tip { display: none !important; } }
 
@@ -261,8 +262,7 @@ ol.refs li { margin-bottom: 0.4em; }
       <clipPath id="uiClip"><rect x="906" y="77" width="150" height="109" rx="3"/></clipPath></defs>
     <!-- every block's top is at y = 60; the photo, transformer, physics and result share its height too -->
     <image href="pipeline_input.jpg" x="20" y="60" width="176" height="132" clip-path="url(#photoClip)" preserveAspectRatio="xMidYMid slice"/>
-    <rect x="20" y="60" width="176" height="132" rx="14" class="box" fill="none"/>
-    <circle cx="182" cy="178" r="8" fill="#FFFFFF"/>
+        <circle cx="182" cy="178" r="8" fill="#FFFFFF"/>
     <text x="108" y="210" text-anchor="middle" class="q sm">captured photo</text>
     <line x1="196" y1="86" x2="231" y2="86" class="ln" marker-end="url(#ar)"/>
     <rect x="232" y="60" width="176" height="52" rx="6" class="box" fill="#E6E6E6"/>
@@ -292,7 +292,7 @@ ol.refs li { margin-bottom: 0.4em; }
     <text x="816" y="122" text-anchor="middle" fill="#FFFFFF" style="fill:#FFFFFF">Physics sim</text>
     <text x="816" y="139" text-anchor="middle" fill="#FFFFFF" style="fill:#FFFFFF">+ mesh selection</text>
     <line x1="880" y1="126" x2="901" y2="126" class="ln" marker-end="url(#ar)"/>
-    <rect x="902" y="60" width="158" height="132" rx="10" class="box" fill="#FFFFFF" style="stroke-width: 2.6"/>
+    <rect x="902" y="60" width="158" height="132" rx="10" fill="#FFFFFF"/>
     <circle cx="914" cy="68.5" r="2.5" fill="#C8C8C8"/><circle cx="922" cy="68.5" r="2.5" fill="#C8C8C8"/><circle cx="930" cy="68.5" r="2.5" fill="#C8C8C8"/>
     <image href="pipeline_output.png" x="906" y="77" width="150" height="109" clip-path="url(#uiClip)"/>
     <rect x="998" y="63" width="7" height="2.8" fill="#D97757" transform="rotate(60 1001 65)"/><rect x="905" y="51" width="7" height="2.8" fill="#E8B23A" transform="rotate(-12 909 52)"/><rect x="1002" y="70" width="7" height="2.8" fill="#4C8BF5" transform="rotate(-47 1005 72)"/><rect x="958" y="69" width="7" height="2.8" fill="#3DBE8B" transform="rotate(22 962 70)"/><rect x="985" y="56" width="7" height="2.8" fill="#E2557A" transform="rotate(-72 989 57)"/><rect x="1015" y="49" width="7" height="2.8" fill="#8C6BE0" transform="rotate(-29 1018 50)"/><rect x="1043" y="64" width="7" height="2.8" fill="#D97757" transform="rotate(-35 1047 66)"/><rect x="1019" y="34" width="7" height="2.8" fill="#E8B23A" transform="rotate(38 1023 35)"/><rect x="920" y="31" width="7" height="2.8" fill="#4C8BF5" transform="rotate(-74 924 32)"/><rect x="933" y="40" width="7" height="2.8" fill="#3DBE8B" transform="rotate(-33 937 41)"/><rect x="1037" y="43" width="7" height="2.8" fill="#E2557A" transform="rotate(-25 1040 45)"/><rect x="985" y="60" width="7" height="2.8" fill="#8C6BE0" transform="rotate(-23 988 62)"/><rect x="929" y="73" width="7" height="2.8" fill="#D97757" transform="rotate(-25 932 75)"/><rect x="1051" y="70" width="7" height="2.8" fill="#E8B23A" transform="rotate(1 1055 71)"/><rect x="904" y="49" width="7" height="2.8" fill="#4C8BF5" transform="rotate(-38 907 50)"/><rect x="942" y="45" width="7" height="2.8" fill="#3DBE8B" transform="rotate(75 945 47)"/><rect x="901" y="60" width="7" height="2.8" fill="#E2557A" transform="rotate(11 905 62)"/><rect x="911" y="46" width="7" height="2.8" fill="#8C6BE0" transform="rotate(3 914 48)"/><rect x="975" y="44" width="7" height="2.8" fill="#D97757" transform="rotate(48 979 46)"/><rect x="974" y="38" width="7" height="2.8" fill="#E8B23A" transform="rotate(-10 978 40)"/><rect x="1053" y="32" width="7" height="2.8" fill="#4C8BF5" transform="rotate(16 1056 33)"/><rect x="1032" y="31" width="7" height="2.8" fill="#3DBE8B" transform="rotate(32 1036 33)"/>
@@ -739,7 +739,7 @@ function showTip(e) {
     const track = tip.querySelector('.track'), n = track ? track.children.length : 0;
     let i = 0;
     if (n > 1 && !matchMedia('(prefers-reduced-motion: reduce)').matches)
-      carousel = setInterval(() => { i = (i + 1) % n; track.style.transform = `translateX(${-100 * i}%)`; }, 2000);
+      carousel = setInterval(() => { i = (i + 1) % n; track.style.transform = `translateX(${-100 * i}%)`; }, 1500);
   }
   tip.style.display = 'block';
   const x = Math.min(e.clientX + 14, innerWidth - tip.offsetWidth - 8), y = e.clientY + 18;
