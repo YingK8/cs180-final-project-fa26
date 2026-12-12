@@ -421,41 +421,6 @@ html.dark .page .polaroid { filter: invert(1) hue-rotate(180deg); }   /* a photo
 </div>
 
 <!-- ============================================================ -->
-<h2>Make your own</h2>
-<div class="try-track" id="try-track"><div class="try" id="try">
-  <div class="frame" id="try-frame">
-    <div class="tools" id="try-tools" role="radiogroup" aria-label="What a click draws">
-      <button type="button" role="radio" aria-checked="true" data-tool="table" aria-label="table" title="table"><i class="dot table"></i></button>
-      <button type="button" role="radio" aria-checked="false" data-tool="obstacle" aria-label="obstacle" title="obstacle"><i class="dot obstacle"></i></button>
-    </div>
-    <canvas id="try-pad" aria-label="Drawing pad: left click places table corners, right click places obstacles; the fill is shown here step by step"></canvas>
-    <aside class="odds" id="try-odds" hidden aria-live="polite">
-      <div class="head" id="try-next"></div>
-      <div id="try-odds-rows"></div>
-      <div class="head sub">rests on</div>
-      <div id="try-support"></div>
-      <div class="key"><i class="model"></i>model alone <i class="theme"></i>with the theme · <span id="try-stop"></span></div>
-    </aside>
-    <div class="snap"><figure class="polaroid" id="try-polaroid"><div class="photo"><canvas id="try-3d" aria-label="The filled table in 3D"></canvas></div><figcaption id="try-caption">#BerkeleyCS180FinalProject2026</figcaption></figure></div>
-  </div>
-  <div class="bar controls">
-    <button type="button" id="try-clear" data-show="draw">clear</button>
-    <div class="go-pill" id="try-go-pill" data-show="draw">
-      <button type="button" id="try-go" class="go" disabled aria-expanded="false" aria-controls="try-themes">go</button>
-      <div class="list" id="try-themes" role="listbox" aria-label="Pick a theme to fill the table"></div>
-    </div>
-    <button type="button" id="try-run" class="go run" data-show="fill done">
-      <span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>
-      <svg class="export" aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3M7 8l5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>
-    </button>
-    <button type="button" id="try-again" data-show="done" aria-label="Back to the drawing" title="back to the drawing">↺</button>
-  </div>
-  <div class="bar" id="try-status" aria-live="polite"></div>
-  <div class="bar hint"><span class="legend"><i class="dot table"></i>table <i class="dot obstacle"></i>obstacle</span></div>
-</div></div>
-<p class="try-note">ONNX Runtime Web on your CPU · 9.4M parameters, 19 MB · no physics · limited meshes</p>
-
-<!-- ============================================================ -->
 <h2>Methodology</h2>
 
 <figure class="wide">
@@ -931,6 +896,41 @@ html.dark .page .polaroid { filter: invert(1) hue-rotate(180deg); }   /* a photo
     <p>The best judged trade-off is at about 20 objects. <span class="todo">[edit]</span></p>
   </div>
 </div>
+
+<!-- ============================================================ -->
+<h2>Make your own</h2>
+<div class="try-track" id="try-track"><div class="try" id="try">
+  <div class="frame" id="try-frame">
+    <div class="tools" id="try-tools" role="radiogroup" aria-label="What a click draws">
+      <button type="button" role="radio" aria-checked="true" data-tool="table" aria-label="table" title="table"><i class="dot table"></i></button>
+      <button type="button" role="radio" aria-checked="false" data-tool="obstacle" aria-label="obstacle" title="obstacle"><i class="dot obstacle"></i></button>
+    </div>
+    <canvas id="try-pad" aria-label="Drawing pad: left click places table corners, right click places obstacles; the fill is shown here step by step"></canvas>
+    <aside class="odds" id="try-odds" hidden aria-live="polite">
+      <div class="head" id="try-next"></div>
+      <div id="try-odds-rows"></div>
+      <div class="head sub">rests on</div>
+      <div id="try-support"></div>
+      <div class="key"><i class="model"></i>model alone <i class="theme"></i>with the theme · <span id="try-stop"></span></div>
+    </aside>
+    <div class="snap"><figure class="polaroid" id="try-polaroid"><div class="photo"><canvas id="try-3d" aria-label="The filled table in 3D"></canvas></div><figcaption id="try-caption">#BerkeleyCS180FinalProject2026</figcaption></figure></div>
+  </div>
+  <div class="bar controls">
+    <button type="button" id="try-clear" data-show="draw">clear</button>
+    <div class="go-pill" id="try-go-pill" data-show="draw">
+      <button type="button" id="try-go" class="go" disabled aria-expanded="false" aria-controls="try-themes">go</button>
+      <div class="list" id="try-themes" role="listbox" aria-label="Pick a theme to fill the table"></div>
+    </div>
+    <button type="button" id="try-run" class="go run" data-show="fill done">
+      <span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>
+      <svg class="export" aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3M7 8l5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>
+    </button>
+    <button type="button" id="try-again" data-show="done" aria-label="Back to the drawing" title="back to the drawing">↺</button>
+  </div>
+  <div class="bar" id="try-status" aria-live="polite"></div>
+  <div class="bar hint"><span class="legend"><i class="dot table"></i>table <i class="dot obstacle"></i>obstacle</span></div>
+</div></div>
+<p class="try-note">ONNX Runtime Web on your CPU · 9.4M parameters, 19 MB · no physics · limited meshes</p>
 
 <!-- ============================================================ -->
 <h2>Discussion</h2>
