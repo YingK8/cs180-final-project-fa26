@@ -18,11 +18,11 @@ const TABLE = -1
 const TOP = 8                     // types shown in a step's odds
 
 let loaded = null
-export function load(base) {      // the three graphs and data.json, once
+export function load(base, version = '') {      // the three graphs and data.json, once; version: ?v=, so a cached data.json never outlives its meshes
   return loaded ||= (async () => {
     ort.env.wasm.numThreads = 1   // threads need cross-origin isolation, which GitHub Pages does not give
     const [data, encode, support, velocity] = await Promise.all([
-      fetch(base + 'data.json').then(r => r.json()),
+      fetch(base + 'data.json' + version).then(r => r.json()),
       ...['encode', 'support', 'velocity'].map(n => ort.InferenceSession.create(base + n + '.onnx', { executionProviders: ['wasm'] }))])
     return { data, encode, support, velocity }
   })()

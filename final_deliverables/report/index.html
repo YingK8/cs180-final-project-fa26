@@ -10,7 +10,7 @@
 <script>try { if (localStorage.getItem('report-colour') === 'black') document.documentElement.classList.add('dark'); } catch (e) {}</script>
 <script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
                                      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/" } }</script>
-<script type="module" src="demo/try.js?v=14"></script>
+<script type="module" src="demo/try.js?v=16"></script>
 <title>Learning to Stack: Autoregressive Flow-Matching Tabletop Arrangement</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@100..900&display=swap" rel="stylesheet">
@@ -311,7 +311,7 @@ ol.refs li { margin-bottom: 0.4em; }
 .try .go-pill.open { width: min(30ch, 52cqw); }   /* clear of the tool pill in a narrow frame */
 .try .go-pill .go { background: transparent; }
 .try .go-pill .list { max-height: 0; overflow-y: auto; scrollbar-width: thin; transition: max-height 0.3s; }
-.try .go-pill.open .list { max-height: calc(3.5 * 24px); }   /* three and a half themes show; the rest scroll */
+.try .go-pill.open .list { max-height: calc(6.5 * 24px); }   /* six and a half themes show; the rest scroll */
 .try .go-pill .list button { display: block; width: 100%; height: 24px; padding: 0 16px; border-radius: 0; text-align: left; background: transparent; color: inherit; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .try .go-pill .list button:hover, .try .go-pill .list button:focus-visible { background: color-mix(in srgb, var(--paper) 18%, transparent); }
 .try .run { display: none; align-items: center; justify-content: center; min-width: 7ch; height: 24px; }
@@ -330,13 +330,16 @@ ol.refs li { margin-bottom: 0.4em; }
    over the frame once the fill is done */
 .try .snap { position: absolute; inset: 0; padding-bottom: 44px; display: grid; place-items: center; opacity: 0; pointer-events: none; transition: opacity 0.6s; }
 .try .frame.done .snap { opacity: 1; pointer-events: auto; }
-.try .polaroid { width: 72%; aspect-ratio: 0.88; margin: 0;   /* 82% of the square frame's height, above the buttons; shape as POLAROID in try.js */
-                 padding: 4% 4% 0; border-radius: 10px; display: flex; flex-direction: column; background: #fff;
+.try .polaroid { --card: 72cqw; width: var(--card); aspect-ratio: 0.88; margin: 0;   /* 82% of the square frame's height, above the buttons */
+                 /* as POLAROID in try.js, in shares of the card's width: border 0.04, photo corners 0.035, the card's 0.075 (concentric) */
+                 padding: calc(0.04 * var(--card)) calc(0.04 * var(--card)) 0; border-radius: calc(0.075 * var(--card)); box-sizing: border-box; display: flex; flex-direction: column; background: #fff;
                  box-shadow: 0 1px 2px rgba(0,0,0,0.12), 0 6px 18px rgba(0,0,0,0.12); transform: scale(0.97); transition: transform 0.6s; }
 .try .frame.done .polaroid { transform: none; }
-.try .polaroid .photo { aspect-ratio: 1; background: #CFCBC3; }   /* darker than the white table top; as GIF.photoBg */
+.try .polaroid .photo { aspect-ratio: 1; background: #CFCBC3; border-radius: calc(0.035 * var(--card)); overflow: hidden; }   /* darker than the white table top; as GIF.photoBg */
 #try-3d { display: block; width: 100%; height: 100%; }
-.try .polaroid figcaption { flex: 1; display: grid; place-items: center; margin: 0; font-size: 11px; font-weight: 600; color: #141414; }
+.try .polaroid figcaption { flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 0.5em; margin: 0; padding: 0 1em; text-align: center; color: #141414; }
+.try .polaroid .prompt { font-size: 11px; font-weight: 700; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.try .polaroid .tag { font-size: 12px; font-weight: 500; color: #8A8A8A; }
 .try .polaroid figcaption::before { content: none; }   /* not a numbered figure */
 html.dark .page .polaroid { filter: invert(1) hue-rotate(180deg); }   /* a photo: real colours in dark mode too */
 
@@ -927,7 +930,7 @@ html.dark .page .polaroid { filter: invert(1) hue-rotate(180deg); }   /* a photo
       <div id="try-support"></div>
       <div class="key"><i class="model"></i>model alone <i class="theme"></i>with the theme · <span id="try-stop"></span></div>
     </aside>
-    <div class="snap"><figure class="polaroid" id="try-polaroid"><div class="photo"><canvas id="try-3d" aria-label="The filled table in 3D"></canvas></div><figcaption id="try-caption">#BerkeleyCS180FinalProject2026</figcaption></figure></div>
+    <div class="snap"><figure class="polaroid" id="try-polaroid"><div class="photo"><canvas id="try-3d" aria-label="The filled table in 3D"></canvas></div><figcaption id="try-caption"><span class="prompt" id="try-prompt"></span><span class="tag">#BerkeleyCS180FinalProject2026</span></figcaption></figure></div>
     <div class="controls">
       <button type="button" id="try-clear" data-show="draw">clear</button>
       <div class="go-pill" id="try-go-pill" data-show="draw">

@@ -35,7 +35,9 @@ MODEL_SIZE_RANGE = (20, 70)  # as fill.MODEL_SIZE_RANGE: percentiles of real vol
 MESATASK = 3                 # index in SOURCE_NAMES
 # meshes picked by eye where the default one reads badly (an unreadable laptop lid, a cupcake for "cake")
 PICKS = {
-    'laptop': '8018f263bfe14dd68584cbff81a68a23', 'laptop_computer': '8ac16bda501c4bcc8ba93ac3eb63a8e1',
+    'laptop': 'a86a3018defd44a28bceca44be216723',   # stickers; 8018f263 (stickers too) flickered: overlapping decal faces
+    'cellular_telephone': 'e893e916a18e41cda830073fb94ad0d5', 'notepad': 'cee4802cafe3483c9d72f27d6f3e06d1',   # the defaults flickered (duplicate faces)
+    'laptop_computer': '8ac16bda501c4bcc8ba93ac3eb63a8e1',
     'book': '81b2805c028f422f9b6beee1fe86af42', 'alarm_clock': '4c820629af294e50af725ad1f5f01cb0',
     'coffee_maker': 'fd10645b800248cab0dba99d372bc43a', 'lamp': '1198ef61edb04eaeadc0ed22541f0796',
     'bouquet': '06bbbb56-6c6c-4ae9-9041-24a0c2f40a95', 'plant': 'c926cea98b1a461c95232fccd0c62133',

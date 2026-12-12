@@ -16,7 +16,7 @@ const INK = '#141414', ORANGE = '#D97757', OBSTACLE_RED = '#D9483B'   // red as 
 const SPIN_RAD_S = 0.5                    // the finished table's turn
 const ELEVATION = 0.65                    // rad above the table the camera looks from
 const GIF = { width: 400, frames: 60, delayMs: 70, photoBg: '#CFCBC3' }   // one full turn in 4.2 s; photoBg as .polaroid .photo
-const POLAROID = { border: 0.04, ratio: 0.88, radius: 0.025 }   // shares of the card's width, as .try .polaroid
+const POLAROID = { border: 0.04, ratio: 0.88, photoRadius: 0.035, cardRadius: 0.075 }   // shares of the card's width, as .try .polaroid; the card's corners concentric with the photo's
 const PACE = { odds: 350, heat: 450, drop: 250 }   // ms each step shows its odds, then its heatmap, then its box dropping in
 // the heatmap, as the original demo's (demo_ui/explain.py): a blurred count of where the flow samples land, the blur widening
 // as n^(-1/6) for fewer samples; worked out on a coarse grid and drawn scaled up with bilinear smoothing
@@ -174,9 +174,9 @@ function toDraw() { phase = 'draw'; run = null; zoom = zoomGoal = { s: 1, ox: 0,
 let fillModule, model, three
 const ready = () => (model ||= (async () => {
   fillModule = await import('./fill.js' + new URL(import.meta.url).search)   // same ?v= as this file: never a stale pair
-  const loaded = await fillModule.load(BASE)
+  const loaded = await fillModule.load(BASE, new URL(import.meta.url).search)
   for (const name of ['none', ...Object.keys(loaded.data.themes)]) {   // the go pill's list: picking a theme starts the fill
-    const b = document.createElement('button'); b.type = 'button'; b.setAttribute('role', 'option'); b.textContent = b.title = name
+    const b = document.createElement('button'); b.type = 'button'; b.setAttribute('role', 'option'); b.textContent = b.title = promptLabel(name)
     b.onclick = () => { theme = name; openThemes(false); startFill() }
     $('try-themes').append(b)
   }
@@ -296,6 +296,7 @@ function heatImage(landings) {
   return { canvas, x0: x0 - HEAT_CELL / 2, y1: y1 + HEAT_CELL / 2, w: nx * HEAT_CELL, h: ny * HEAT_CELL, at: performance.now() }
 }
 const label = name => name.replaceAll('_', ' ')
+const promptLabel = name => name === 'none' ? 'unconditioned' : `“${name}”`   // a theme as the visitor sees it: quoted, or no theme at all
 const pct = p => p < 0.01 ? '<1%' : Math.round(100 * p) + '%'
 function oddsRows(into, rows, withModel) {           // bars: grey the model alone, then black (orange if drawn) with the theme
   const top = Math.max(...rows.map(r => Math.max(r.p, withModel ? r.model : 0)), 1e-9), fills = []
@@ -316,6 +317,7 @@ function animate() { drawPad(); if (phase === 'fill' || (run && run.placed.some(
 
 async function startFill() {
   if (recording || !shape.closed || phase === 'fill') return
+  $('try-prompt').textContent = promptLabel(theme)
   shape.draft = []; phase = 'fill'; fast = false; run = { placed: [], heat: null }; zoomGoal = fitView()
   frame.classList.remove('done'); frame.classList.add('filling'); animate()
   try {
@@ -349,6 +351,22 @@ async function startFill() {
   finally { drawPad() }
 }
 
+// the caption under the photo, as on the page: the theme in bold quotes (two lines at most), the hashtag below it in grey
+function captionText(g, prompt, tag, W, top, H) {
+  const font = '"Geist Mono", ui-monospace, monospace', size = 14, lineH = 18, room = W * 0.84
+  g.font = `700 ${size}px ${font}`
+  const lines = []
+  for (const word of prompt.split(' ')) {
+    const line = lines.length ? lines[lines.length - 1] + ' ' + word : word
+    if (lines.length && g.measureText(line).width <= room) lines[lines.length - 1] = line; else lines.push(word)
+  }
+  if (lines.length > 2) { lines.length = 2; while (g.measureText(lines[1] + '…').width > room) lines[1] = lines[1].slice(0, -1); lines[1] += '…' }
+  const block = lines.length * lineH + 8 + 16, y0 = top + (H - top - block) / 2
+  g.textAlign = 'center'; g.textBaseline = 'top'; g.fillStyle = INK
+  lines.forEach((line, i) => g.fillText(line, W / 2, y0 + i * lineH))
+  g.font = `500 15px ${font}`; g.fillStyle = '#8A8A8A'; g.fillText(tag, W / 2, y0 + lines.length * lineH + 8)
+}
+
 // ---- save GIF: one full turn, in the polaroid (white card, square photo, caption below), encoded in the browser ----
 async function saveGif() {
   if (recording || phase !== 'done') return
@@ -357,16 +375,15 @@ async function saveGif() {
     const { GIFEncoder, quantize, applyPalette } = await import('https://cdn.jsdelivr.net/npm/gifenc@1.0.3/dist/gifenc.esm.js')
     const { world, renderer, scene, camera } = three, W = GIF.width, margin = Math.round(W * POLAROID.border), photo = W - 2 * margin, H = Math.round(W / POLAROID.ratio)
     const card = document.createElement('canvas'); card.width = W; card.height = H
-    const g = card.getContext('2d', { willReadFrequently: true }), gif = GIFEncoder(), caption = $('try-caption').textContent, start = world.rotation.z
+    const g = card.getContext('2d', { willReadFrequently: true }), gif = GIFEncoder(), prompt = $('try-prompt').textContent, tag = $('try-caption').querySelector('.tag').textContent, start = world.rotation.z
     three.spinning = false
     for (let k = 0; k < GIF.frames; k++) {
       world.rotation.z = start + 2 * Math.PI * k / GIF.frames
       renderer.render(scene, camera)                  // read back at once, before the buffer is cleared
-      g.clearRect(0, 0, W, H); g.fillStyle = '#fff'; g.beginPath(); g.roundRect(0, 0, W, H, W * POLAROID.radius); g.fill()
-      g.fillStyle = GIF.photoBg; g.fillRect(margin, margin, photo, photo)
-      g.drawImage(view, margin, margin, photo, photo)
-      g.fillStyle = INK; g.font = '600 16px "Geist Mono", ui-monospace, monospace'; g.textAlign = 'center'; g.textBaseline = 'middle'
-      g.fillText(caption, W / 2, (margin + photo + H) / 2)
+      g.clearRect(0, 0, W, H); g.fillStyle = '#fff'; g.beginPath(); g.roundRect(0, 0, W, H, W * POLAROID.cardRadius); g.fill()
+      g.save(); g.beginPath(); g.roundRect(margin, margin, photo, photo, W * POLAROID.photoRadius); g.clip()
+      g.fillStyle = GIF.photoBg; g.fillRect(margin, margin, photo, photo); g.drawImage(view, margin, margin, photo, photo); g.restore()
+      captionText(g, prompt, tag, W, margin + photo, H)
       // 255 colours, plus one transparent entry for the rounded corners outside the card
       const { data } = g.getImageData(0, 0, W, H), palette = quantize(data, 255), index = applyPalette(data, palette), clear = palette.length
       for (let i = 0; i < index.length; i++) if (data[4 * i + 3] < 128) index[i] = clear
