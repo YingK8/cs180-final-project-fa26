@@ -976,7 +976,7 @@ html.dark .page .polaroid { filter: invert(1) hue-rotate(180deg); }   /* a photo
 <script>
 // Fig. 3: placement plays once, then the finished tables spin (loop) in its place
 // Fig. 4: the unconditioned grid plays its generation once (starting when it scrolls into view), then spins and the theme
-// list switches on. While a generation plays, the round button skips it (fast-forwards into the spin); otherwise it
+// list switches on; each other theme plays its own generation the first time it is picked, then spins. While a generation plays, the round button skips it (fast-forwards into the spin); otherwise it
 // replays the current theme's generation. Each new video fades in over the old one once it plays, so nothing flickers.
 (() => {
   const fig = document.getElementById('explore'), screen = fig.querySelector('.screen'), btn = fig.querySelector('.replay');
@@ -984,6 +984,7 @@ html.dark .page .polaroid { filter: invert(1) hue-rotate(180deg); }   /* a photo
   // transparent backgrounds: Safari plays HEVC with alpha (.mov), the others VP9 with alpha (.webm)
   const ALPHA = /^((?!chrome|android|crios|fxios).)*safari/i.test(navigator.userAgent) ? 'mov' : 'webm';
   let current = 'none', video = null, ramp = null;
+  const played = new Set(['none']);   // themes whose generation has played (the opening run is the unconditioned one)
   const clip = name => `explore/${name}${document.documentElement.classList.contains('dark') ? '_dark' : ''}.${ALPHA}?v=5`;   // dark mode: dark-table renders
   addEventListener('tablestone', () => screen.querySelectorAll('video').forEach(v => {
     const t = v.currentTime, playing = !v.paused;
@@ -997,6 +998,7 @@ html.dark .page .polaroid { filter: invert(1) hue-rotate(180deg); }   /* a photo
     v.dataset.clip = name; v.src = clip(name);
     video = v;
     v.addEventListener('playing', () => {
+      if (video !== v) return;   // replaced before it started (a stale one must not clear the screen)
       const old = [...screen.querySelectorAll('video')].filter(x => x !== v);
       old.forEach(x => x.classList.add('outgoing'));
       setTimeout(() => { old.forEach(x => x.remove()); v.classList.remove('incoming'); }, old.length ? 160 : 0);
@@ -1011,7 +1013,7 @@ html.dark .page .polaroid { filter: invert(1) hue-rotate(180deg); }   /* a photo
   const spin = () => { show(current + '_spin', false); buttons.forEach(b => b.disabled = false); };
   const first = show(current + '_build', true, false);
   first.classList.remove('incoming');
-  const go = new IntersectionObserver(es => { if (es[0].isIntersecting) { first.play().catch(() => {}); go.disconnect(); } }, { threshold: 0.6 });
+  const go = new IntersectionObserver(es => { if (es[0].isIntersecting) { if (video === first) first.play().catch(() => {}); go.disconnect(); } }, { threshold: 0.6 });
   go.observe(screen);
   btn.addEventListener('click', () => {
     if (!btn.classList.contains('skip')) return show(current + '_build', true);
@@ -1023,7 +1025,8 @@ html.dark .page .polaroid { filter: invert(1) hue-rotate(180deg); }   /* a photo
     if (b.dataset.theme === current && !btn.classList.contains('skip')) return;
     current = b.dataset.theme;
     buttons.forEach(x => { x.setAttribute('aria-pressed', x === b); x.disabled = false; });
-    show(current + '_spin', false);
+    const fresh = !played.has(current); played.add(current);   // a theme plays its generation the first time only, so scrolling back never restarts it
+    show(current + (fresh ? '_build' : '_spin'), fresh);
     wash.style.background = shade(b.style.getPropertyValue('--c')); if (typeof tint === 'function') tint();   // the pill picks up the new theme's wash
   }
   // scrolling: segment k is the k-th theme in the list, top to bottom; the opening run is the first theme's
