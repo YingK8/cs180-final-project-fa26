@@ -36,7 +36,119 @@ def symbols(tip):
     return '; '.join(parts)
 
 
-def attr(tip, math, ex=None):
+
+# mini diagrams for the hover cards. They use the page's diagram classes (box, ffn, lift, q), so they follow the
+# colour theme; sizes are inline styles because the page's `svg text` rule would override attributes.
+LN_ = 'style="stroke:var(--ink);stroke-width:1.2;fill:none"'
+
+
+def m_txt(x, y, t, anchor='middle', cls=''):
+    return f'<text x="{x}" y="{y}" text-anchor="{anchor}" class="{cls}" style="font-size:9px">{t}</text>'
+
+
+def m_arrow(*pts, dim='', dim_at=None, anchor='start'):
+    """A wire through pts, with an arrowhead on its last segment; dim: the vector's size, at dim_at."""
+    (x0, y0), (x1, y1) = pts[-2], pts[-1]
+    dx, dy = (x1 > x0) - (x1 < x0), (y1 > y0) - (y1 < y0)
+    end = (x1 - 4 * dx, y1 - 4 * dy)
+    path = 'M' + ' L'.join(f'{x},{y}' for x, y in [*pts[:-1], end])
+    hx, hy = x1 - 5 * dx, y1 - 5 * dy
+    head = f'M{hx - 3 * dy},{hy - 3 * dx} L{x1},{y1} L{hx + 3 * dy},{hy + 3 * dx} Z'
+    out = f'<path d="{path}" {LN_}/><path d="{head}" style="fill:var(--ink)"/>'
+    if dim:
+        tx, ty = dim_at or (x1 + 5, (y0 + y1) / 2 + 3)
+        out += m_txt(tx, ty, dim, anchor, 'q')
+    return out
+
+
+def m_up(x, y0, y1, dim=''):
+    return m_arrow((x, y0), (x, y1), dim=dim)
+
+
+def m_blk(x, y, label, w=78, glyph='', cls='ffn'):
+    return (f'<rect x="{x - w / 2}" y="{y}" width="{w}" height="18" rx="4" class="box {cls}"/>'
+            + m_txt(x, y + 12.5, label) + glyph)
+
+
+def m_sum(x, y):
+    return (f'<circle cx="{x}" cy="{y}" r="6" class="box lift"/>'
+            f'<path d="M{x - 4},{y} H{x + 4} M{x},{y - 4} V{y + 4}" {LN_}/>')
+
+
+def m_plus(x, y, b):
+    """A sum node; the bias joins from the right."""
+    return m_sum(x, y) + m_arrow((x + 30, y), (x + 6, y)) + m_txt(x + 33, y + 3, b, 'start')
+
+
+def m_svg(x0, y0, w, h, parts, scale=0.85):
+    return f'<svg viewBox="{x0} {y0} {w} {h}" style="width:{w * scale:.0f}px;height:{h * scale:.0f}px">{"".join(parts)}</svg>'
+
+
+def relu_glyph(x, y, w=78):   # a small ReLU curve at the left of its block
+    return f'<path d="M{x - w / 2 + 5},{y + 13} h6 l6,-7" {LN_}/>'
+
+
+def gelu_glyph(x, y, w=78):
+    return f'<path d="M{x - w / 2 + 5},{y + 13} c4,0 4,1 6,0 s4,-6 6,-7" {LN_}/>'
+
+
+# feed-forward, bottom to top like its block: x, W1, + b1, ReLU, W2, + b2 (nn.Transformer*Layer, 256 -> 1024 -> 256)
+FFN_PIC = m_svg(-20, 48, 170, 210, [
+    m_txt(60, 252, 'x'), m_up(60, 242, 226, '256'),
+    m_blk(60, 208, 'W₁ ·'), m_up(60, 208, 192, '1024'), m_plus(60, 186, 'b₁'), m_up(60, 180, 164, '1024'),
+    m_blk(60, 146, 'ReLU', glyph=relu_glyph(60, 146)), m_up(60, 146, 130, '1024'),
+    m_blk(60, 112, 'W₂ ·'), m_up(60, 112, 96, '256'), m_plus(60, 90, 'b₂'), m_up(60, 84, 66, '256'),
+    m_txt(60, 58, 'FFN(x)')])
+
+# class head, bottom to top: one linear layer on the query token's column (Linear(256, 198)), then softmax
+CLASS_PIC = m_svg(-20, 94, 170, 164, [
+    m_txt(60, 252, 'h_q'), m_up(60, 242, 226, '256'),
+    m_blk(60, 208, 'W_c ·'), m_up(60, 208, 192, '198'), m_plus(60, 186, 'b_c'), m_up(60, 180, 164, '198 logits'),
+    m_blk(60, 146, 'softmax'), m_up(60, 146, 112, '198'), m_txt(60, 104, 'p(c)')])
+
+# support head, wired as in Fig. 2: the candidates' tokens h_j on the left, then h_q and c (with the box size) from the top;
+# q = MLP(h_q + E(c) + W_b log b); keys W_k h_j + b_k; score k_j . q / sqrt(256); softmax over the n + 1; p(s) leaves right
+SUPPORT_PIC = m_svg(-12, 0, 340, 214, [
+    m_txt(50, 10, 'h_j: table, placed'), m_txt(170, 10, 'h_q'), m_txt(262, 10, 'c, size b̃'),
+    m_arrow((50, 15), (50, 100), dim='n+1 tokens'), m_blk(50, 100, 'W_k · + b_k', w=80),
+    m_arrow((50, 118), (50, 181), (120, 181), dim='k_j', dim_at=(85, 177), anchor='middle'),
+    m_arrow((170, 15), (170, 38), dim='256'),
+    m_arrow((262, 15), (262, 35)), m_blk(262, 35, 'E(c) + W_b log b̃', w=112),
+    m_sum(170, 44), m_arrow((206, 44), (176, 44)),
+    m_arrow((170, 50), (170, 66), dim='256'),
+    m_blk(170, 66, 'W₁ · + b₁', w=68), m_arrow((170, 84), (170, 100), dim='256'),
+    m_blk(170, 100, 'GELU', w=68, glyph=gelu_glyph(170, 100, 68)), m_arrow((170, 118), (170, 134), dim='256'),
+    m_blk(170, 134, 'W₂ · + b₂', w=68), m_arrow((170, 152), (170, 172), dim='q'),
+    m_blk(170, 172, 'k_j · q / 16', w=100),
+    m_arrow((220, 181), (250, 181)), m_txt(268, 184, 'p(s)'),
+    m_txt(170, 206, 'softmax over the n + 1', 'middle', 'q')])
+
+
+def attn_pic(q_in, kv_in):
+    """Multi-head attention, bottom to top: Q from q_in, K and V from kv_in; per head softmax(K^T Q / sqrt 32), applied
+    to V; the 8 heads concatenated and mixed by W_O."""
+    parts = []
+    if q_in == kv_in:
+        parts += [m_txt(100, 254, q_in), f'<path d="M100,246 V238 M40,238 H160" {LN_}/>',
+                  m_up(40, 238, 230), m_up(100, 238, 230), m_up(160, 238, 230)]
+    else:
+        parts += [m_txt(40, 254, q_in), m_up(40, 246, 230), m_txt(130, 254, kv_in),
+                  f'<path d="M130,246 V238 M100,238 H160" {LN_}/>', m_up(100, 238, 230), m_up(160, 238, 230)]
+    parts += [m_blk(40, 212, 'W_Q ·', w=46), m_blk(100, 212, 'W_K ·', w=46), m_blk(160, 212, 'W_V ·', w=46),
+              f'<rect x="10" y="118" width="190" height="76" rx="5" style="fill:none;stroke:var(--quiet);stroke-dasharray:3 2"/>',
+              m_txt(14, 128, '×8 heads', 'start', 'q'),
+              m_up(40, 212, 188, 'Q_h'), m_up(100, 212, 188, 'K_h'),
+              m_blk(72, 170, 'softmax(KᵀQ/√32)', w=112), m_up(72, 170, 148, 'A_h'),
+              m_up(160, 212, 148, 'V_h'), m_blk(115, 130, 'V_h · A_h', w=86),
+              m_up(115, 130, 108), m_blk(115, 90, 'concat 8 × 32', w=84),
+              m_up(115, 90, 72, '256'), m_blk(115, 54, 'W_O ·', w=50), m_up(115, 54, 38, '256'), m_txt(115, 32, 'out')]
+    return m_svg(0, 22, 215, 238, parts)
+
+
+SELF_PIC, CROSS_PIC, DSELF_PIC = attn_pic('X̃', 'X̃'), attn_pic('ỹ', 'H'), attn_pic('ỹ', 'ỹ')
+
+
+def attr(tip, math, ex=None, pic=None):
     if tip:
         tip = symbols(tip)  # one formula per line where the source separates them with ';\quad'
         rows = []
@@ -45,12 +157,13 @@ def attr(tip, math, ex=None):
             rows.append((part[:m.start()] if m else part).strip() + r' & \quad ' + (m.group(1) if m else ''))
         math = r'\begin{array}{lr}' + r'\\'.join(rows) + r'\end{array}'
     x = f' data-x="{html.escape(example(ex), quote=True)}"' if ex else ''
-    return f' data-t="{html.escape(tip, quote=True)}" data-m="{html.escape(math, quote=True)}"{x}' if tip else ''
+    d = f' data-d="{html.escape(pic, quote=True)}"' if pic else ''
+    return f' data-t="{html.escape(tip, quote=True)}" data-m="{html.escape(math, quote=True)}"{x}{d}' if tip else ''
 
 
-def box(x, y, w, h, cls, lines, tip=None, math=None, extra='', ex=None, under='', group=''):
+def box(x, y, w, h, cls, lines, tip=None, math=None, extra='', ex=None, under='', group='', pic=None):
     n = len(lines)
-    out = [f'<g class="blk{group}"{attr(tip, math, ex)}>{under}<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="5" class="box {cls}"{extra}/>']
+    out = [f'<g class="blk{group}"{attr(tip, math, ex, pic)}>{under}<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="5" class="box {cls}"{extra}/>']
     for i, (text, tcls) in enumerate(lines):
         ty = y + h / 2 - (n - 1) * 6.5 + 4 + i * 13
         out.append(f'<text x="{x + w / 2}" y="{ty:.1f}" text-anchor="middle" class="{tcls}">{text}</text>')
@@ -194,12 +307,12 @@ def encoder(standalone):
     s.append('<rect x="70" y="318" width="240" height="254" rx="10" class="box stack"/>')
     s.append(text(62, 445, '6×', 'end', 'bold') + text(62, 459, 'in series', 'end', 'q sm'))
     s.append(box(100, 534, 180, 22, 'norm', [('LayerNorm', '')], *LN))
-    s.append(box(100, 472, 180, 42, 'attn', [('Multi-Head (h = 8)', ''), ('Self-Attention', ''), ('W_Q X̃ · W_K X̃ · W_V X̃', 'xs')], *SELF, under=heads_stack(100, 472, 180, 42), group=' mha'))
+    s.append(box(100, 472, 180, 42, 'attn', [('Multi-Head (h = 8)', ''), ('Self-Attention', ''), ('W_Q X̃ · W_K X̃ · W_V X̃', 'xs')], *SELF, under=heads_stack(100, 472, 180, 42), group=' mha', pic=SELF_PIC))
     s.append(wire((190, 534), (190, 515)) + text(198, 532, 'X̃: 256×N', 'start', 'q xs'))
     s.append(text(182, 466, 'B×N×256', 'end', 'q xs') + wire((190, 472), (190, 467)) + oplus(190, 458, *RES_E1) + wire((190, 450), (190, 437)))
     s.append(box(100, 414, 180, 22, 'norm', [('LayerNorm', '')], *LN))
     s.append(wire((190, 414), (190, 395)))
-    s.append(box(100, 358, 180, 36, 'ffn', [('Feed', ''), ('Forward', '')], *FFN))
+    s.append(box(100, 358, 180, 36, 'ffn', [('Feed', ''), ('Forward', '')], *FFN, pic=FFN_PIC))
     s.append(wire((190, 358), (190, 347)) + oplus(190, 338, *RES_E2))
     s.append(wire((190, 566), (294, 566), (294, 458), (199, 458)) + dot(190, 566))
     s.append(wire((190, 446), (294, 446), (294, 338), (199, 338)) + dot(190, 446))
@@ -216,7 +329,7 @@ def heads(standalone):
     s = [text(530, 44, 'Heads', 'middle', 'ttl')]
     s.append(box(430, 340, 200, 40, 'head', [('Class head', 'bold'), ('logits: B×198', 'q sm')],
                  'h_q: the query token’s output.',
-                 r'\ell=W_c\,h_q+b_c\in\mathbb{R}^{B\times198},\quad 197\ \text{classes}+\text{stop}', ex='logits'))
+                 r'\ell=W_c\,h_q+b_c\in\mathbb{R}^{B\times198},\quad 197\ \text{classes}+\text{stop}', ex='logits', pic=CLASS_PIC))
     s.append(wire((530, 381), (530, 409)))
     s.append(box(430, 410, 200, 70, 'claude',
                  [('', ''), ('prompt → score s_c', 'sm claudet'), ('ℓ_c + λ log s_c − ρ n_c', 'sm claudet')],
@@ -228,10 +341,11 @@ def heads(standalone):
     s.append(wire((530, 481), (530, 500)) + text(530, 513, 'sample c ~ p′(c)') + wire((530, 520), (530, 539)))
     s.append(box(430, 540, 200, 40, 'head', [('Support head', 'bold'), ('p(s): B×(n+1)', 'q sm')],
                  'Picks what the new object rests on; q: query from its class c and size b̃; h_j: the table or placed object’s token',
-                 r'q=\mathrm{MLP}\big(h_q+E(c)+W_b\log\tilde b\big),\quad p(s{=}j)=\mathrm{softmax}_j\!\Big(\tfrac{(W_kh_j)^{\top}q}{\sqrt{256}}\Big),\ j\in\{\text{table},1,\dots,n\}', ex='support'))
+                 r'q=\mathrm{MLP}\big(h_q+E(c)+W_b\log\tilde b\big),\quad p(s{=}j)=\mathrm{softmax}_j\!\Big(\tfrac{(W_kh_j)^{\top}q}{\sqrt{256}}\Big),\ j\in\{\text{table},1,\dots,n\}', ex='support', pic=SUPPORT_PIC))
     if standalone:
         s.append(wire((530, 312), (530, 339)) + text(530, 306, 'h_q: B×256', cls='sm'))
-        s.append(wire((380, 560), (429, 560)) + text(376, 564, 'h_j', 'end', 'sm'))
+        s.append(wire((380, 570), (429, 570)) + text(376, 574, 'h_j', 'end', 'sm'))
+        s.append(dot(530, 326) + wire((530, 326), (420, 326), (420, 550), (429, 550)))   # h_q also feeds the support head's query
         s.append(wire((590, 509), (660, 509)) + text(664, 513, 'c', 'start', 'sm'))
         s.append(wire((631, 560), (676, 560)) + text(680, 564, 'h_s', 'start', 'sm'))
     return ''.join(s)
@@ -275,17 +389,17 @@ def decoder(standalone):
     s.append(wire((870, 548), (870, 538)) + text(878, 546, 'ỹ', 'start', 'q xs'))
     s.append(box(780, 503, 180, 34, 'attn', [('Self-Attention', ''), ('W_Q ỹ · W_K ỹ · W_V ỹ', 'xs')],
                  'ỹ: the normalised placement token, the only key, so softmax gives 1.',
-                 r'Q=W_Q\tilde y;\quad K=W_K\tilde y;\quad V=W_V\tilde y\quad(\text{each }256\times1);\quad A=\mathrm{softmax}(K^{\top}Q/\sqrt{32})=1;\quad \mathrm{out}=W_OW_V\,\tilde y\quad(256\times1)'))
+                 r'Q=W_Q\tilde y;\quad K=W_K\tilde y;\quad V=W_V\tilde y\quad(\text{each }256\times1);\quad A=\mathrm{softmax}(K^{\top}Q/\sqrt{32})=1;\quad \mathrm{out}=W_OW_V\,\tilde y\quad(256\times1)', pic=DSELF_PIC))
     s.append(text(880, 498, 'B×1×256', 'start', 'q xs') + wire((870, 503), (870, 497)) + oplus(870, 488, *RES_D[0]) + wire((870, 480), (870, 473)))
     s.append(box(780, 450, 180, 22, 'norm', [('LayerNorm', '')], *LN))
-    s.append(box(780, 396, 180, 42, 'attn', [('Multi-Head (h = 8)', ''), ('Cross-Attention', ''), ('W_Q ỹ · W_K H · W_V H', 'xs')],
+    s.append(box(780, 396, 180, 42, 'attn', [('Multi-Head (h = 8)', ''), ('Cross-Attention', ''), ('', 'xs')],
                  'ỹ: the normalised placement token; H: the encoder tokens, one per column; A_h: head h’s weights over them.',
-                 r'Q=W_Q\tilde y\quad(256\times1);\quad K=W_KH;\quad V=W_VH\quad(\text{each }256\times N);\quad A_h=\mathrm{softmax}(K_h^{\top}Q_h/\sqrt{32})\quad(N\times1);\quad \mathrm{out}=W_O\,[V_1A_1;\dots;V_8A_8]\quad(256\times1)', under=heads_stack(780, 396, 180, 42), group=' mha'))
+                 r'Q=W_Q\tilde y\quad(256\times1);\quad K=W_KH;\quad V=W_VH\quad(\text{each }256\times N);\quad A_h=\mathrm{softmax}(K_h^{\top}Q_h/\sqrt{32})\quad(N\times1);\quad \mathrm{out}=W_O\,[V_1A_1;\dots;V_8A_8]\quad(256\times1)', under=heads_stack(780, 396, 180, 42), group=' mha', pic=CROSS_PIC))
     s.append(wire((870, 450), (870, 439)) + text(878, 448, 'ỹ', 'start', 'q xs'))
     s.append(text(880, 391, 'B×1×256', 'start', 'q xs') + wire((870, 396), (870, 391)) + oplus(870, 382, *RES_D[1]) + wire((870, 374), (870, 367)))
     s.append(box(780, 344, 180, 22, 'norm', [('LayerNorm', '')], *LN))
     s.append(wire((870, 344), (870, 331)))
-    s.append(box(780, 294, 180, 36, 'ffn', [('Feed', ''), ('Forward', '')], *FFN))
+    s.append(box(780, 294, 180, 36, 'ffn', [('Feed', ''), ('Forward', '')], *FFN, pic=FFN_PIC))
     s.append(wire((870, 294), (870, 285)) + oplus(870, 276, *RES_D[2]))
     s.append(wire((870, 578), (974, 578), (974, 488), (879, 488)) + dot(870, 578))
     s.append(wire((870, 478), (974, 478), (974, 382), (879, 382)) + dot(870, 478))
@@ -299,6 +413,8 @@ def decoder(standalone):
     s.append(f'<g class="blk"{attr("x_k: the placement after step k; x₀: Gaussian noise.", r"x_{k+1}=x_k+\tfrac{1}{50}\,v_\theta\big(x_k,\tfrac{k}{50}\big),\quad x_0\sim\mathcal{N}(0,I)\in\mathbb{R}^{B\times4}", ex="placed")}>'
              + text(870, 144, 'Euler × 50: x ← x + v_θ/50', cls='bold') + text(870, 128, 'placement: B×4 (Δx, Δy, cos 2θ, sin 2θ)', cls='q sm') + '</g>')
     s.append(text(744, 412, 'H', 'end', 'q sm'))
+    # inside the cross-attention block: W_K H, W_V H on the left, where the H bus comes in; W_Q ỹ above ỹ, which comes in at the bottom centre
+    s.append(text(785, 421, 'W_K H', 'start', 'xs') + text(785, 434, 'W_V H', 'start', 'xs') + text(870, 434, 'W_Q ỹ', 'middle', 'xs'))
     if standalone:
         s.append(wire((690, 418), (779, 418)))
         s.append(wire((730, 723), (730, 687)) + wire((800, 723), (800, 687)))   # c and h_s, labelled below like the other inputs
@@ -310,8 +426,9 @@ def connectors():
     return ''.join([
         # one bus carries H; nodes break off h_j (support head), h_q (class head) and all of H (cross-attention)
         '<path d="M190,266 V236 H690" class="bus"/>' + '<path d="M294,243 L306,229" class="ln"/>',   # width mark
-        dot(408, 236) + wire((408, 236), (408, 560), (429, 560)) + text(414, 254, 'h_j = H[67…66+n]', 'start', 'q sm'),   # -> support head
+        dot(408, 236) + wire((408, 236), (408, 570), (429, 570)) + text(414, 254, 'h_j = H[67…66+n]', 'start', 'q sm'),   # -> support head
         dot(530, 236) + wire((530, 236), (530, 339)) + text(536, 254, 'h_q = H[N]', 'start', 'q sm'),                    # -> class head
+        dot(530, 300) + wire((530, 300), (420, 300), (420, 550), (429, 550)),   # h_q -> support head (its query is MLP(h_q + E(c) + size))
         '<path d="M690,236 V402 H770" class="bus"/><path d="M769,396.5 L779,402 L769,407.5 Z" fill="#141414"/>',   # bold feed, solid head as wide as the bus                                                                          # -> cross-attention K, V
         wire((590, 509), (676, 509), (676, 770), (730, 770), (730, 671)),             # c -> decoder class input
         wire((631, 560), (650, 560), (650, 784), (800, 784), (800, 671)),             # h_s -> decoder support input
