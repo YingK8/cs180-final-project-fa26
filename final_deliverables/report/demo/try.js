@@ -15,7 +15,7 @@ const OBSTACLE_H = 0.12                   // m, how tall a drawn obstacle stands
 const INK = '#141414', ORANGE = '#D97757', OBSTACLE_RED = '#D9483B'   // red as .tools .dot.obstacle
 const SPIN_RAD_S = 0.5                    // the finished table's turn
 const ELEVATION = 0.65                    // rad above the table the camera looks from
-const GIF = { width: 400, frames: 60, delayMs: 70, photoBg: '#EFEEEA' }   // one full turn in 4.2 s; photoBg as .polaroid .photo
+const GIF = { width: 400, frames: 60, delayMs: 70, photoBg: '#CFCBC3' }   // one full turn in 4.2 s; photoBg as .polaroid .photo
 const POLAROID = { border: 0.04, ratio: 0.88, radius: 0.025 }   // shares of the card's width, as .try .polaroid
 const PACE = { odds: 350, heat: 450, drop: 250 }   // ms each step shows its odds, then its heatmap, then its box dropping in
 // the heatmap, as the original demo's (demo_ui/explain.py): a blurred count of where the flow samples land, the blur widening
@@ -226,17 +226,12 @@ async function startView() {
   return three = { T, scene, camera, renderer, controls, world, resize, gltf: new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), meshes: new Map(), spinning: false }
 }
 
-function showTable(polygon, obstacles) {
+function showTable(polygon) {                        // the table alone: the obstacles are left out of the picture
   const { T, world, camera, controls } = three
   world.clear()
   const outline = new T.Shape(polygon.map(([x, y]) => new T.Vector2(x, y)))
   const top = new T.Mesh(new T.ExtrudeGeometry(outline, { depth: 0.03, bevelEnabled: false }), new T.MeshStandardMaterial({ color: 0xffffff, roughness: 0.8 }))
   top.position.z = -0.03; top.receiveShadow = true; world.add(top)
-  for (const o of obstacles) {                        // what already stands there: plain red blocks of their drawn outline
-    const block = new T.Mesh(new T.ExtrudeGeometry(new T.Shape(o.polygon.map(([x, y]) => new T.Vector2(x, y))), { depth: o.h, bevelEnabled: false }),
-                             new T.MeshStandardMaterial({ color: OBSTACLE_RED, roughness: 0.9 }))
-    block.castShadow = true; world.add(block)
-  }
   // the frustum fits the table in every turn: its farthest corner, plus room for what stands on it
   const half = Math.max(...polygon.map(p => Math.hypot(...p))) + 0.03
   Object.assign(camera, { left: -half, right: half, top: half, bottom: -half, zoom: 1 }); camera.updateProjectionMatrix()
@@ -329,7 +324,7 @@ async function startFill() {
     const [loaded] = await Promise.all([ready(), startView()])
     const { polygon, obstacles, back } = tableFrame()
     const table = fillModule.makeTable(polygon, obstacles)
-    showTable(polygon, obstacles)
+    showTable(polygon)
     const start = performance.now()
     const result = await fillModule.fill(loaded, table, theme, Math.floor(Math.random() * 2 ** 31),
       async ({ box, name, uid, support, odds, stop, supportOdds, landings }) => {
