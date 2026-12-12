@@ -15,6 +15,7 @@ const STRENGTH = 2.0              // theme scores enter as STRENGTH * log(score)
 const OFF_THEME_SCORE = 0.02
 const MESATASK = 3                // the dataset the model is told the table comes from
 const TABLE = -1
+const TOP = 8                     // types shown in a step's odds
 
 let loaded = null
 export function load(base) {      // the three graphs and data.json, once
@@ -34,6 +35,7 @@ function randomStream(seed) {
   const normal = () => Math.sqrt(-2 * Math.log(1 - next())) * Math.cos(2 * Math.PI * next())
   return { next, normal }
 }
+const softmax = logits => { const top = Math.max(...logits), e = logits.map(l => Math.exp(l - top)), total = e.reduce((a, b) => a + b, 0); return e.map(v => v / total) }
 function sample(logits, random) {  // index drawn from softmax(logits); -Infinity entries are never drawn
   const top = Math.max(...logits), weights = logits.map(l => Math.exp(l - top)), total = weights.reduce((a, b) => a + b, 0)
   let r = random.next() * total
@@ -153,28 +155,34 @@ export async function fill(model, table, themeName, seed, onObject = () => {}) {
     let placed = false, stopped = false
     for (let retry = 0; retry < MAX_RETRIES && !placed && !stopped; retry++) {
       const fits = names.map((_, c) => !banned.has(c) && bias[c] > -Infinity && Boolean(sizeOf(c)) && (([t, o]) => t || o.length > 0)(sizeFits(sizeOf(c)))).concat([true])
-      let next
+      let next, chances
+      const modelAlone = softmax(logits.map((l, c) => fits[c] ? l : -Infinity))      // the model's own odds, stop last
       if (required.length) {
         next = required.shift()
         if (!fits[next]) { notes.push(`${names[next]} was asked for but ${sizeOf(next) ? 'does not fit' : 'has no 3D model'}`); continue }
       } else {
-        const masked = logits.map((l, c) => fits[c] ? l : -Infinity), top = Math.max(...masked)
-        const stopChance = Math.exp(masked[names.length] - top) / masked.reduce((a, l) => a + Math.exp(l - top), 0)
-        if (random.next() < stopChance) { stopped = true; break }            // the model says the table is done
+        if (random.next() < modelAlone[names.length]) { stopped = true; break }            // the model says the table is done
         const copies = names.map(() => 0); boxes.forEach(b => copies[b[6]]++)
-        next = sample(names.map((_, c) => fits[c] ? logits[c] + bias[c] - REPEAT_PENALTY * copies[c] : -Infinity), random)
+        const tilted = names.map((_, c) => fits[c] ? logits[c] + bias[c] - REPEAT_PENALTY * copies[c] : -Infinity)
+        next = sample(tilted, random); chances = softmax(tilted)
       }
+      chances ||= names.map((_, c) => c === next ? 1 : 0)                            // asked for by name
       const size = sizeOf(next), [onTable, onObjects] = sizeFits(size)
       if (!onTable && !onObjects.length) { banned.add(next); continue }
       const sizeT = new ort.Tensor('float32', Float32Array.from(size), [1, 3]), classT = new ort.Tensor('int64', BigInt64Array.from([BigInt(next)]), [1])
       const { support_logits } = await model.support.run({ scene, support_tokens, padding: paddingT, next_class: classT, size: sizeT })
       const allowed = Array.from(support_logits.data).map((l, k) => (k === 0 ? onTable : onObjects.includes(k - 1)) ? l : -Infinity)
       const support = sample(allowed, random) - 1
-      const box = await place(model, table, win, scene, support_tokens, padding, support, next, size, sizeT, classT, boxes, random)
+      const { box, landings } = await place(model, table, win, scene, support_tokens, padding, support, next, size, sizeT, classT, boxes, random)
       if (!box) { banned.add(next); notes.push(`no free spot for ${names[next]}`); continue }
       boxes.push(box); supports.push(support)
       if (support === TABLE) footprintCells(table, box, 2 * GAP).cells.forEach(k => { table.free[k] = 0 })
-      await onObject({ box, name: names[next], uid: data.classes[next].uid, support })
+      // what the page shows for this step: the odds (after the theme, and the model's own), the support's odds, where the flow landed
+      const shown = [...names.keys()].sort((a, b) => chances[b] - chances[a]).slice(0, TOP)
+      if (!shown.includes(next)) shown[TOP - 1] = next
+      const odds = shown.filter(c => chances[c] > 0).map(c => ({ name: names[c], p: chances[c], model: modelAlone[c], chosen: c === next }))
+      const supportOdds = softmax(allowed).slice(0, boxes.length).map((p, k) => ({ name: k ? names[boxes[k - 1][6]] : 'table', p, chosen: k === support + 1 })).filter(r => r.p > 0.005)
+      await onObject({ box, name: names[next], uid: data.classes[next].uid, support, odds, stop: modelAlone[names.length], supportOdds, landings })
       placed = true
     }
     if (!placed) break
@@ -204,12 +212,13 @@ async function place(model, table, win, scene, supportTokens, padding, support, 
     if (support === TABLE) { const { cells, inMap } = footprintCells(table, box); return inMap && cells.every(k => table.free[k]) }
     return onTopOf(box, boxes[support]) && !boxes.some((other, j) => j !== support && boxesOverlap(box, other))
   }
+  const landings = candidates.map(c => [c[0], c[1]])
   const good = candidates.find(valid)
-  if (good) return good
+  if (good) return { box: good, landings }
   const proposal = [0, 1].map(k => candidates.reduce((a, c) => a + c[k], 0) / draws)
   if (support !== TABLE) {
     const box = [...candidates[0]]; box[0] = boxes[support][0]; box[1] = boxes[support][1]; box[7] = boxes[support][7]
-    return valid(box) ? box : null
+    return { box: valid(box) ? box : null, landings }
   }
   let best = null
   for (const [yaw, w, h] of [[0, cellsFor(size[0]), cellsFor(size[1])], [Math.PI / 2, cellsFor(size[1]), cellsFor(size[0])]]) {
@@ -218,5 +227,5 @@ async function place(model, table, win, scene, supportTokens, padding, support, 
       if (!best || distance < best[0]) { const box = [...candidates[0]]; box[0] = cx; box[1] = cy; box[7] = yaw; best = [distance, box] }
     }
   }
-  return best && valid(best[1]) ? best[1] : null
+  return { box: best && valid(best[1]) ? best[1] : null, landings }
 }

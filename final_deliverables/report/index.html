@@ -245,36 +245,54 @@ ol.refs { font-size: 12px; padding-left: 4ch; }
 ol.refs li { margin-bottom: 0.4em; }
 .todo { color: var(--quiet); }
 
-/* "Try it": one rounded panel, a shade darker than the page: the drawing pad and the 3D view side by side, controls below */
-.try { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5ch; padding: 1.5ch; border-radius: 16px; margin: 0 0 1rem;
-       background: color-mix(in srgb, var(--paper) 95%, #000); }
+/* "Try it": one rounded panel, a shade darker than the page, holding one frame: drawing first, then the fill step by step
+   (odds, heatmap, boxes), then the 3D result in a polaroid; the controls below */
+.try { display: grid; gap: 1.5ch; padding: 1.5ch; border-radius: 16px; margin: 0 0 1rem; background: color-mix(in srgb, var(--paper) 95%, #000); }
 @supports (color: oklch(from red l c h)) { .try { background: oklch(from var(--paper) calc(l - 0.04) calc(c * 1.25) h); } }
-.try .pane { position: relative; aspect-ratio: 3 / 2; border-radius: 10px; background: var(--paper); overflow: hidden; }
-.try canvas { display: block; width: 100%; height: 100%; }
-#try-pad { cursor: crosshair; touch-action: none; }
-#try-photo { position: absolute; right: 8px; bottom: 8px; width: 30%; border-radius: 6px; pointer-events: none; }
-.try .bar { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 1ch; font-size: 12px; }
+.try .frame { position: relative; aspect-ratio: 3 / 2; border-radius: 10px; background: var(--paper); overflow: hidden; }
+#try-pad { position: absolute; inset: 0; display: block; width: 100%; height: 100%; cursor: crosshair; touch-action: none; transition: opacity 0.5s; }
+.try .frame.filling #try-pad { cursor: default; }
+.try .frame.done #try-pad { opacity: 0; pointer-events: none; }
+.try .odds { position: absolute; top: 12px; right: 12px; width: 31%; padding: 10px 12px; border-radius: 10px; font-size: 11px; line-height: 1.55;
+             background: color-mix(in srgb, var(--paper) 90%, transparent); box-shadow: 0 2px 10px rgba(0,0,0,0.08); }
+.try .odds .head { font-weight: 600; margin-bottom: 4px; }
+.try .odds .head.sub { margin: 8px 0 2px; font-weight: 400; color: var(--quiet); }
+.try .odds .row { display: grid; grid-template-columns: 12ch 1fr 4ch; gap: 6px; align-items: center; }
+.try .odds .row span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.try .odds .row span:last-child { text-align: right; color: var(--quiet); }
+.try .odds .row.chosen { font-weight: 600; }
+.try .odds .track { position: relative; height: 7px; }
+.try .odds i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 4px; transition: width 0.25s; }
+.try .odds i.model { background: var(--soft); }
+.try .odds i.theme { background: var(--ink); }
+.try .odds .row.chosen i.theme { background: #D97757; }
+.try .odds .key { margin-top: 8px; color: var(--quiet); }
+.try .odds .key i { position: static; display: inline-block; width: 10px; height: 7px; margin: 0 3px 0 6px; vertical-align: middle; }
+.try .odds .key i:first-child { margin-left: 0; }
+.try .bar { display: flex; flex-wrap: wrap; align-items: center; gap: 1ch; font-size: 12px; }
 .try .bar + .bar { justify-content: space-between; color: var(--quiet); margin-top: -0.5ch; }
 .try button, .try select { font: inherit; font-size: 12px; color: var(--ink); background: var(--paper); border: 0; border-radius: 12px; padding: 3px 10px; cursor: pointer; }
-#try-presets { display: contents; }
 #try-theme { max-width: 26ch; }
-.try label { margin-left: auto; }
 .try .go { background: var(--ink); color: var(--paper); font-weight: 600; padding: 3px 16px; }
-.try .go:disabled { opacity: 0.35; cursor: default; }
+.try button:disabled { opacity: 0.35; cursor: default; }
 #try-status { color: var(--ink); }
 .try-note { font-size: 12px; color: var(--quiet); }
-/* the result: an orthographic view of the table turning, in a polaroid that stays white in every page colour */
-.try .snap { aspect-ratio: 3 / 2; display: grid; place-items: center; }
-.try .polaroid { width: 58.67%; aspect-ratio: 0.88; margin: 0;   /* full height of the 3:2 frame: 0.88 x 2/3; as POLAROID in try.js */
+/* the result: an orthographic view of the table turning, in a polaroid that stays white in every page colour; it fades in
+   over the frame once the fill is done */
+.try .snap { position: absolute; inset: 0; display: grid; place-items: center; opacity: 0; pointer-events: none; transition: opacity 0.6s; }
+.try .frame.done .snap { opacity: 1; pointer-events: auto; }
+.try .polaroid { width: 54%; aspect-ratio: 0.88; margin: 0;   /* 92% of the 3:2 frame's height: 0.88 x 2/3 x 0.92; as POLAROID in try.js */
                  padding: 4% 4% 0; border-radius: 10px; display: flex; flex-direction: column; background: #fff;
-                 box-shadow: 0 1px 2px rgba(0,0,0,0.12), 0 6px 18px rgba(0,0,0,0.12); }
+                 box-shadow: 0 1px 2px rgba(0,0,0,0.12), 0 6px 18px rgba(0,0,0,0.12); transform: scale(0.97); transition: transform 0.6s; }
+.try .frame.done .polaroid { transform: none; }
 .try .polaroid .photo { aspect-ratio: 1; background: #EFEEEA; }
+#try-3d { display: block; width: 100%; height: 100%; }
 .try .polaroid figcaption { flex: 1; display: grid; place-items: center; margin: 0; font-size: 11px; font-weight: 600; color: #141414; }
 .try .polaroid figcaption::before { content: none; }   /* not a numbered figure */
 html.dark .page .polaroid { filter: invert(1) hue-rotate(180deg); }   /* a photo: real colours in dark mode too */
 
 @media (max-width: 760px) {
-  .try { grid-template-columns: 1fr; }
+  .try .odds { width: 45%; }
   .cols { column-count: 1; }
   .step, .authors { grid-template-columns: 1fr; }
   .vgrid { grid-template-columns: 6ch 1fr; }
@@ -839,20 +857,26 @@ html.dark .page .polaroid { filter: invert(1) hue-rotate(180deg); }   /* a photo
 <!-- ============================================================ -->
 <h2>Try it</h2>
 <div class="try" id="try">
-  <div class="pane">
-    <canvas id="try-pad" aria-label="Drawing pad: left click places table corners, right click places obstacles"></canvas>
-    <img id="try-photo" alt="The photo this table comes from" hidden>
+  <div class="frame" id="try-frame">
+    <canvas id="try-pad" aria-label="Drawing pad: left click places table corners, right click places obstacles; the fill is shown here step by step"></canvas>
+    <aside class="odds" id="try-odds" hidden aria-live="polite">
+      <div class="head" id="try-next"></div>
+      <div id="try-odds-rows"></div>
+      <div class="head sub">rests on</div>
+      <div id="try-support"></div>
+      <div class="key"><i class="model"></i>model alone <i class="theme"></i>with the theme · <span id="try-stop"></span></div>
+    </aside>
+    <div class="snap"><figure class="polaroid" id="try-polaroid"><div class="photo"><canvas id="try-3d" aria-label="The filled table in 3D"></canvas></div><figcaption id="try-caption">#BerkeleyCS180FinalProject2026</figcaption></figure></div>
   </div>
-  <div class="snap"><figure class="polaroid" id="try-polaroid"><div class="photo"><canvas id="try-3d" aria-label="The filled table in 3D"></canvas></div><figcaption id="try-caption">#BerkeleyCS180FinalProject2026</figcaption></figure></div>
   <div class="bar">
-    <span id="try-presets"></span><button type="button" id="try-clear">clear</button>
     <label>theme <select id="try-theme"></select></label>
     <button type="button" id="try-go" class="go" disabled>Fill</button>
+    <button type="button" id="try-clear">clear</button>
     <button type="button" id="try-gif" disabled>save GIF</button>
   </div>
   <div class="bar"><span><b>left click</b> table corner (click the first one to close) · <b>right click</b> obstacle (again to remove)</span><span id="try-status" aria-live="polite"></span></div>
 </div>
-<p class="try-note">The model runs in your browser, with ONNX Runtime Web on your own CPU. That is the 9.4M-parameter model, 19 MB, plus one 3D model per object type. Unlike the figures above, this version has no physics settling. Save GIF records one full turn of the table in its polaroid frame.</p>
+<p class="try-note">The model runs in your browser, with ONNX Runtime Web on your own CPU. That is the 9.4M-parameter model, 19 MB, plus one 3D model per object type. Unlike the figures above, this version has no physics settling. Each step shows the model's odds for the next object (grey: the model alone; black: with the theme's scores and the repeat penalty), its odds for what the object rests on, and a heatmap of where the flow model's 16 samples land, before the object's box drops in. Save GIF records one full turn of the finished table in its polaroid frame.</p>
 
 <!-- ============================================================ -->
 <h2>Discussion</h2>
