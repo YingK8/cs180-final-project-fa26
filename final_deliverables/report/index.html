@@ -10,7 +10,7 @@
 <script>try { if (localStorage.getItem('report-colour') === 'black') document.documentElement.classList.add('dark'); } catch (e) {}</script>
 <script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
                                      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/" } }</script>
-<script type="module" src="demo/try.js?v=6"></script>
+<script type="module" src="demo/try.js?v=8"></script>
 <title>Learning to Stack: Autoregressive Flow-Matching Tabletop Arrangement</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@100..900&display=swap" rel="stylesheet">
@@ -249,9 +249,9 @@ ol.refs li { margin-bottom: 0.4em; }
 
 /* "Try it": one rounded panel, a shade darker than the page, holding one frame: drawing first, then the fill step by step
    (odds, heatmap, boxes), then the 3D result in a polaroid; the controls below */
-.try { display: grid; gap: 1.5ch; padding: 1.5ch; border-radius: 16px; margin: 0 0 1rem; background: color-mix(in srgb, var(--paper) 95%, #000); }
-@supports (color: oklch(from red l c h)) { .try { background: oklch(from var(--paper) calc(l - 0.04) calc(c * 1.25) h); } }
-.try .frame { position: relative; aspect-ratio: 1; width: 100%; max-width: 640px; justify-self: center; border-radius: 10px; background: var(--paper); overflow: hidden; }
+.try { display: grid; gap: 1.5ch; margin: 0 0 1rem; --shade: color-mix(in srgb, var(--paper) 95%, #000); }   /* the frame's and the buttons' shade */
+@supports (color: oklch(from red l c h)) { .try { --shade: oklch(from var(--paper) calc(l - 0.04) calc(c * 1.25) h); } }
+.try .frame { position: relative; aspect-ratio: 1; width: 100%; max-width: 640px; justify-self: center; border-radius: 10px; background: var(--shade); overflow: hidden; }
 #try-pad { position: absolute; inset: 0; display: block; width: 100%; height: 100%; cursor: crosshair; touch-action: none; transition: opacity 0.5s; }
 .try .frame.filling #try-pad { cursor: default; }
 .try .frame.done #try-pad { pointer-events: none; }   /* the grid stays behind the polaroid */
@@ -275,24 +275,47 @@ ol.refs li { margin-bottom: 0.4em; }
 .try .bar { width: 100%; max-width: 640px; justify-self: center; display: flex; flex-wrap: wrap; align-items: center; gap: 1ch; font-size: 12px; }
 .try .bar + .bar { margin-top: -0.5ch; }
 .try .bar.hint { color: var(--quiet); opacity: 0.7; font-size: 11px; }
-.try .tools { position: absolute; bottom: 12px; right: 12px; z-index: 1; display: flex; flex-direction: column; gap: 2px; padding: 4px; border-radius: 18px;
-              background: var(--paper); box-shadow: 0 1px 2px rgba(0,0,0,0.1), 0 3px 10px rgba(0,0,0,0.08); transition: opacity 0.3s; }
+.try .tools { position: absolute; bottom: 12px; right: 12px; z-index: 1; display: flex; flex-direction: column; gap: 8px; padding: 9px 7px; border-radius: 16px;   /* as .palette, stood on end */
+              background: var(--paper); transition: opacity 0.3s; }
 .try .frame:is(.filling, .done) .tools { opacity: 0; pointer-events: none; }
-.try .tools button { display: grid; place-items: center; padding: 6px; border-radius: 999px; background: transparent; }
-.try .tools button[aria-checked="true"] { background: color-mix(in srgb, var(--ink) 10%, transparent); font-weight: 600; }
-.try .dot { display: inline-block; width: 14px; height: 14px; border-radius: 50%; box-sizing: border-box; vertical-align: middle; }
+.try .tools button { display: block; width: 18px; height: 18px; padding: 0; border-radius: 50%; background: transparent; transition: transform 0.15s; }
+.try .tools button:hover { transform: scale(1.3); }
+.try .tools .dot { display: block; }
+.try .tools button[aria-checked="true"] { outline: 2px solid var(--ink); outline-offset: 1px; }   /* as .palette .ring */
+.try .dot { display: inline-block; width: 18px; height: 18px; border-radius: 50%; box-sizing: border-box; vertical-align: middle; }
 .try .legend { margin-right: 2ch; white-space: nowrap; }
 .try .legend .dot { width: 10px; height: 10px; margin: 0 4px 0 0; }
 .try .legend .dot.obstacle { margin-left: 1.5ch; }
 .try .dot.table { background: var(--ink); }
-.try .dot.obstacle { border: 1.5px solid #D9483B;   /* as OBSTACLE_RED in try.js */
+.try .dot.obstacle { border: 2px solid #D9483B;   /* as OBSTACLE_RED in try.js */
                             background: repeating-linear-gradient(45deg, #D9483B 0 1.5px, transparent 1.5px 4px); }
-.try button, .try select { font: inherit; font-size: 12px; color: var(--ink); background: var(--paper); border: 0; border-radius: 12px; padding: 3px 10px; cursor: pointer; }
-#try-theme { max-width: 26ch; }
+.try button, .try select { font: inherit; font-size: 12px; color: var(--ink); background: var(--shade); border: 0; border-radius: 12px; padding: 3px 10px; cursor: pointer; }
+/* the buttons below the frame, centred, by phase: clear and go while drawing; one button while filling (three pulsing dots,
+   a click skips the pauses) that turns into export (save GIF) when done, with a way back to the drawing */
+.try .controls { justify-content: center; align-items: flex-start; }
+.try [data-show] { display: none; }
+.try[data-phase="draw"] [data-show~="draw"], .try[data-phase="fill"] [data-show~="fill"], .try[data-phase="done"] [data-show~="done"] { display: revert; }
+.try[data-phase="draw"] .go-pill { display: flex; }
 .try .go { background: var(--ink); color: var(--paper); font-weight: 600; padding: 3px 16px; }
+.try .go-pill { flex-direction: column; border-radius: 12px; background: var(--ink); color: var(--paper); overflow: hidden; width: 8ch; transition: width 0.3s; }
+.try .go-pill.open { width: 34ch; }
+.try .go-pill .go { background: transparent; }
+.try .go-pill .list { max-height: 0; overflow-y: auto; scrollbar-width: thin; transition: max-height 0.3s; }
+.try .go-pill.open .list { max-height: calc(3.5 * 24px); }   /* three and a half themes show; the rest scroll */
+.try .go-pill .list button { display: block; width: 100%; height: 24px; padding: 0 16px; border-radius: 0; text-align: left; background: transparent; color: inherit; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.try .go-pill .list button:hover, .try .go-pill .list button:focus-visible { background: color-mix(in srgb, var(--paper) 18%, transparent); }
+.try .run { display: none; align-items: center; justify-content: center; min-width: 7ch; height: 24px; }
+.try[data-phase="fill"] .run, .try[data-phase="done"] .run { display: inline-flex; }
+.try[data-phase="fill"] .run .export, .try[data-phase="done"] .run .dots { display: none; }
+.try .run .dots { display: flex; gap: 4px; }
+.try .run .dots i { width: 5px; height: 5px; border-radius: 50%; background: currentColor; animation: try-pulse 1.2s ease-in-out infinite; }
+.try .run .dots i:nth-child(2) { animation-delay: 0.2s; }
+.try .run .dots i:nth-child(3) { animation-delay: 0.4s; }
+@keyframes try-pulse { 0%, 80%, 100% { opacity: 0.25; transform: scale(0.8); } 40% { opacity: 1; transform: scale(1); } }
+#try-status, .try .bar.hint { justify-content: center; text-align: center; }
 .try button:disabled { opacity: 0.35; cursor: default; }
 #try-status { color: var(--ink); }
-.try-note { font-size: 12px; color: var(--quiet); }
+.try-note { font-size: 12px; color: var(--quiet); text-align: center; }
 /* the result: an orthographic view of the table turning, in a polaroid that stays white in every page colour; it fades in
    over the frame once the fill is done */
 .try .snap { position: absolute; inset: 0; display: grid; place-items: center; opacity: 0; pointer-events: none; transition: opacity 0.6s; }
@@ -392,6 +415,41 @@ html.dark .page .polaroid { filter: invert(1) hue-rotate(180deg); }   /* a photo
   <p>We learn stacking by taking scenes apart. We remove a real table's objects one at a time, top first, and train a flow-matching model [2] to put each one back: what it is, what it rests on and where. Each cluttered table yields many training examples, and stacking becomes ordinary placement with another object as the support.</p>
   <p>We are grateful for the guidance from our TAs, Nithin and Hongsuk, and from PhD students Mingliang Tang and CK Wolfe.</p>
 </div>
+
+<!-- ============================================================ -->
+<h2>Try it</h2>
+<div class="try" id="try">
+  <div class="frame" id="try-frame">
+    <div class="tools" id="try-tools" role="radiogroup" aria-label="What a click draws">
+      <button type="button" role="radio" aria-checked="true" data-tool="table" aria-label="table" title="table"><i class="dot table"></i></button>
+      <button type="button" role="radio" aria-checked="false" data-tool="obstacle" aria-label="obstacle" title="obstacle"><i class="dot obstacle"></i></button>
+    </div>
+    <canvas id="try-pad" aria-label="Drawing pad: left click places table corners, right click places obstacles; the fill is shown here step by step"></canvas>
+    <aside class="odds" id="try-odds" hidden aria-live="polite">
+      <div class="head" id="try-next"></div>
+      <div id="try-odds-rows"></div>
+      <div class="head sub">rests on</div>
+      <div id="try-support"></div>
+      <div class="key"><i class="model"></i>model alone <i class="theme"></i>with the theme · <span id="try-stop"></span></div>
+    </aside>
+    <div class="snap"><figure class="polaroid" id="try-polaroid"><div class="photo"><canvas id="try-3d" aria-label="The filled table in 3D"></canvas></div><figcaption id="try-caption">#BerkeleyCS180FinalProject2026</figcaption></figure></div>
+  </div>
+  <div class="bar controls">
+    <button type="button" id="try-clear" data-show="draw">clear</button>
+    <div class="go-pill" id="try-go-pill" data-show="draw">
+      <button type="button" id="try-go" class="go" disabled aria-expanded="false" aria-controls="try-themes">go</button>
+      <div class="list" id="try-themes" role="listbox" aria-label="Pick a theme to fill the table"></div>
+    </div>
+    <button type="button" id="try-run" class="go run" data-show="fill done">
+      <span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>
+      <svg class="export" aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3M7 8l5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>
+    </button>
+    <button type="button" id="try-again" data-show="done" aria-label="Back to the drawing" title="back to the drawing">↺</button>
+  </div>
+  <div class="bar" id="try-status" aria-live="polite"></div>
+  <div class="bar hint"><span class="legend"><i class="dot table"></i>table <i class="dot obstacle"></i>obstacle</span></div>
+</div>
+<p class="try-note">ONNX Runtime Web on your CPU · 9.4M parameters, 19 MB · no physics · limited meshes</p>
 
 <!-- ============================================================ -->
 <h2>Methodology</h2>
@@ -869,35 +927,6 @@ html.dark .page .polaroid { filter: invert(1) hue-rotate(180deg); }   /* a photo
     <p>The best judged trade-off is at about 20 objects. <span class="todo">[edit]</span></p>
   </div>
 </div>
-
-<!-- ============================================================ -->
-<h2>Try it</h2>
-<div class="try" id="try">
-  <div class="frame" id="try-frame">
-    <div class="tools" id="try-tools" role="radiogroup" aria-label="What a click draws">
-      <button type="button" role="radio" aria-checked="true" data-tool="table" aria-label="table" title="table"><i class="dot table"></i></button>
-      <button type="button" role="radio" aria-checked="false" data-tool="obstacle" aria-label="obstacle" title="obstacle"><i class="dot obstacle"></i></button>
-    </div>
-    <canvas id="try-pad" aria-label="Drawing pad: left click places table corners, right click places obstacles; the fill is shown here step by step"></canvas>
-    <aside class="odds" id="try-odds" hidden aria-live="polite">
-      <div class="head" id="try-next"></div>
-      <div id="try-odds-rows"></div>
-      <div class="head sub">rests on</div>
-      <div id="try-support"></div>
-      <div class="key"><i class="model"></i>model alone <i class="theme"></i>with the theme · <span id="try-stop"></span></div>
-    </aside>
-    <div class="snap"><figure class="polaroid" id="try-polaroid"><div class="photo"><canvas id="try-3d" aria-label="The filled table in 3D"></canvas></div><figcaption id="try-caption">#BerkeleyCS180FinalProject2026</figcaption></figure></div>
-  </div>
-  <div class="bar">
-    <label>theme <select id="try-theme"></select></label>
-    <button type="button" id="try-go" class="go" disabled>Fill</button>
-    <button type="button" id="try-clear">clear</button>
-    <button type="button" id="try-gif" disabled>save GIF</button>
-  </div>
-  <div class="bar" id="try-status" aria-live="polite"></div>
-  <div class="bar hint"><span class="legend"><i class="dot table"></i>table <i class="dot obstacle"></i>obstacle</span></div>
-</div>
-<p class="try-note">The model runs in your browser, with ONNX Runtime Web on your own CPU. That is the 9.4M-parameter model, 19 MB, plus one 3D model per object type. Unlike the figures above, this version has no physics settling. Each step shows the model's odds for the next object (grey: the model alone; black: with the theme's scores and the repeat penalty), its odds for what the object rests on, and a heatmap of where the flow model's 16 samples land, before the object's box drops in. Save GIF records one full turn of the finished table in its polaroid frame.</p>
 
 <!-- ============================================================ -->
 <h2>Discussion</h2>

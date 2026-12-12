@@ -7,7 +7,7 @@
 //   done  the table in 3D (three.js, the objects' real meshes), turning, in a polaroid that can be saved as a GIF.
 const BASE = new URL('./', import.meta.url).href
 const $ = id => document.getElementById(id)
-const pad = $('try-pad'), view = $('try-3d'), frame = $('try-frame'), status = $('try-status'), go = $('try-go'), gifButton = $('try-gif'), themeSelect = $('try-theme')
+const pad = $('try-pad'), view = $('try-3d'), frame = $('try-frame'), status = $('try-status'), go = $('try-go'), goPill = $('try-go-pill'), runButton = $('try-run')
 const PAD_W = 2, PAD_H = 2                // m shown in the frame, which is square
 const GRID = 0.1                          // m between grid lines
 const CLOSE_PX = 12                       // a click this close to the first corner closes the shape
@@ -25,7 +25,7 @@ const HEAT_STOPS = [0, 0.25, 0.5, 0.75, 1]
 const HEAT_COLOURS = [[40, 60, 220, 0], [30, 170, 235, 130], [60, 215, 110, 170], [250, 225, 40, 200], [255, 140, 20, 225]]
 
 let shape = { polygon: [], closed: false, obstacles: [], draft: [] }, hover = null   // obstacles: [{ polygon, h }]; draft: the obstacle being drawn
-let phase = 'draw', run = null, fast = false, recording = false, tool = 'table'
+let phase = 'draw', run = null, fast = false, recording = false, tool = 'table', theme = 'none'
 // while filling, the drawing zooms so the table sits left of the odds panel: px on the canvas = s * px drawn + (ox, oy)
 const ODDS_SHARE = 0.42                   // of the frame's width the odds panel takes, its margin included
 let zoom = { s: 1, ox: 0, oy: 0 }, zoomGoal = zoom
@@ -67,7 +67,7 @@ function drawPad() {
   for (const key of ['s', 'ox', 'oy']) zoom[key] += (zoomGoal[key] - zoom[key]) * 0.15   // ease towards the goal
   g.setTransform(zoom.s, 0, 0, zoom.s, zoom.ox, zoom.oy)
   const x0 = -zoom.ox / zoom.s, x1 = (pad.width - zoom.ox) / zoom.s, y0 = -zoom.oy / zoom.s, y1 = (pad.height - zoom.oy) / zoom.s, step = GRID * k
-  g.strokeStyle = 'rgba(20,20,20,0.12)'; g.lineWidth = dpr / zoom.s
+  g.strokeStyle = 'rgba(20,20,20,0.2)'; g.lineWidth = dpr / zoom.s   // 0.2: still seen as 1 px lines on a 1x screen
   for (let x = Math.ceil(x0 / step) * step; x < x1; x += step) { g.beginPath(); g.moveTo(x, y0); g.lineTo(x, y1); g.stroke() }
   for (let y = Math.ceil(y0 / step) * step; y < y1; y += step) { g.beginPath(); g.moveTo(x0, y); g.lineTo(x1, y); g.stroke() }
   if (phase === 'done') return finishPad()           // done: the grid only, behind the polaroid
@@ -104,16 +104,23 @@ function drawPad() {
       g.restore()
     })
   }
-  finishPad(); go.disabled ||= phase === 'draw' && !shape.closed
+  finishPad()
 }
-function finishPad() {
-  go.disabled = recording; go.textContent = phase === 'fill' ? 'skip' : phase === 'done' ? 'Fill again' : 'Fill'
-  gifButton.disabled = recording || phase !== 'done'
-  $('try-clear').disabled = recording || phase === 'fill'
+function finishPad() {                               // the buttons below follow the phase (CSS shows the right ones)
+  $('try').dataset.phase = phase
+  go.disabled = !shape.closed
+  if (!shape.closed) openThemes(false)
+  runButton.disabled = recording
+  runButton.setAttribute('aria-label', phase === 'fill' ? 'Filling; click to skip the pauses' : 'Save the turning table as a GIF')
 }
+function openThemes(open) { goPill.classList.toggle('open', open); go.setAttribute('aria-expanded', String(open)) }
+go.onclick = () => openThemes(!goPill.classList.contains('open'))
+addEventListener('pointerdown', e => { if (!goPill.contains(e.target)) openThemes(false) })   // a click elsewhere closes the list
+runButton.onclick = () => { if (phase === 'fill') fast = true; else if (phase === 'done') saveGif() }   // skip the pauses; export
+$('try-again').onclick = () => { if (!recording) { toDraw(); closeStatus() } }   // the same drawing, ready for another theme
 pad.addEventListener('pointermove', e => { hover = eventM(e); if (phase === 'draw') drawPad() })
 pad.addEventListener('pointerleave', () => { hover = null; if (phase === 'draw') drawPad() })
-const closeStatus = () => setStatus(shape.closed ? 'Add obstacles if you like, pick a theme, then Fill.' : '')
+const closeStatus = () => setStatus(shape.closed ? 'Add obstacles if you like, then go and pick a theme.' : '')
 const pxApart = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]) * zoom.s * pad.getBoundingClientRect().width / PAD_W
 function closeShape() {                               // the shape being drawn with the current tool, closed
   if (tool === 'table') shape.closed = true
@@ -156,8 +163,11 @@ let fillModule, model, three
 const ready = () => (model ||= (async () => {
   fillModule = await import('./fill.js' + new URL(import.meta.url).search)   // same ?v= as this file: never a stale pair
   const loaded = await fillModule.load(BASE)
-  for (const name of ['none', ...Object.keys(loaded.data.themes)]) themeSelect.add(new Option(name, name))
-  themeSelect.value = 'birthday' in loaded.data.themes ? 'birthday' : 'none'
+  for (const name of ['none', ...Object.keys(loaded.data.themes)]) {   // the go pill's list: picking a theme starts the fill
+    const b = document.createElement('button'); b.type = 'button'; b.setAttribute('role', 'option'); b.textContent = b.title = name
+    b.onclick = () => { theme = name; openThemes(false); startFill() }
+    $('try-themes').append(b)
+  }
   return loaded
 })())
 new IntersectionObserver((entries, observer) => {
@@ -297,9 +307,8 @@ function oddsRows(into, rows, withModel) {           // bars: grey the model alo
 const wait = ms => new Promise(done => fast ? requestAnimationFrame(done) : setTimeout(done, ms))
 function animate() { drawPad(); if (phase === 'fill' || (run && run.placed.some(item => performance.now() - item.at < PACE.drop))) requestAnimationFrame(animate) }
 
-go.onclick = async () => {
-  if (phase === 'fill') { fast = true; return }                 // skip: the rest of the fill without pauses
-  if (recording || !shape.closed) return
+async function startFill() {
+  if (recording || !shape.closed || phase === 'fill') return
   shape.draft = []; phase = 'fill'; fast = false; run = { placed: [], heat: null }; zoomGoal = fitView()
   frame.classList.remove('done'); frame.classList.add('filling'); animate()
   try {
@@ -309,7 +318,7 @@ go.onclick = async () => {
     const table = fillModule.makeTable(polygon, obstacles)
     showTable(polygon, obstacles)
     const start = performance.now()
-    const result = await fillModule.fill(loaded, table, themeSelect.value, Math.floor(Math.random() * 2 ** 31),
+    const result = await fillModule.fill(loaded, table, theme, Math.floor(Math.random() * 2 ** 31),
       async ({ box, name, uid, support, odds, stop, supportOdds, landings }) => {
         showObject(box, uid)                               // the 3D scene builds up out of sight, ready for the end
         $('try-odds').hidden = false
@@ -328,13 +337,13 @@ go.onclick = async () => {
     run.heat = null; $('try-odds').hidden = true
     phase = 'done'; frame.classList.remove('filling'); frame.classList.add('done')
     three.resize(); three.spinning = true
-    setStatus(`${result.boxes.length} objects in ${((performance.now() - start) / 1000).toFixed(1)} s. Drag to tilt; Fill again for another; clear to draw a new table.`)
+    setStatus(`${theme} · ${result.boxes.length} objects in ${((performance.now() - start) / 1000).toFixed(1)} s. Drag to tilt.`)
   } catch (error) { setStatus('Something went wrong: ' + error.message); console.error(error); toDraw() }
   finally { drawPad() }
 }
 
 // ---- save GIF: one full turn, in the polaroid (white card, square photo, caption below), encoded in the browser ----
-gifButton.onclick = async () => {
+async function saveGif() {
   if (recording || phase !== 'done') return
   recording = true; drawPad()
   try {
@@ -362,7 +371,7 @@ gifButton.onclick = async () => {
     gif.finish()
     const link = document.createElement('a')
     link.href = URL.createObjectURL(new Blob([gif.bytes()], { type: 'image/gif' }))
-    link.download = `table-${themeSelect.value.replaceAll(' ', '-')}.gif`; link.click()
+    link.download = `table-${theme.replaceAll(' ', '-')}.gif`; link.click()
     setTimeout(() => URL.revokeObjectURL(link.href), 10000)
     world.rotation.z = start; setStatus('Saved the GIF.')
   } catch (error) { setStatus('Could not make the GIF: ' + error.message); console.error(error) }
