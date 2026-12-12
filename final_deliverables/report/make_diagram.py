@@ -150,7 +150,7 @@ SELF_PIC, CROSS_PIC, DSELF_PIC = attn_pic('X̃', 'X̃'), attn_pic('ỹ', 'H'), a
 
 def attr(tip, math, ex=None, pic=None):
     if tip:
-        tip = symbols(tip)  # one formula per line where the source separates them with ';\quad'
+        tip = symbols(tip).replace('$: ', '$ = ')  # the page uses no colons: "x = one token"; one formula per line where the source separates them with ';\quad'
         rows = []
         for part in re.split(r'[;,]\\quad\s*|,\\ \\ ', math):   # one formula per row, its shape note in a right column
             m = re.search(r'\\quad\s*(\(.*\))\s*$', part)
@@ -456,7 +456,7 @@ def attention_figures():
         for g0, g1, name in groups:                               # key groups under each map
             gx0, gx1 = x0 + cell * g0 / N, x0 + cell * g1 / N
             out.append(f'<path d="M{gx0:.1f},{y0 + cell + 19} H{gx1 - 0.6:.1f}" class="ln"/>')
-    legend = ('<text x="0" y="296" class="q xs">rows: queries; columns: keys, in order: outline (64), source, type,</text>'
+    legend = ('<text x="0" y="296" class="q xs">rows = queries; columns = keys, in the order outline (64), source, type,</text>'
               f'<text x="0" y="308" class="q xs">objects ({k}), query; darker = more weight</text>')
     enc_svg = f'<svg class="diagram" viewBox="-4 -4 472 318" role="img" aria-label="Self-attention per head">{"".join(out)}{legend}</svg>'
 
@@ -485,8 +485,8 @@ def attention_figures():
         out.append(f'<text x="0" y="{H + 11:.1f}" class="q xs">source+type {d[64] + d[65]:.2f}</text>'
                    f'<text x="0" y="{H + 21:.1f}" class="q xs">query {d[N - 1]:.2f}</text></g>')
     y = 2 * (H + 50) + 6
-    legend = (f'<text x="4" y="{y:.0f}" class="q xs">darker = more weight (scaled per head); boxes: the 3 placed objects;</text>'
-              f'<text x="4" y="{y + 12:.0f}" class="q xs"><tspan fill="#B5532F">✕</tspan>: where this draw puts the soap dispenser</text>')
+    legend = (f'<text x="4" y="{y:.0f}" class="q xs">darker = more weight (scaled per head); boxes = the 3 placed objects;</text>'
+              f'<text x="4" y="{y + 12:.0f}" class="q xs"><tspan fill="#B5532F">✕</tspan> = where this draw puts the soap dispenser</text>')
     dec_svg = f'<svg class="diagram" viewBox="0 0 472 {y + 18:.0f}" role="img" aria-label="Cross-attention per head">{"".join(out)}{legend}</svg>'
     return enc_svg, dec_svg
 
