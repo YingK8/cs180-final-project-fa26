@@ -407,11 +407,11 @@ def decoder(standalone):
     s.append(wire((870, 268), (870, 239)))
     s.append(box(780, 216, 180, 22, 'norm', [('LayerNorm', '')], *LN))
     s.append(wire((870, 216), (870, 201)))
-    s.append(box(780, 172, 180, 28, 'head', [('Linear → v_θ: B×4', '')], 'y⁽⁴⁾: the token after 4 layers.',
-                 r'v_\theta=W_v\,\mathrm{LN}(y^{(4)})+b_v\in\mathbb{R}^{B\times4}', ex='v'))
+    s.append(box(780, 172, 180, 28, 'head', [('Linear → u_θ: B×4', '')], 'y⁽⁴⁾: the token after 4 layers.',
+                 r'u_\theta=W_v\,\mathrm{LN}(y^{(4)})+b_v\in\mathbb{R}^{B\times4}', ex='v'))
     s.append(wire((870, 172), (870, 152)))
-    s.append(f'<g class="blk"{attr("x_k: the placement after step k; x₀: Gaussian noise.", r"x_{k+1}=x_k+\tfrac{1}{50}\,v_\theta\big(x_k,\tfrac{k}{50}\big),\quad x_0\sim\mathcal{N}(0,I)\in\mathbb{R}^{B\times4}", ex="placed")}>'
-             + text(870, 144, 'Euler × 50: x ← x + v_θ/50', cls='bold') + text(870, 128, 'placement: B×4 (Δx, Δy, cos 2θ, sin 2θ)', cls='q sm') + '</g>')
+    s.append(f'<g class="blk"{attr("x_k: the placement after step k; x₀: Gaussian noise.", r"x_{k+1}=x_k+\tfrac{1}{50}\,u_\theta\big(x_k,\tfrac{k}{50}\big),\quad x_0\sim\mathcal{N}(0,I)\in\mathbb{R}^{B\times4}", ex="placed")}>'
+             + text(870, 144, 'Euler × 50: x ← x + u_θ/50', cls='bold') + text(870, 128, 'placement: B×4 (Δx, Δy, cos 2θ, sin 2θ)', cls='q sm') + '</g>')
     s.append(text(744, 412, 'H', 'end', 'q sm'))
     # inside the cross-attention block: W_K H, W_V H on the left, where the H bus comes in; W_Q ỹ above ỹ, which comes in at the bottom centre
     s.append(text(785, 421, 'W_K H', 'start', 'xs') + text(785, 434, 'W_V H', 'start', 'xs') + text(870, 434, 'W_Q ỹ', 'middle', 'xs'))

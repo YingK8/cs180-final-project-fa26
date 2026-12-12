@@ -54,7 +54,7 @@ for k in (1, 2, 3):
         'h_s': [f"h_s = token of {sup_names[s_idx]}"],
         'x0': [f'x₀ ~ N(0, I): {v4(x0)}'],
         'size': [f"b = ({b[3]:.3f}, {b[4]:.3f}, {b[5]:.3f}) m"],
-        'v': [f'v_θ(x₀, 0) = {v4(v0)}'],
+        'v': [f'u_θ(x₀, 0) = {v4(v0)}'],
         'placed': [f"{{'name': '{short(nxt['name'])}', 'xyz': ({b[0]:+.2f}, {b[1]:+.2f}, {b[2]:+.2f}),", f"  'yaw': {math.degrees(b[7]):.0f}°, 'mesh': '{nxt['model'][:8]}….glb'}}"],
         'dims_cm': [round(v * 100, 1) for v in b[3:6]],
     })
