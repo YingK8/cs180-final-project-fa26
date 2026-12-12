@@ -158,16 +158,15 @@ $('try-clear').onclick = () => {
   shape = { polygon: [], closed: false, obstacles: [], draft: [] }; toDraw(); setStatus('Click to place the table’s corners.')
 }
 addEventListener('resize', drawPad)
-// the scroll pause: the section is sticky, its frame's centre at the window's middle (below the colour pill), inside a
-// track taller than it by PAUSE of the window's height, as Fig. 4's
+// the scroll pause: the Discussion section (its text and this demo) is sticky, centred in the window (below the colour
+// pill), inside a track taller than it by PAUSE of the window's height, as Fig. 4's
 const PAUSE = 0.4
 function holdStill() {
-  const section = $('try'), track = $('try-track')
-  const top = Math.max(56, innerHeight / 2 - frame.offsetTop - frame.offsetHeight / 2)
-  section.style.top = top + 'px'
+  const section = $('discuss-hold'), track = $('discuss-track')
+  section.style.top = Math.max(56, (innerHeight - section.offsetHeight) / 2) + 'px'
   track.style.height = section.offsetHeight + PAUSE * innerHeight + 'px'
 }
-addEventListener('resize', holdStill); new ResizeObserver(holdStill).observe($('try'))
+addEventListener('resize', holdStill); new ResizeObserver(holdStill).observe($('discuss-hold'))
 function setStatus(text) { status.textContent = text }
 function toDraw() { phase = 'draw'; run = null; zoom = zoomGoal = { s: 1, ox: 0, oy: 0 }; frame.classList.remove('filling', 'done'); $('try-odds').hidden = true; if (three) three.spinning = false; drawPad() }
 

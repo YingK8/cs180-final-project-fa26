@@ -10,7 +10,7 @@
 <script>try { if (localStorage.getItem('report-colour') === 'black') document.documentElement.classList.add('dark'); } catch (e) {}</script>
 <script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
                                      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/" } }</script>
-<script type="module" src="demo/try.js?v=13"></script>
+<script type="module" src="demo/try.js?v=14"></script>
 <title>Learning to Stack: Autoregressive Flow-Matching Tabletop Arrangement</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@100..900&display=swap" rel="stylesheet">
@@ -252,10 +252,12 @@ ol.refs li { margin-bottom: 0.4em; }
 /* the section holds still for a while as the page scrolls past (sticky in a taller track, sized by try.js), with the
    frame centred in the window */
 /* Discussion: the text on the left, the demo on the right */
+/* Discussion holds still for a while as the page scrolls past: sticky in a taller track, sized by try.js (as Fig. 4) */
+.hold { position: sticky; }
 .discuss { display: grid; grid-template-columns: 1fr 1fr; gap: 4ch; align-items: start; margin: 0 0 1rem; }
 .discuss .text { text-align: justify; hyphens: auto; }
 .discuss .text p { margin: 0 0 0.9em; }
-.try { position: sticky; display: grid; gap: 1.5ch; --side: min(100%, 68vh); --shade: color-mix(in srgb, var(--paper) 95%, #000); }   /* the frame's and the buttons' shade */
+.try { display: grid; gap: 1.5ch; --side: min(100%, 68vh); --shade: color-mix(in srgb, var(--paper) 95%, #000); }   /* the frame's and the buttons' shade */
 @supports (color: oklch(from red l c h)) { .try { --shade: oklch(from var(--paper) calc(l - 0.04) calc(c * 1.25) h); } }
 .try .frame { position: relative; container-type: inline-size; aspect-ratio: 1; width: 100%; max-width: var(--side); justify-self: center; border-radius: 28px;   /* concentric with the tool pill: its 16px radius + its 12px inset */
                 background: var(--shade); overflow: hidden; }
@@ -903,6 +905,7 @@ html.dark .page .polaroid { filter: invert(1) hue-rotate(180deg); }   /* a photo
 </div>
 
 <!-- ============================================================ -->
+<div class="hold-track" id="discuss-track"><div class="hold" id="discuss-hold">
 <h2>Discussion</h2>
 <div class="discuss">
 <div class="text">
@@ -910,7 +913,7 @@ html.dark .page .polaroid { filter: invert(1) hue-rotate(180deg); }   /* a photo
   <p><span class="todo">[What did not: rare stacks, crowding past ~20 objects, box-to-mesh mismatch.]</span></p>
   <p><b>Applications.</b> Our demo pairs the model with a language model: Claude steers its class odds. The model's output (boxes, supports and odds) is a compact, structured description of the scene, which LLMs could take as input for spatial reasoning specific to a task and an environment. The model is small and runs on a CPU, so it also suits edge computers and field or swarm robotics, where bandwidth and compute are scarce.</p>
 </div>
-<div class="try-track" id="try-track"><div class="try" id="try">
+<div class="try" id="try">
   <div class="frame" id="try-frame">
     <div class="tools" id="try-tools" role="radiogroup" aria-label="What a click draws">
       <button type="button" role="radio" aria-checked="true" data-tool="table" aria-label="table" title="table"><i class="dot table"></i></button>
@@ -941,8 +944,9 @@ html.dark .page .polaroid { filter: invert(1) hue-rotate(180deg); }   /* a photo
   <div class="bar" id="try-status" aria-live="polite"></div>
   <div class="bar hint"><span class="legend"><i class="dot table"></i>table <i class="dot obstacle"></i>obstacle</span></div>
   <p class="try-note">ONNX Runtime Web on your CPU · 9.4M parameters, 19 MB · no physics · limited meshes</p>
-</div></div>
 </div>
+</div>
+</div></div>
 
 <h2 class="plain">Acknowledgments</h2>
 <div class="cols">
