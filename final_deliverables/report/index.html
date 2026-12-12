@@ -140,7 +140,7 @@ table caption { caption-side: bottom; text-align: left; font-size: 12px; color: 
 .explore video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; display: block; mix-blend-mode: normal; transition: opacity 0.25s; }
 .explore video.incoming { opacity: 0; }   /* a new video stays invisible until it plays, then fades over the old one */
 .explore .screen { aspect-ratio: 1920 / 720; }   /* constant size: every grid video is 1920x720 (4x2 cells of 480x360), uncropped */
-.replay { position: absolute; top: 0.6em; right: 0.6em; width: 34px; height: 34px; border-radius: 50%; border: 0; background: var(--ink); color: #fff; display: grid; place-items: center; cursor: pointer; padding: 0; transition: opacity 0.6s; }
+.replay { position: absolute; bottom: 0.6em; left: 0.6em; width: 34px; height: 34px; border-radius: 50%; border: 0; background: var(--ink); color: #fff; display: grid; place-items: center; cursor: pointer; padding: 0; transition: opacity 0.6s; }
 .replay .i-skip, .replay.skip .i-replay { display: none; }
 .replay.skip .i-skip { display: block; }
 .replay svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
@@ -151,9 +151,9 @@ table caption { caption-side: bottom; text-align: left; font-size: 12px; color: 
 .themes ol:has(button:disabled) .sel { opacity: 0.3; }
 .themes button { font: inherit; font-size: 12px; color: var(--quiet); background: none; border: 0; padding: 0.15em 0.6ch; cursor: pointer; white-space: nowrap; display: flex; align-items: center; gap: 0.8ch; transition: opacity 0.6s, color 0.2s; }
 .themes button::after { content: ""; width: 7px; height: 7px; }   /* room for the moving selection dot (.sel) */
-/* the bold and the dot mark the hovered theme while the pointer is over the list, else the chosen one */
-.themes button[aria-pressed="true"], .themes button.hot { color: var(--ink); font-weight: 700; }
-.themes ol:has(button.hot) button[aria-pressed="true"]:not(.hot) { color: var(--quiet); font-weight: 400; }
+/* the chosen theme stays bold; the hovered one turns black and the dot follows it */
+.themes button[aria-pressed="true"] { color: var(--ink); font-weight: 700; }
+.themes button.hot { color: var(--ink); }
 /* until the first run ends: shown, greyed out */
 .themes button:disabled { opacity: 0.3; cursor: default; pointer-events: none; }
 /* no room in the margin: the list sits above the videos */
