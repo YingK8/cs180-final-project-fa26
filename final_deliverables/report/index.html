@@ -259,16 +259,17 @@ ol.refs li { margin-bottom: 0.4em; }
   <svg class="diagram" viewBox="0 24 1070 196" role="img" aria-label="Pipeline: photo and prompt in, transformer loop, physics and meshes, final table">
     <defs><clipPath id="photoClip"><rect x="20" y="60" width="176" height="132" rx="14"/></clipPath>
       <pattern id="mjFloor" width="16" height="16" patternUnits="userSpaceOnUse"><rect width="16" height="16" fill="#33557A"/><rect width="8" height="8" fill="#1F3A57"/><rect x="8" y="8" width="8" height="8" fill="#1F3A57"/></pattern>
-      <clipPath id="uiClip"><rect x="906" y="77" width="150" height="109" rx="3"/></clipPath></defs>
+      <clipPath id="uiClip"><rect x="906" y="71.5" width="150" height="109" rx="3"/></clipPath>
+      <filter id="uiShadow" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="3" stdDeviation="4" flood-color="#000" flood-opacity="0.22"/></filter></defs>
     <!-- every block's top is at y = 60; the photo, transformer, physics and result share its height too -->
-    <image href="pipeline_input.jpg" x="20" y="60" width="176" height="132" clip-path="url(#photoClip)" preserveAspectRatio="xMidYMid slice"/>
+    <g filter="url(#uiShadow)"><image href="pipeline_input.jpg" x="20" y="60" width="176" height="132" clip-path="url(#photoClip)" preserveAspectRatio="xMidYMid slice"/></g>
         <circle cx="182" cy="178" r="8" fill="#FFFFFF"/>
     <text x="108" y="210" text-anchor="middle" class="q sm">captured photo</text>
     <line x1="196" y1="86" x2="231" y2="86" class="ln" marker-end="url(#ar)"/>
     <rect x="232" y="60" width="176" height="52" rx="6" class="box" fill="#E6E6E6"/>
     <text x="320" y="82" text-anchor="middle">Table segmentation</text>
     <text x="320" y="99" text-anchor="middle">+ obstacle detection</text>
-    <rect x="232" y="158" width="176" height="34" rx="17" class="box" fill="#FFFFFF"/>
+    <rect x="232" y="158" width="176" height="34" rx="17" class="box" fill="#FFFFFF" filter="url(#uiShadow)"/>
     <text x="252" y="179">“office”</text>
     <circle cx="385" cy="173" r="5.5" fill="none" stroke="#141414" stroke-width="1.6"/>
     <line x1="389" y1="177" x2="395" y2="183" stroke="#141414" stroke-width="1.8" stroke-linecap="round"/>
@@ -292,9 +293,8 @@ ol.refs li { margin-bottom: 0.4em; }
     <text x="816" y="122" text-anchor="middle" fill="#FFFFFF" style="fill:#FFFFFF">Physics sim</text>
     <text x="816" y="139" text-anchor="middle" fill="#FFFFFF" style="fill:#FFFFFF">+ mesh selection</text>
     <line x1="880" y1="126" x2="901" y2="126" class="ln" marker-end="url(#ar)"/>
-    <rect x="902" y="60" width="158" height="132" rx="10" fill="#FFFFFF"/>
-    <circle cx="914" cy="68.5" r="2.5" fill="#C8C8C8"/><circle cx="922" cy="68.5" r="2.5" fill="#C8C8C8"/><circle cx="930" cy="68.5" r="2.5" fill="#C8C8C8"/>
-    <image href="pipeline_output.png" x="906" y="77" width="150" height="109" clip-path="url(#uiClip)"/>
+    <rect x="902" y="60" width="158" height="132" rx="10" fill="#FFFFFF" filter="url(#uiShadow)"/>
+    <image href="pipeline_output.png" x="906" y="71.5" width="150" height="109" clip-path="url(#uiClip)"/>
     <rect x="998" y="63" width="7" height="2.8" fill="#D97757" transform="rotate(60 1001 65)"/><rect x="905" y="51" width="7" height="2.8" fill="#E8B23A" transform="rotate(-12 909 52)"/><rect x="1002" y="70" width="7" height="2.8" fill="#4C8BF5" transform="rotate(-47 1005 72)"/><rect x="958" y="69" width="7" height="2.8" fill="#3DBE8B" transform="rotate(22 962 70)"/><rect x="985" y="56" width="7" height="2.8" fill="#E2557A" transform="rotate(-72 989 57)"/><rect x="1015" y="49" width="7" height="2.8" fill="#8C6BE0" transform="rotate(-29 1018 50)"/><rect x="1043" y="64" width="7" height="2.8" fill="#D97757" transform="rotate(-35 1047 66)"/><rect x="1019" y="34" width="7" height="2.8" fill="#E8B23A" transform="rotate(38 1023 35)"/><rect x="920" y="31" width="7" height="2.8" fill="#4C8BF5" transform="rotate(-74 924 32)"/><rect x="933" y="40" width="7" height="2.8" fill="#3DBE8B" transform="rotate(-33 937 41)"/><rect x="1037" y="43" width="7" height="2.8" fill="#E2557A" transform="rotate(-25 1040 45)"/><rect x="985" y="60" width="7" height="2.8" fill="#8C6BE0" transform="rotate(-23 988 62)"/><rect x="929" y="73" width="7" height="2.8" fill="#D97757" transform="rotate(-25 932 75)"/><rect x="1051" y="70" width="7" height="2.8" fill="#E8B23A" transform="rotate(1 1055 71)"/><rect x="904" y="49" width="7" height="2.8" fill="#4C8BF5" transform="rotate(-38 907 50)"/><rect x="942" y="45" width="7" height="2.8" fill="#3DBE8B" transform="rotate(75 945 47)"/><rect x="901" y="60" width="7" height="2.8" fill="#E2557A" transform="rotate(11 905 62)"/><rect x="911" y="46" width="7" height="2.8" fill="#8C6BE0" transform="rotate(3 914 48)"/><rect x="975" y="44" width="7" height="2.8" fill="#D97757" transform="rotate(48 979 46)"/><rect x="974" y="38" width="7" height="2.8" fill="#E8B23A" transform="rotate(-10 978 40)"/><rect x="1053" y="32" width="7" height="2.8" fill="#4C8BF5" transform="rotate(16 1056 33)"/><rect x="1032" y="31" width="7" height="2.8" fill="#3DBE8B" transform="rotate(32 1036 33)"/>
     <text x="981" y="210" text-anchor="middle" class="q sm">final table</text>
   </svg>
