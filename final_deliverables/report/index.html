@@ -136,11 +136,13 @@ table caption { caption-side: bottom; text-align: left; font-size: 12px; color: 
 
 /* Fig. 4: one run in full, then a theme picker (left margin) over per-theme 2x4 videos; paper colour is baked in */
 .explore { position: relative; }
-.explore .screen { position: relative; display: grid; }
-.explore video { grid-area: 1 / 1; width: 100%; display: block; mix-blend-mode: normal; }
-.explore video[hidden] { display: none; }   /* only the shown video takes space */
+.explore .screen { position: relative; }
+.explore video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; display: block; mix-blend-mode: normal; transition: opacity 0.25s; }
+.explore video.incoming { opacity: 0; }   /* a new video stays invisible until it plays, then fades over the old one */
 .explore .screen { aspect-ratio: 1920 / 720; }   /* constant size: every grid video is 1920x720 (4x2 cells of 480x360), uncropped */
 .replay { position: absolute; top: 0.6em; right: 0.6em; width: 34px; height: 34px; border-radius: 50%; border: 0; background: var(--ink); color: #fff; display: grid; place-items: center; cursor: pointer; padding: 0; transition: opacity 0.6s; }
+.replay .i-skip, .replay.skip .i-replay { display: none; }
+.replay.skip .i-skip { display: block; }
 .replay svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 /* the list spans the figure's height, so it can stay on screen (sticky) while Fig. 4 is in view */
 .themes { position: absolute; top: 0; bottom: 0; right: calc(100% + 3ch); }
@@ -149,10 +151,11 @@ table caption { caption-side: bottom; text-align: left; font-size: 12px; color: 
 .themes ol:has(button:disabled) .sel { opacity: 0.3; }
 .themes button { font: inherit; font-size: 12px; color: var(--quiet); background: none; border: 0; padding: 0.15em 0.6ch; cursor: pointer; white-space: nowrap; display: flex; align-items: center; gap: 0.8ch; transition: opacity 0.6s, color 0.2s; }
 .themes button::after { content: ""; width: 7px; height: 7px; }   /* room for the moving selection dot (.sel) */
-.themes button:hover { color: var(--ink); }
-.themes button[aria-pressed="true"] { color: var(--ink); font-weight: 700; }
+/* the bold and the dot mark the hovered theme while the pointer is over the list, else the chosen one */
+.themes button[aria-pressed="true"], .themes button.hot { color: var(--ink); font-weight: 700; }
+.themes ol:has(button.hot) button[aria-pressed="true"]:not(.hot) { color: var(--quiet); font-weight: 400; }
 /* until the first run ends: shown, greyed out */
-.replay:disabled, .themes button:disabled { opacity: 0.3; cursor: default; pointer-events: none; }
+.themes button:disabled { opacity: 0.3; cursor: default; pointer-events: none; }
 /* no room in the margin: the list sits above the videos */
 @media (max-width: 1180px) {
   .themes { position: static; margin-bottom: 0.6em; }
@@ -653,9 +656,7 @@ ol.refs li { margin-bottom: 0.4em; }
 
 <figure class="wide explore" id="explore">
   <div class="screen">
-    <video id="ex-build" muted playsinline preload="auto" aria-label="The model fills each table shape, then the meshes settle in physics"><source src="explore/picnic_build.webm" type="video/webm"><source src="explore/picnic_build.mp4" type="video/mp4"></video>
-    <video id="ex-spin" hidden muted loop playsinline preload="auto" aria-label="The finished tables spinning"><source src="explore/picnic_spin.webm" type="video/webm"><source src="explore/picnic_spin.mp4" type="video/mp4"></video>
-    <button type="button" class="replay" disabled aria-label="Replay the generation" title="Replay the generation"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66" /><path d="M20 4v5h-5" /></svg></button>
+    <button type="button" class="replay skip" aria-label="Skip to the finished tables" title="Skip to the finished tables"><svg class="i-replay" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66" /><path d="M20 4v5h-5" /></svg><svg class="i-skip" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6l7 6-7 6z M12 6l7 6-7 6z" /><path d="M20 5v14" /></svg></button>
   </div>
   <nav class="themes" aria-label="Themes">
     <ol>
@@ -757,37 +758,61 @@ ol.refs li { margin-bottom: 0.4em; }
 
 <script>
 // Fig. 3: placement plays once, then the finished tables spin (loop) in its place
-// Fig. 4: the "picnic" grid plays its generation once in full (starting when it scrolls into view), then spins and the
-// theme list and replay button switch on. A theme shows its 8 tables spinning; replay plays the current theme's generation.
+// Fig. 4: the "picnic" grid plays its generation once (starting when it scrolls into view), then spins and the theme
+// list switches on. While a generation plays, the round button skips it (fast-forwards into the spin); otherwise it
+// replays the current theme's generation. Each new video fades in over the old one once it plays, so nothing flickers.
 (() => {
-  const fig = document.getElementById('explore'), build = document.getElementById('ex-build'), spin = document.getElementById('ex-spin');
-  const buttons = [...fig.querySelectorAll('.themes button')], replay = fig.querySelector('.replay');
-  const src = (v, name) => { v.innerHTML = `<source src="explore/${name}.webm" type="video/webm"><source src="explore/${name}.mp4" type="video/mp4">`; v.load(); };
-  let current = 'picnic';
-  build.defaultPlaybackRate = build.playbackRate = 4 / 3;   // the generation is baked at 1.5x speed; this plays it at 2x
-  // the selection dot slides to the chosen theme's slot (each button keeps a 7px slot at its right, before its padding)
-  const dot = fig.querySelector('.themes .sel');
-  const moveDot = () => {
-    const b = buttons.find(x => x.getAttribute('aria-pressed') === 'true'); if (!b) return;
+  const fig = document.getElementById('explore'), screen = fig.querySelector('.screen'), btn = fig.querySelector('.replay');
+  const buttons = [...fig.querySelectorAll('.themes button')], ol = fig.querySelector('.themes ol'), dot = fig.querySelector('.themes .sel');
+  const RATE = 4 / 3;   // generations are baked at 1.5x speed; they play at 2x
+  let current = 'picnic', video = null, ramp = null;
+  function show(name, generation, autoplay = true) {
+    const v = document.createElement('video');
+    Object.assign(v, { muted: true, playsInline: true, preload: 'auto', loop: !generation, className: 'incoming' });
+    v.setAttribute('aria-label', generation ? 'The model fills each table shape, then the meshes settle in physics' : 'The finished tables spinning');
+    v.innerHTML = `<source src="explore/${name}.webm" type="video/webm"><source src="explore/${name}.mp4" type="video/mp4">`;
+    v.defaultPlaybackRate = v.playbackRate = generation ? RATE : 1;
+    video = v;
+    v.addEventListener('playing', () => { v.classList.remove('incoming'); setTimeout(() => screen.querySelectorAll('video').forEach(x => x !== video && x.remove()), 300); }, { once: true });
+    if (generation) v.addEventListener('ended', () => { if (video === v) spin(); });
+    screen.insertBefore(v, btn);
+    clearInterval(ramp); btn.classList.toggle('skip', generation);
+    btn.setAttribute('aria-label', btn.title = generation ? 'Skip to the finished tables' : 'Replay the generation');
+    if (autoplay) v.play().catch(() => {});
+    return v;
+  }
+  const spin = () => { show(current + '_spin', false); buttons.forEach(b => b.disabled = false); };
+  const first = show(current + '_build', true, false);
+  first.classList.remove('incoming');
+  const go = new IntersectionObserver(es => { if (es[0].isIntersecting) { first.play().catch(() => {}); go.disconnect(); } }, { threshold: 0.6 });
+  go.observe(screen);
+  btn.addEventListener('click', () => {
+    if (!btn.classList.contains('skip')) return show(current + '_build', true);
+    const v = video; clearInterval(ramp);   // speed up quickly to the end; its 'ended' starts the spin
+    ramp = setInterval(() => { if (video !== v || v.ended) return clearInterval(ramp); v.playbackRate = Math.min(v.playbackRate * 1.5, 16); }, 60);
+    if (v.paused) v.play().catch(() => {});
+  });
+  // the selection dot slides to a theme's slot (each button keeps a 7px slot at its right, before its padding)
+  const moveDot = b => {
+    if (!b) return;
     const pad = parseFloat(getComputedStyle(b).paddingRight);
     dot.style.transform = `translate(${b.offsetLeft + b.offsetWidth - pad - 7}px, ${b.offsetTop + b.offsetHeight / 2 - 3.5}px)`;
   };
-  document.fonts.ready.then(moveDot); addEventListener('resize', moveDot);
-  const showSpin = () => { spin.hidden = false; build.hidden = true; spin.currentTime = 0; spin.play().catch(() => {}); };
-  const playBuild = () => { spin.pause(); spin.hidden = true; build.hidden = false; build.currentTime = 0; build.play().catch(() => {}); };
-  build.addEventListener('ended', () => { showSpin(); [replay, ...buttons].forEach(b => b.disabled = false); });
-  const go = new IntersectionObserver(es => { if (es[0].isIntersecting) { build.play().catch(() => {}); go.disconnect(); } }, { threshold: 0.6 });
-  go.observe(build);
-  buttons.forEach(b => b.addEventListener('click', () => {
-    current = b.dataset.theme;
-    buttons.forEach(x => x.setAttribute('aria-pressed', x === b)); moveDot();
-    src(spin, current + '_spin');
-    spin.addEventListener('loadeddata', showSpin, { once: true });
-  }));
-  replay.addEventListener('click', () => {
-    if (!build.currentSrc.includes('/' + current + '_build')) src(build, current + '_build');
-    playBuild();
+  const chosen = () => buttons.find(x => x.getAttribute('aria-pressed') === 'true');
+  document.fonts.ready.then(() => moveDot(chosen())); addEventListener('resize', () => moveDot(chosen()));
+  buttons.forEach(b => {
+    b.addEventListener('pointerenter', () => { if (b.disabled) return; buttons.forEach(x => x.classList.toggle('hot', x === b)); moveDot(b); });
+    b.addEventListener('click', () => {
+      current = b.dataset.theme;
+      buttons.forEach(x => x.setAttribute('aria-pressed', x === b));
+      show(current + '_spin', false);
+    });
   });
+  ol.addEventListener('pointerleave', () => { buttons.forEach(x => x.classList.remove('hot')); moveDot(chosen()); });
+  // keep the spin going: some browsers (Safari, low-power mode) pause looping videos and do not resume them
+  let visible = false;
+  new IntersectionObserver(es => { visible = es[0].isIntersecting; }).observe(screen);
+  setInterval(() => { if (visible && video && video.loop && video.paused) video.play().catch(() => {}); }, 1000);
 })();
 </script>
 <div id="tip" role="tooltip"></div>
@@ -831,13 +856,6 @@ if (oddsSvg && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
   }, 3000);
 }
 
-// keep the spinning tables spinning: some browsers (Safari, low-power mode) pause looping videos and do not resume them
-const spinners = [document.getElementById('ex-spin')];
-spinners.forEach(v => v.addEventListener('ended', () => { v.currentTime = 0; v.play().catch(() => {}); }));
-const onScreen = new Set();
-const seen = new IntersectionObserver(es => es.forEach(e => e.isIntersecting ? onScreen.add(e.target) : onScreen.delete(e.target)));
-spinners.forEach(v => seen.observe(v));
-setInterval(() => onScreen.forEach(v => { if (v.paused && !v.hidden) v.play().catch(() => {}); }), 1000);
 
 // the heads behind a multi-head block grow out while the pointer is inside its transformer layer box
 document.querySelectorAll('svg.diagram').forEach(svg => {
