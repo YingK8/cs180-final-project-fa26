@@ -1,5 +1,6 @@
 // The "Try it" section, one frame in three phases:
-//   draw  left click places the table's corners, right click drops an obstacle (and takes it away again);
+//   draw  the table and the obstacles are drawn the same way: pick the tool, click their corners, double click (or click
+//         the first corner) to close; a click inside a finished obstacle takes it away;
 //   fill  Kevin's model fills it in the browser (fill.js), one object at a time: its odds for the next type (the model
 //         alone, then with the theme), its odds for what the object rests on, a heatmap of where the flow model's
 //         samples land, then the object's box dropping in;
@@ -7,11 +8,11 @@
 const BASE = new URL('./', import.meta.url).href
 const $ = id => document.getElementById(id)
 const pad = $('try-pad'), view = $('try-3d'), frame = $('try-frame'), status = $('try-status'), go = $('try-go'), gifButton = $('try-gif'), themeSelect = $('try-theme')
-const PAD_W = 2.4, PAD_H = 1.6            // m shown in the frame
+const PAD_W = 2, PAD_H = 2                // m shown in the frame, which is square
 const GRID = 0.1                          // m between grid lines
 const CLOSE_PX = 12                       // a click this close to the first corner closes the shape
-const OBSTACLE = { w: 0.15, d: 0.15, h: 0.12 }   // what a right click drops
-const INK = '#141414', ORANGE = '#D97757'
+const OBSTACLE_H = 0.12                   // m, how tall a drawn obstacle stands
+const INK = '#141414', ORANGE = '#D97757', OBSTACLE_RED = '#D9483B'   // red as .tools .dot.obstacle
 const SPIN_RAD_S = 0.5                    // the finished table's turn
 const ELEVATION = 0.65                    // rad above the table the camera looks from
 const GIF = { width: 400, frames: 60, delayMs: 70, photoBg: '#EFEEEA' }   // one full turn in 4.2 s; photoBg as .polaroid .photo
@@ -23,10 +24,10 @@ const HEAT_CELL = 0.02, HEAT_BLUR_M = 0.03
 const HEAT_STOPS = [0, 0.25, 0.5, 0.75, 1]
 const HEAT_COLOURS = [[40, 60, 220, 0], [30, 170, 235, 130], [60, 215, 110, 170], [250, 225, 40, 200], [255, 140, 20, 225]]
 
-let shape = { polygon: [], closed: false, obstacles: [] }, hover = null
-let phase = 'draw', run = null, fast = false, recording = false
+let shape = { polygon: [], closed: false, obstacles: [], draft: [] }, hover = null   // obstacles: [{ polygon, h }]; draft: the obstacle being drawn
+let phase = 'draw', run = null, fast = false, recording = false, tool = 'table'
 // while filling, the drawing zooms so the table sits left of the odds panel: px on the canvas = s * px drawn + (ox, oy)
-const ODDS_SHARE = 0.34                   // of the frame's width the odds panel takes, its margin included
+const ODDS_SHARE = 0.42                   // of the frame's width the odds panel takes, its margin included
 let zoom = { s: 1, ox: 0, oy: 0 }, zoomGoal = zoom
 
 // ---- the frame: the drawing, then the fill seen from above ----
@@ -50,6 +51,14 @@ function boxPath(g, [x, y, , sx, sy, , , yaw]) {
   })
   g.closePath()
 }
+function openPath(g, corners, colour, following, dpr) {   // a shape being drawn: its corners, the first one bigger, and a line to the pointer
+  if (!corners.length) return
+  const points = corners.map(toPx)
+  g.beginPath(); points.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y))
+  if (hover && following && phase === 'draw') g.lineTo(...toPx(hover))
+  g.strokeStyle = colour; g.lineWidth = 2 * dpr; g.stroke()
+  points.forEach(([x, y], i) => { g.beginPath(); g.arc(x, y, (i ? 3 : 5) * dpr, 0, 2 * Math.PI); g.fillStyle = colour; g.fill() })
+}
 function drawPad() {
   const dpr = devicePixelRatio || 1, r = pad.getBoundingClientRect()
   if (pad.width !== Math.round(r.width * dpr)) { pad.width = Math.round(r.width * dpr); pad.height = Math.round(r.width * dpr * PAD_H / PAD_W) }
@@ -61,19 +70,23 @@ function drawPad() {
   g.strokeStyle = 'rgba(20,20,20,0.12)'; g.lineWidth = dpr / zoom.s
   for (let x = Math.ceil(x0 / step) * step; x < x1; x += step) { g.beginPath(); g.moveTo(x, y0); g.lineTo(x, y1); g.stroke() }
   for (let y = Math.ceil(y0 / step) * step; y < y1; y += step) { g.beginPath(); g.moveTo(x0, y); g.lineTo(x1, y); g.stroke() }
+  if (phase === 'done') return finishPad()           // done: the grid only, behind the polaroid
   const points = shape.polygon.map(toPx)
   if (points.length) {
-    g.beginPath()
-    if (shape.closed) { outlinePath(g); g.fillStyle = 'rgba(20,20,20,0.07)'; g.fill() }
-    else { points.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); if (hover && phase === 'draw') g.lineTo(...toPx(hover)) }
-    g.strokeStyle = INK; g.lineWidth = 2 * dpr; g.stroke()
-    if (!shape.closed) points.forEach(([x, y], i) => { g.beginPath(); g.arc(x, y, (i ? 3 : 5) * dpr, 0, 2 * Math.PI); g.fillStyle = INK; g.fill() })
+    if (shape.closed) { g.beginPath(); outlinePath(g); g.fillStyle = 'rgba(20,20,20,0.07)'; g.fill(); g.strokeStyle = INK; g.lineWidth = 2 * dpr; g.stroke() }
+    else openPath(g, shape.polygon, INK, tool === 'table', dpr)
   }
-  for (const o of shape.obstacles) {
-    const [x, y] = toPx([o.x - o.w / 2, o.y + o.d / 2])
-    g.fillStyle = 'rgba(217,119,87,0.35)'; g.strokeStyle = ORANGE; g.lineWidth = 1.5 * dpr
-    g.fillRect(x, y, o.w * k, o.d * k); g.strokeRect(x, y, o.w * k, o.d * k)
+  for (const o of shape.obstacles) {                   // red outline, hatched inside, as the tool's dot
+    const points = o.polygon.map(toPx), xs = points.map(p => p[0]), ys = points.map(p => p[1])
+    const path = () => { g.beginPath(); points.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath() }
+    g.save(); path(); g.clip()
+    g.strokeStyle = OBSTACLE_RED; g.lineWidth = dpr; g.beginPath()
+    const left = Math.min(...xs), top = Math.min(...ys), w = Math.max(...xs) - left, h = Math.max(...ys) - top
+    for (let t = -h; t < w; t += 5 * dpr) { g.moveTo(left + t, top + h); g.lineTo(left + t + h, top) }
+    g.stroke(); g.restore()
+    path(); g.strokeStyle = OBSTACLE_RED; g.lineWidth = 1.5 * dpr; g.stroke()
   }
+  openPath(g, shape.draft, OBSTACLE_RED, tool === 'obstacle', dpr)
   if (run) {
     if (run.heat) {                                     // the heatmap, inside the table only
       const { canvas, x0, y1, w, h } = run.heat, fade = run.heat.out ? 1 - (now - run.heat.out) / PACE.drop : (now - run.heat.at) / 150
@@ -91,31 +104,48 @@ function drawPad() {
       g.restore()
     })
   }
-  go.disabled = recording || (phase === 'draw' && !shape.closed)
-  go.textContent = phase === 'fill' ? 'skip' : phase === 'done' ? 'Fill again' : 'Fill'
+  finishPad(); go.disabled ||= phase === 'draw' && !shape.closed
+}
+function finishPad() {
+  go.disabled = recording; go.textContent = phase === 'fill' ? 'skip' : phase === 'done' ? 'Fill again' : 'Fill'
   gifButton.disabled = recording || phase !== 'done'
   $('try-clear').disabled = recording || phase === 'fill'
 }
-pad.addEventListener('pointermove', e => { hover = eventM(e); if (phase === 'draw' && !shape.closed) drawPad() })
+pad.addEventListener('pointermove', e => { hover = eventM(e); if (phase === 'draw') drawPad() })
 pad.addEventListener('pointerleave', () => { hover = null; if (phase === 'draw') drawPad() })
-pad.addEventListener('contextmenu', e => e.preventDefault())
+const closeStatus = () => setStatus(shape.closed ? 'Add obstacles if you like, pick a theme, then Fill.' : '')
+const pxApart = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]) * zoom.s * pad.getBoundingClientRect().width / PAD_W
+function closeShape() {                               // the shape being drawn with the current tool, closed
+  if (tool === 'table') shape.closed = true
+  else { shape.obstacles.push({ polygon: shape.draft, h: OBSTACLE_H }); shape.draft = [] }
+}
 pad.addEventListener('pointerdown', e => {
-  if (phase !== 'draw') return
-  const [x, y] = eventM(e)
-  if (e.button === 2) {                               // right click: drop an obstacle, or take one away
-    const hit = shape.obstacles.findIndex(o => Math.abs(x - o.x) < o.w / 2 && Math.abs(y - o.y) < o.d / 2)
-    if (hit >= 0) shape.obstacles.splice(hit, 1); else shape.obstacles.push({ x, y, ...OBSTACLE })
-  } else if (e.button === 0) {
-    if (shape.closed) return
-    const first = shape.polygon[0], k = pad.getBoundingClientRect().width / PAD_W
-    if (shape.polygon.length >= 3 && Math.hypot(x - first[0], y - first[1]) * k < CLOSE_PX) shape.closed = true
-    else shape.polygon.push([x, y])
+  if (phase !== 'draw' || e.button !== 0) return
+  const point = eventM(e), corners = tool === 'table' ? shape.polygon : shape.draft
+  if (tool === 'table' && shape.closed) return
+  if (tool === 'obstacle' && !corners.length) {       // a click inside a finished obstacle takes it away
+    const hit = shape.obstacles.findIndex(o => fillModule?.insidePolygon(...point, o.polygon) ?? false)
+    if (hit >= 0) { shape.obstacles.splice(hit, 1); closeStatus(); return drawPad() }
   }
-  setStatus(shape.closed ? 'Right click to add obstacles, pick a theme, then Fill.' : ''); drawPad()
+  if (corners.length >= 3 && pxApart(point, corners[0]) < CLOSE_PX) closeShape()
+  else corners.push(point)
+  closeStatus(); drawPad()
 })
+pad.addEventListener('dblclick', () => {              // double click closes the shape; its two clicks placed a corner each
+  if (phase !== 'draw' || (tool === 'table' && shape.closed)) return
+  const corners = tool === 'table' ? shape.polygon : shape.draft
+  while (corners.length > 1 && pxApart(corners.at(-1), corners.at(-2)) < CLOSE_PX) corners.pop()
+  if (corners.length >= 3) closeShape()
+  closeStatus(); drawPad()
+})
+for (const button of $('try-tools').querySelectorAll('button')) button.onclick = () => {
+  tool = button.dataset.tool
+  for (const b of $('try-tools').querySelectorAll('button')) b.setAttribute('aria-checked', String(b === button))
+  drawPad()
+}
 $('try-clear').onclick = () => {
   if (phase === 'fill' || recording) return
-  shape = { polygon: [], closed: false, obstacles: [] }; toDraw(); setStatus('Left click to place the table’s corners.')
+  shape = { polygon: [], closed: false, obstacles: [], draft: [] }; toDraw(); setStatus('Click to place the table’s corners.')
 }
 addEventListener('resize', drawPad)
 function setStatus(text) { status.textContent = text }
@@ -124,7 +154,7 @@ function toDraw() { phase = 'draw'; run = null; zoom = zoomGoal = { s: 1, ox: 0,
 // ---- loading: model, data and three.js once the section comes into view ----
 let fillModule, model, three
 const ready = () => (model ||= (async () => {
-  fillModule = await import('./fill.js')
+  fillModule = await import('./fill.js' + new URL(import.meta.url).search)   // same ?v= as this file: never a stale pair
   const loaded = await fillModule.load(BASE)
   for (const name of ['none', ...Object.keys(loaded.data.themes)]) themeSelect.add(new Option(name, name))
   themeSelect.value = 'birthday' in loaded.data.themes ? 'birthday' : 'none'
@@ -179,9 +209,10 @@ function showTable(polygon, obstacles) {
   const outline = new T.Shape(polygon.map(([x, y]) => new T.Vector2(x, y)))
   const top = new T.Mesh(new T.ExtrudeGeometry(outline, { depth: 0.03, bevelEnabled: false }), new T.MeshStandardMaterial({ color: 0xffffff, roughness: 0.8 }))
   top.position.z = -0.03; top.receiveShadow = true; world.add(top)
-  for (const o of obstacles) {                        // what already stands there: plain orange blocks
-    const block = new T.Mesh(new T.BoxGeometry(o.w, o.d, o.h), new T.MeshStandardMaterial({ color: ORANGE, roughness: 0.9 }))
-    block.position.set(o.x, o.y, o.h / 2); block.castShadow = true; world.add(block)
+  for (const o of obstacles) {                        // what already stands there: plain red blocks of their drawn outline
+    const block = new T.Mesh(new T.ExtrudeGeometry(new T.Shape(o.polygon.map(([x, y]) => new T.Vector2(x, y))), { depth: o.h, bevelEnabled: false }),
+                             new T.MeshStandardMaterial({ color: OBSTACLE_RED, roughness: 0.9 }))
+    block.castShadow = true; world.add(block)
   }
   // the frustum fits the table in every turn: its farthest corner, plus room for what stands on it
   const half = Math.max(...polygon.map(p => Math.hypot(...p))) + 0.03
@@ -217,10 +248,12 @@ function tableFrame() {
   const cx = (Math.min(...xs) + Math.max(...xs)) / 2, cy = (Math.min(...ys) + Math.max(...ys)) / 2
   const turn = Math.max(...ys) - Math.min(...ys) > Math.max(...xs) - Math.min(...xs)
   const map = ([x, y]) => turn ? [y - cy, -(x - cx)] : [x - cx, y - cy]
-  let polygon = shape.polygon.map(map)
-  let area = 0; polygon.forEach((p, i) => { const q = polygon[(i + 1) % polygon.length]; area += p[0] * q[1] - q[0] * p[1] })
-  if (area < 0) polygon = polygon.reverse()          // counter-clockwise, so the extruded top faces up
-  const obstacles = shape.obstacles.map(o => { const [x, y] = map([o.x, o.y]); return { ...o, x, y, w: turn ? o.d : o.w, d: turn ? o.w : o.d } })
+  const counterClockwise = corners => {               // so the extruded top faces up
+    let area = 0; corners.forEach((p, i) => { const q = corners[(i + 1) % corners.length]; area += p[0] * q[1] - q[0] * p[1] })
+    return area < 0 ? corners.reverse() : corners
+  }
+  const polygon = counterClockwise(shape.polygon.map(map))
+  const obstacles = shape.obstacles.map(o => ({ polygon: counterClockwise(o.polygon.map(map)), h: o.h }))
   // and back: a point in the model's frame to the drawing's, and a box (its yaw turned back too)
   const back = ([u, v]) => turn ? [cx - v, cy + u] : [u + cx, v + cy]
   back.box = box => { const [x, y] = back(box); return [x, y, box[2], box[3], box[4], box[5], box[6], box[7] + (turn ? Math.PI / 2 : 0)] }
@@ -267,7 +300,7 @@ function animate() { drawPad(); if (phase === 'fill' || (run && run.placed.some(
 go.onclick = async () => {
   if (phase === 'fill') { fast = true; return }                 // skip: the rest of the fill without pauses
   if (recording || !shape.closed) return
-  phase = 'fill'; fast = false; run = { placed: [], heat: null }; zoomGoal = fitView()
+  shape.draft = []; phase = 'fill'; fast = false; run = { placed: [], heat: null }; zoomGoal = fitView()
   frame.classList.remove('done'); frame.classList.add('filling'); animate()
   try {
     setStatus('Loading the model…')
@@ -335,5 +368,5 @@ gifButton.onclick = async () => {
   } catch (error) { setStatus('Could not make the GIF: ' + error.message); console.error(error) }
   finally { three.spinning = true; recording = false; drawPad() }
 }
-setStatus('Left click to place the table’s corners.')
+setStatus('Click to place the table’s corners.')
 drawPad()

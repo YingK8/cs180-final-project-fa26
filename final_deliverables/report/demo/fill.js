@@ -52,14 +52,22 @@ export function insidePolygon(x, y, polygon) {
   }
   return inside
 }
-export function makeTable(polygon, obstacles) {   // polygon: [[x, y]] m; obstacles: [{ x, y, w, d }] rectangles, m
+function nearOutline(x, y, polygon, gap) {       // inside the polygon, or within gap of its edge
+  if (insidePolygon(x, y, polygon)) return true
+  return polygon.some(([ax, ay], i) => {
+    const [bx, by] = polygon[(i + 1) % polygon.length], dx = bx - ax, dy = by - ay
+    const t = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy || 1)))
+    return Math.hypot(x - ax - t * dx, y - ay - t * dy) < gap
+  })
+}
+export function makeTable(polygon, obstacles) {   // polygon: [[x, y]] m; obstacles: [{ polygon: [[x, y]] }] m
   const xs = polygon.map(p => p[0]), ys = polygon.map(p => p[1])
   const x0 = Math.min(...xs), y0 = Math.min(...ys)
   const nx = Math.ceil((Math.max(...xs) - x0) / CELL) + 1, ny = Math.ceil((Math.max(...ys) - y0) / CELL) + 1
   const free = new Uint8Array(nx * ny)
   for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) {
     const x = x0 + (i + 0.5) * CELL, y = y0 + (j + 0.5) * CELL
-    free[i * ny + j] = insidePolygon(x, y, polygon) && !obstacles.some(o => Math.abs(x - o.x) < o.w / 2 + CLEARANCE && Math.abs(y - o.y) < o.d / 2 + CLEARANCE)
+    free[i * ny + j] = insidePolygon(x, y, polygon) && !obstacles.some(o => nearOutline(x, y, o.polygon, CLEARANCE))
   }
   return { polygon, x0, y0, nx, ny, free }
 }

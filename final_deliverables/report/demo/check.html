@@ -4,7 +4,7 @@ import { load, makeTable, fill, insidePolygon } from './fill.js'
 const out = document.getElementById('out')
 try {
   const t0 = performance.now(), model = await load('./'), t1 = performance.now()
-  const polygon = [[-0.6, -0.4], [0.6, -0.4], [0.6, 0.4], [-0.6, 0.4]], obstacle = { x: 0.2, y: 0.1, w: 0.15, d: 0.15 }
+  const polygon = [[-0.6, -0.4], [0.6, -0.4], [0.6, 0.4], [-0.6, 0.4]], obstacle = { x: 0.2, y: 0.1, w: 0.15, d: 0.15, polygon: [[0.125, 0.025], [0.275, 0.025], [0.275, 0.175], [0.125, 0.175]] }
   const lines = []
   for (const theme of ['birthday', 'none', 'kitchen']) {
     const table = makeTable(polygon, [obstacle]), s = performance.now()
