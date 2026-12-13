@@ -47,6 +47,7 @@ h3 { font-size: 13px; font-weight: 600; font-style: italic; margin: 2rem 0 0.75r
 
 .cols { column-count: 2; column-gap: 4ch; text-align: justify; hyphens: auto; }
 .cols p { margin: 0 0 0.9em; }
+.cols.left { column-count: 1; width: calc(50% - 2ch); }   /* one column's width, in the left column */
 p { margin: 0 0 0.9em; }
 
 figure { margin: 0; break-inside: avoid; }
@@ -368,7 +369,7 @@ html.dark .page .polaroid { filter: invert(1) hue-rotate(180deg); }   /* a photo
   .discuss { grid-template-columns: 1fr; }
   .discuss .text { aspect-ratio: auto; max-height: none; } .discuss .robots { flex: none; width: 50%; }
   .try .odds { width: 45%; }
-  .cols { column-count: 1; }
+  .cols { column-count: 1; } .cols.left { width: auto; }
   .step, .authors { grid-template-columns: 1fr; }
   .vgrid { grid-template-columns: 6ch 1fr; }
 }
@@ -1008,7 +1009,7 @@ html.dark .page .polaroid { filter: invert(1) hue-rotate(180deg); }   /* a photo
 </div></div>
 
 <h2 class="plain">Acknowledgments</h2>
-<div class="cols">
+<div class="cols left">
   <p>We thank our TAs, Nithin and Hongsuk, and PhD students Mingliang Tang and CK Wolfe for their guidance and discussions. We also thank Kevin Ying (me) for designing this awesome website.</p>
 </div>
 
