@@ -1080,22 +1080,32 @@ html.dark .page .polaroid { filter: invert(1) hue-rotate(180deg); }   /* a photo
   let pausedAt = null, lost = 0;   // the pause button stops the page clock: every theme freezes and resumes where it was
   const clock = () => pausedAt ?? performance.now() / 1000 - lost;
   let start = null, current = 'none', shown = null, visible = false;
-  const restarted = new Map(), skipped = new Map();   // per theme: a replay's start, a skip's spin start (page clock, s)
+  const restarted = new Map(), skipped = new Map();   // per theme: a replay's start; a skip's { at: page clock, pos: generation time } (s)
   const buildStart = t => restarted.get(t) ?? start;
-  const spinStart = t => skipped.get(t) ?? buildStart(t) + clips[t].build.duration - CUT_S;   // NaN until the metadata is in: still building
+  // skip fast-forwards: the generation speeds up x1.5 every 60 ms, up to 16x; ffDist is how far it has got after tau s, ffTime the inverse
+  const FF_K = 0.06 / Math.log(1.5), FF_MAX = 16, FF_T = FF_K * Math.log(FF_MAX), FF_D = FF_K * (FF_MAX - 1);
+  const ffRate = tau => Math.min(Math.exp(tau / FF_K), FF_MAX);
+  const ffDist = tau => tau < FF_T ? FF_K * (Math.exp(tau / FF_K) - 1) : FF_D + FF_MAX * (tau - FF_T);
+  const ffTime = d => d < FF_D ? FF_K * Math.log(1 + Math.max(0, d) / FF_K) : FF_T + (d - FF_D) / FF_MAX;
+  const buildPos = (t, now) => { const k = skipped.get(t); return k ? k.pos + ffDist(now - k.at) : now - buildStart(t); };
+  const spinStart = t => {   // NaN until the metadata is in: still building
+    const end = clips[t].build.duration - CUT_S, k = skipped.get(t);
+    return k ? k.at + ffTime(end - k.pos) : buildStart(t) + end;
+  };
   const FADE_S = 0.4;   // generation -> spin cross-fade (CSS): the spin fades in over 0.2 s, then the generation fades out under it
   const state = (t, now) => {   // where theme t is at page-clock time now: which video, at what time, held still or playing
     if (start === null) return { v: clips[t].build, at: 0, hold: true };
     const s = now - spinStart(t);
-    if (!(s >= 0)) return { v: clips[t].build, at: now - buildStart(t) };
+    if (!(s >= 0)) { const k = skipped.get(t); return { v: clips[t].build, at: buildPos(t, now), rate: k ? ffRate(now - k.at) : 1 }; }
     const v = clips[t].spin;   // on frame 0 (the generation's last view) until the cross-fade is over, then turning
-    return { v, at: v.duration ? Math.max(0, s - FADE_S) * SPIN_RATE % v.duration : 0, hold: s < FADE_S };
+    return { v, at: v.duration ? Math.max(0, s - FADE_S) * SPIN_RATE % v.duration : 0, hold: s < FADE_S, rate: SPIN_RATE };
   };
-  const sync = ({ v, at, hold }) => {
+  const sync = ({ v, at, hold, rate }) => {
     if (v.readyState < 1) return;
     let drift = v.currentTime - at;
     if (v.loop) drift -= v.duration * Math.round(drift / v.duration);   // the short way round the loop
-    if (Math.abs(drift) > 0.2 && !v.seeking) v.currentTime = at;
+    if (rate) v.playbackRate = rate;
+    if (Math.abs(drift) > 0.2 * (rate || 1) && !v.seeking) v.currentTime = at;   // a fast-forward runs ahead more per frame
     if (hold || !visible || pausedAt !== null) v.pause(); else if (v.paused) v.play().catch(() => {});
   };
   const videos = [...screen.querySelectorAll('video')];
@@ -1134,7 +1144,7 @@ html.dark .page .polaroid { filter: invert(1) hue-rotate(180deg); }   /* a photo
   new IntersectionObserver(es => { visible = es[0].isIntersecting; }).observe(screen);
   btn.addEventListener('click', () => {
     if (start === null) start = clock();
-    if (btn.classList.contains('skip')) skipped.set(current, clock());   // straight into the spin
+    if (btn.classList.contains('skip')) { if (!skipped.has(current)) skipped.set(current, { at: clock(), pos: buildPos(current, clock()) }); }   // fast-forward into the spin
     else { restarted.set(current, clock()); skipped.delete(current); }   // replay: this theme from the start
   });
   const togglePause = () => {
