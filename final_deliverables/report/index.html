@@ -269,7 +269,8 @@ ol.refs li { margin-bottom: 0.4em; }
 /* Discussion holds still for a while as the page scrolls past: sticky in a taller track, sized by try.js (as Fig. 4) */
 .hold { position: sticky; }
 .discuss { display: grid; grid-template-columns: 1fr 1fr; gap: 4ch; align-items: start; margin: 0 0 1rem; }
-.discuss .text { text-align: justify; hyphens: auto; }
+.discuss .text, .discuss-lead { text-align: justify; hyphens: auto; }
+.discuss-lead { margin: 0 0 1.5rem; }   /* what worked and what did not, full width above the paused text-and-demo pair */
 .discuss .text p { margin: 0 0 0.9em; }
 /* the robots fill what the text leaves of a box as tall as the demo's drawing frame (a square, capped as --side), so their feet sit on the frame's bottom edge */
 .discuss .text { display: flex; flex-direction: column; aspect-ratio: 1; max-height: 68vh; }
@@ -972,12 +973,17 @@ html.dark .page .polaroid { filter: invert(1) hue-rotate(180deg); }   /* a photo
 </div>
 
 <!-- ============================================================ -->
-<div class="hold-track" id="discuss-track"><div class="hold" id="discuss-hold">
 <h2>Discussion &amp; Demo</h2>
+<div class="discuss-lead">
+  <p><b>What worked?</b> Treating removal as training data worked well. Every real table becomes many training examples: we cut it at a random point and put one object back, shuffling the order but keeping supports first. That let a small model (9.4M parameters, about 12 s per table on a laptop CPU) learn both which object comes next and where it goes, with no hand-written layout rules. The same setup also covered stacking without changing the model, because an object's top surface counts as just another "mini tabletop." Letting the LLM tilt the model's odds, instead of choosing objects itself, was also a good call. A theme visibly changes the result: for "bathroom," soap dispenser rises from 0.09 to 0.35 and bottle falls from 0.31 to 0.07. The model still draws the class itself, so it stays consistent with what's already on the table, and the LLM is optional.</p>
+  <p>The geometry losses, which turn into hard checks at inference, did their job. In the "cafe" sweep, no pairs collide at any point up to 27 objects, coverage reaches 45%, and at least 86% of objects stay put when the scene is simulated. The model places objects one at a time and rejects draws that land on occupied space, so the tables come out collision-free without a separate cleanup step.</p>
+  
+  <p><b>What didn't work?</b> Stacking stays weak because stacks are rare in the training data. To show stacking at all, we had to place a book first and then restrict placements to that book or what it carries. In ordinary fills, stacks are uncommon (4 of 27 objects in the cafe sweep, 27 of 316 in the mesh ablation). Placement also degrades on crowded tables. Collisions stay at zero, but past about 20 objects stability drops from 100% to about 88%. The Opus judge's scores fall too: layout coherence goes from 6 to 2 and physical plausibility from 7 to 3. The tables end up full but not believable, so we treat about 20 objects as the practical limit.</p>
+  <p>Finally, the model predicts boxes, not objects, and the box-to-mesh swap loses information. A trumpet vase and a round vase fit the same box, but only one of them stands up. Each mesh gets one uniform scale (limited to between half and double size) to fit its box, and some still don't match the shape the model intended. In the same 12 fills, about 9 or 10 objects tip over whichever mesh-selection method we use. The better mesh optimiser barely changed stability (93.7% vs 94.0%), which suggests the problem is the box itself rather than which mesh we pick.</p>
+</div>
+<div class="hold-track" id="discuss-track"><div class="hold" id="discuss-hold">
 <div class="discuss">
 <div class="text">
-  <p><span class="todo">[What worked? Removal as data, LLM tilting rather than choosing, the geometry losses.]</span></p>
-  <p><span class="todo">[What did not? Rare stacks, crowding past ~20 objects, box-to-mesh mismatch.]</span></p>
   <p><b>Applications.</b> In our demo, Claude steers the model's class odds. The model's output (boxes, supports and odds) is a compact, structured description of the scene, which LLMs could take as input for spatial reasoning specific to a task and an environment. The model is small and runs on a CPU, so it also suits edge computers and field or swarm robotics, where bandwidth and compute are scarce.</p>
   <div class="robots" role="img" aria-label="Two robots, in silhouette"></div>
 </div>
