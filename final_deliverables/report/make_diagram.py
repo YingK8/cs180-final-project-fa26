@@ -100,11 +100,11 @@ FFN_PIC = m_svg(-20, 48, 170, 210, [
     m_blk(60, 112, 'W₂ ·'), m_up(60, 112, 96, '256'), m_plus(60, 90, 'b₂'), m_up(60, 84, 66, '256'),
     m_txt(60, 58, 'FFN(x)')])
 
-# class head, bottom to top: one linear layer on the query token's column (Linear(256, 198)), then softmax
-CLASS_PIC = m_svg(-20, 94, 170, 164, [
-    m_txt(60, 252, 'h_q'), m_up(60, 242, 226, '256'),
-    m_blk(60, 208, 'W_c ·'), m_up(60, 208, 192, '198'), m_plus(60, 186, 'b_c'), m_up(60, 180, 164, '198 logits'),
-    m_blk(60, 146, 'softmax'), m_up(60, 146, 112, '198'), m_txt(60, 104, 'p(c)')])
+# class head, top to bottom: one linear layer on the query token's column (Linear(256, 198)), then softmax
+CLASS_PIC = m_svg(-20, 0, 170, 164, [
+    m_txt(60, 10, 'h_q'), m_up(60, 15, 31, '256'),
+    m_blk(60, 31, 'W_c ·'), m_up(60, 49, 65, '198'), m_plus(60, 71, 'b_c'), m_up(60, 77, 93, '198 logits'),
+    m_blk(60, 93, 'softmax'), m_up(60, 111, 145, '198'), m_txt(60, 157, 'p(c)')])
 
 # support head, wired as in Fig. 2: the candidates' tokens h_j on the left, then h_q and c (with the box size) from the top;
 # q = MLP(h_q + E(c) + W_b log b); keys W_k h_j + b_k; score k_j . q / sqrt(256); softmax over the n + 1; p(s) leaves right
@@ -279,6 +279,7 @@ GAMMA = r'\gamma(u)=\big[u,\ \sin(2^{k-1}u),\ \cos(2^{k-1}u)\big]_{k=0}^{5}'
 
 def encoder(standalone):
     s = [text(190, 44, 'Scene encoder', 'middle', 'ttl')]
+    s.append('<rect x="70" y="318" width="240" height="254" rx="10" class="box stack"/>')   # the panel first: drawn later, its fill would hide the wire coming in
     ins = [(50, 'outline', 'B×64×2', ['Fourier', 'Linear'],
             'p_i: outline point i of 64; s_xy: the XY scale; γ: Fourier features.',
             r'e_i=W_o\,\gamma(p_i/s_{xy})\in\mathbb{R}^{256};\quad p_i\in\mathbb{R}^2;\quad ' + GAMMA + r'\in\mathbb{R}^{26}'),
@@ -289,7 +290,7 @@ def encoder(standalone):
            (260, 'objects', 'B×n×8', ['Fourier+', 'Lin+Emb'],
             'x_j, y_j, z_j: object j’s position; b̃_j: its size; θ_j: its yaw; c_j: its class.',
             r'e_j=W_p\big[\gamma(x_j,y_j,z_j),\,\log\tilde b_j,\,\cos2\theta_j,\,\sin2\theta_j\big]+E_{\text{cls}}[c_j];\quad W_p\in\mathbb{R}^{256\times44}'),
-           (330, 'query', 'learned', ['learned', 'q₀'], 'q₀: a learned token; its output $h_q$ picks the next object.',
+           (330, 'query', 'learned', ['learned', 'q₀'], 'q₀: a learned 256-vector, zero at the start, the same for every table. It stands for no object: it is a slot whose output $h_q$ the class and support losses train to say what comes next.',
             r'q_0\in\mathbb{R}^{256}\ \text{(a parameter, the same for every table)}')]
     for x, name, dims, label, tip, math in ins:
         s.append(text(x, 720, name) + text(x, 733, dims, cls='q sm'))
@@ -304,7 +305,6 @@ def encoder(standalone):
              + wire((190, 573), (190, 557))
              + '<path d="M183,598 L197,586" class="ln"/>'
              + text(204, 589, 'concat', 'start', 'sm') + text(204, 601, '(64+2+n+1) × 256', 'start', 'q sm') + '</g>')
-    s.append('<rect x="70" y="318" width="240" height="254" rx="10" class="box stack"/>')
     s.append(text(62, 445, '6×', 'end', 'bold') + text(62, 459, 'in series', 'end', 'q sm'))
     s.append(box(100, 534, 180, 22, 'norm', [('LayerNorm', '')], *LN))
     s.append(box(100, 472, 180, 42, 'attn', [('Multi-Head (h = 8)', ''), ('Self-Attention', ''), ('W_Q X̃ · W_K X̃ · W_V X̃', 'xs')], *SELF, under=heads_stack(100, 472, 180, 42), group=' mha', pic=SELF_PIC))
@@ -358,6 +358,7 @@ RES_D = [('y: the placement token.', r'y\leftarrow y+\mathrm{SA}(\mathrm{LN}(y))
 
 def decoder(standalone):
     s = [text(870, 60, 'Pose decoder (flow matching)', 'middle', 'ttl')]  # 44 after the group's -16
+    s.append('<rect x="750" y="262" width="240" height="326" rx="10" class="box stack"/>')   # the panel first: drawn later, its fill would hide the wire coming in
     ins = [(800, None, None, ['Linear'], 'h_s: the chosen support’s token.', r'W_s\,h_s,\quad h_s=H[s]\in\mathbb{R}^{B\times256}'),
            (730, None, None, ['Embed'], 'c: the sampled class; E_cls: the class table the encoder also uses.', r'E_{\text{cls}}[c]\in\mathbb{R}^{256}'),
            (870, 'noisy', 'x_t: B×4', ['Fourier', 'Linear'],
@@ -383,7 +384,6 @@ def decoder(standalone):
                    r'y^{0}=W_s h_s+E(c)+W_x\gamma(x_t)+W_b\log\tilde b+\mathrm{MLP}_t(t)\in\mathbb{R}^{B\times1\times256}', r=10))
     s.append(text(886, 612, 'y: B×1×256', 'start', 'q sm'))
     s.append(wire((870, 606), (870, 571)))
-    s.append('<rect x="750" y="262" width="240" height="326" rx="10" class="box stack"/>')
     s.append(text(742, 470, '4×', 'end', 'bold') + text(742, 484, 'in series', 'end', 'q sm'))
     s.append(box(780, 548, 180, 22, 'norm', [('LayerNorm', '')], *LN))
     s.append(wire((870, 548), (870, 538)) + text(878, 546, 'ỹ', 'start', 'q xs'))
