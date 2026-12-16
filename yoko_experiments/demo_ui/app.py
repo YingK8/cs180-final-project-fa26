@@ -92,6 +92,9 @@ def tim_bridge():
 
 
 PIECES_FOLDER = HERE / '.collision_pieces'     # one .npz per 3D model: its convex pieces, worked out once
+CARRY_DIP_M = 0.025         # a model carries things on what faces up within this of its highest point: the library's plates
+                            # and trays have their wells up to 2 cm below their rims (measured), a vase's inside is far deeper
+START_GAP_M = 0.01          # each model starts this far above what it rests on, and comes down onto it
 SETTLE_S = 2.5              # the models, set in their places, are simulated for at most this long,
 FPS = 30                    # their poses sent this many times a second
 
@@ -347,7 +350,7 @@ class App:
 
     def settle(self, session):
         """Real physics once the models are in place: Tim's MuJoCo scene (stackgen/sim.py), every 3D model as convex
-        pieces that keep its hollows (collision_pieces), starting at rest exactly where the fill put it (the page lowers it there first, as an
+        pieces that keep its hollows (collision_pieces), starting at rest just above where the fill put it, START_GAP_M clear of its support (the page lowers it there first, as an
         animation), then gravity for all at once: on the table (the floor, z = 0) and on each other. Per object its pose [x, y, z, qw, qx, qy, qz] FPS times a second until all are
         still (None without a model). All None without MuJoCo or if the simulation blows up."""
         n = len(session.result.boxes)
@@ -359,6 +362,8 @@ class App:
             print(f'No physics for the models: {error}')
             return [None] * n
         placements, objects = [], []
+        foot, top = {}, {}            # per simulated object: where its foot starts (m above the table), and its model's height
+        supports = list(getattr(session.result, 'supports', []))
         for k, box in enumerate(session.result.boxes):
             info = self.mesh_of(session, k)
             if info is None:
@@ -368,7 +373,12 @@ class App:
             name = f'demo-{id(session)}-{k}-{info["uid"]}'
             sim.register_asset(tim_assets.asset_from_pieces(name, '', [(hull.vertices, hull.faces) for hull in hulls], n_points=64))
             x, y, z, _, _, height, _, yaw = (float(v) for v in box)
-            placements.append(sim.Placement(name, np.array([x, y, z - height / 2]), np.array([np.cos(yaw / 2), 0, 0, np.sin(yaw / 2)])))
+            # it starts START_GAP_M clear of what it rests on: the table, or the top of that object's model as it really is
+            # (Tim's model can be taller than the box it stands for, and a model started inside another is thrown out)
+            under = supports[k] if k < len(supports) else -1
+            foot[k] = (foot[under] + top[under] if under in foot else max(0.0, z - height / 2)) + START_GAP_M
+            top[k] = max(float(hull.vertices[:, 2].max()) for hull in hulls)
+            placements.append(sim.Placement(name, np.array([x, y, foot[k]]), np.array([np.cos(yaw / 2), 0, 0, np.sin(yaw / 2)])))
             objects.append(k)
         if not placements:
             return [None] * n
@@ -463,15 +473,17 @@ class App:
             self.bridge = tim_bridge()
         B = self.bridge
         if self.shape_index is None:
-            # ponytail: the library gives only sizes, so every model counts as upright with a flat top the size of its
-            # footprint; Tim's geometry cache (geometry.geom_cache) would tell a bowl from a tray
+            # ponytail: every model counts as upright, and its flat top is measured from its triangles (flat_top_share),
+            # not from Tim's geometry cache (geometry.geom_cache), which would also give the top's true shape and slope
             entries = []
+            tops = self.flat_top_shares(CARRY_DIP_M)
             for class_name, models in self.library.base.entries.items():
                 B.CLASS_WORDS.setdefault(class_name, set()).add(class_name)     # each class is its own word: the class bonus
                 for uid, size in models:
                     sx, sy, sz = map(float, size)
+                    share = tops[uid]
                     entries.append(dict(asset_id=uid, rest_idx=0, quat=[1.0, 0, 0, 0], ext=[sx, sy, sz], ctr=[0.0, 0, 0],
-                                        top_area=sx * sy, top_inr=min(sx, sy) / 2, top_h=sz, top_slope=0.0, top_poly=[],
+                                        top_area=share * sx * sy, top_inr=share ** 0.5 * min(sx, sy) / 2, top_h=sz, top_slope=0.0, top_poly=[],
                                         mass=1.0, word=class_name, category=class_name, prob=1.0, upright=True, margin=90.0,
                                         points=np.zeros((1, 3))))
             self.shape_index = B.ShapeIndex.from_entries('mesatask', entries)
@@ -481,6 +493,27 @@ class App:
             levels.append(0 if support < 0 else levels[support] + 1)
         scene = {'boxes': np.asarray(result.boxes, float), 'supports': supports, 'classes': list(result.names), 'levels': levels}
         return B.choose_real(scene, pool=self.shape_index, seed=seed)
+
+    def flat_top_shares(self, dip_m):
+        """{model: how much of its footprint is flat top, 0 to 1}: the area of its triangles that face up (within 20
+        degrees) and lie within dip_m of its highest point (a plate's well counts, a vase's inside does not), over the
+        area of its footprint's box. What Tim's matching needs to know before it puts something on a model. Read
+        from every model once (about 15 s) and kept in PIECES_FOLDER/flat_tops.json."""
+        file = PIECES_FOLDER / 'flat_tops.json'
+        shares = json.loads(file.read_text()) if file.exists() else {}
+        missing = [(uid, size) for models in self.library.base.entries.values() for uid, size in models if uid not in shares]
+        for uid, size in missing:
+            triangles = np.concatenate([part.positions for part in self.library.base.model(uid).parts]).astype(float).reshape(-1, 3, 3)
+            normals = np.cross(triangles[:, 1] - triangles[:, 0], triangles[:, 2] - triangles[:, 0])
+            twice_area = np.linalg.norm(normals, axis=1)
+            low, high = triangles.reshape(-1, 3).min(0), triangles.reshape(-1, 3).max(0)
+            dip = dip_m * (high[2] - low[2]) / max(float(size[2]), 1e-6)          # dip_m in the model's own units
+            on_top = (normals[:, 2] > 0.94 * twice_area) & (triangles[:, :, 2].mean(1) >= high[2] - dip)
+            shares[uid] = float(min(1.0, twice_area[on_top].sum() / 2 / max((high[0] - low[0]) * (high[1] - low[1]), 1e-12)))
+        if missing:
+            PIECES_FOLDER.mkdir(exist_ok=True)
+            file.write_text(json.dumps(shares))
+        return shares
 
     def mesh_file(self, uid):
         base = self.library.base

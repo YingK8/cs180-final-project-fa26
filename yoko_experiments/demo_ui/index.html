@@ -72,6 +72,9 @@
   #hover[hidden] { display: none }
   /* top right: Tim's switch on the corner */
   #corner { position: absolute; top: calc(var(--r) - var(--b) / 2); right: calc(var(--r) - var(--b) / 2); display: flex; gap: 8px; z-index: 3 }
+  #look { height: var(--b); border: 0; box-shadow: 0 2px 10px #0005 }
+  /* the drawn looks are on white: the photo behind the 3D goes (the live camera stays) */
+  .stage.drawn:has(#live:not([hidden])) #result { visibility: hidden }
   #tims { height: var(--b); margin: 0;
           padding: 0 8px 0 16px; border-radius: calc(var(--b) / 2); background: #fff; color: var(--ink); font-weight: 600;
           display: flex; align-items: center; gap: 10px; box-shadow: 0 2px 10px #0005; cursor: pointer }
@@ -185,7 +188,7 @@
 </head>
 <body>
 <div class="layout" id="layout">
-  <main class="stage">
+  <main class="stage drawn">
     <p id="empty">Connect a camera, then photograph a table from the front and a little above.</p>
     <video id="video" autoplay playsinline muted hidden aria-label="Camera preview"></video>
     <canvas id="photo" hidden tabindex="0" aria-label="The photo with the table top marked in dark grey and the things on it in red. Drag a grey dot or a red shape to fix it; drag on an empty spot to add a thing; Delete removes the chosen one."></canvas>
@@ -193,7 +196,8 @@
     <canvas id="live" hidden aria-label="The generated objects drawn on the table, in 3D"></canvas>
     <p id="hover" class="pill" hidden></p>
     <p id="next" hidden aria-live="polite"></p>
-    <div id="corner"><label id="tims" hidden title="On: Tim’s matching picks each box’s 3D model. Off: each box gets the model its size came from. Flip it after ✓ to place the models again the other way">Tim’s <input type="checkbox" id="tims-on" role="switch"></label></div>
+    <div id="corner"><select id="look" hidden aria-label="Look of the 3D view" title="How the 3D is drawn">
+      <option value="plan">Drawing</option><option value="flat">Flat colour</option><option value="textured">Textured</option></select><label id="tims" hidden title="On: Tim’s matching picks each box’s 3D model. Off: each box gets the model its size came from. Flip it after ✓ to place the models again the other way">Tim’s <input type="checkbox" id="tims-on" role="switch"></label></div>
     <button id="upload-button" type="button" aria-label="Use a saved demo photo, or upload one" aria-haspopup="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4M7 9l5-5 5 5M5 15v4a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-4"/></svg></button>
     <input type="file" id="upload" accept="image/*" hidden>
     <div id="demo-menu" hidden></div>
@@ -584,6 +588,7 @@ function update() {
   if ($('upload-button').hidden) $('demo-menu').hidden = true
   $('again').hidden = !photo || marking || state === 'stop'    // back, top left: to the marked photo, then to a new photo
   $('again').setAttribute('aria-label', session ? 'Back to the table outline' : 'Take a new photo'); $('again').title = $('again').getAttribute('aria-label')
+  $('look').hidden = !photo; $('look').disabled = busy || flowQueue.length > 0
   $('tims').hidden = !photo                                   // ✓ uses it; flipped after ✓, it places the models again
   $('tims-on').disabled = busy && !job
   $('prompt').hidden = !photo; $('prompt').classList.toggle('collapsed', state === 'stop')
@@ -823,7 +828,7 @@ const blend = (a, b, w) => orthonormal(a.map((v, i) => v + (b[i] - v) * w))   //
 async function startLive(info) {
   if (!ar) {
     const THREE = await import('three'), { GLTFLoader } = await import(GLTF_URL)
-    const renderer = new THREE.WebGLRenderer({ canvas: $('live'), alpha: true, antialias: true })
+    const renderer = new THREE.WebGLRenderer({ canvas: $('live'), alpha: true, antialias: true, stencil: true })
     const scene = new THREE.Scene(), camera = new THREE.Camera()
     renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap
     renderer.toneMapping = THREE.ACESFilmicToneMapping
@@ -831,15 +836,17 @@ async function startLive(info) {
     scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture
     scene.environmentIntensity = 0.35
     const table = new THREE.Group(); table.matrixAutoUpdate = false
-    const outline = new THREE.Group(), objects = new THREE.Group(), flow = new THREE.Group()
+    const outline = new THREE.Group(), objects = new THREE.Group(), flow = new THREE.Group(), shades = new THREE.Group()
     // light from above the table (its frame has z up): a sun straight overhead casting soft shadows onto a see-through
     // catcher on the top, and a sky/ground fill whose "up" follows the table (set each frame in track)
-    const sky = new THREE.HemisphereLight(0xffffff, 0x5a5550, 1.3)
+    const sky = new THREE.HemisphereLight(0xffffff, 0x5a5550, 1.3), even = new THREE.AmbientLight(0xffffff, 0)
+    const bands = new THREE.DataTexture(new Uint8Array([0, 0, Math.round(255 * SIDE_LIGHT), 255]), 4, 1, THREE.RedFormat)
+    bands.minFilter = bands.magFilter = THREE.NearestFilter; bands.needsUpdate = true
     const sun = new THREE.DirectionalLight(0xffffff, 2.4); sun.castShadow = true
     sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0005; sun.shadow.normalBias = 0.01
     const catcher = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShadowMaterial({ opacity: 0.3, depthWrite: false })); catcher.receiveShadow = true
-    table.add(outline, objects, flow, sun, sun.target, catcher); scene.add(table, sky)
-    ar = { THREE, renderer, scene, camera, table, outline, objects, flow, sky, sun, catcher, gltf: new GLTFLoader(), models: new Map() }
+    table.add(outline, shades, objects, flow, sun, sun.target, catcher); scene.add(table, sky, even)
+    ar = { THREE, renderer, scene, camera, table, outline, objects, flow, sky, even, bands, sun, catcher, shades, lean: new THREE.Quaternion(), gltf: new GLTFLoader(), models: new Map() }
   }
   if (liveInfo !== info) return                                 // retaken while three.js was loading
   // live: the camera, tracked by the tag; still: the photo, with the camera's pose the scan worked out
@@ -848,19 +855,225 @@ async function startLive(info) {
   if (ar.top) { ar.table.remove(ar.top); ar.top = null }
   ar.tagMatrix = live ? new T.Matrix4().set(...info.tag_from_table.flat()) : new T.Matrix4()
   ar.outline.clear(); ar.objects.clear(); ar.flow.clear()
-  ar.outline.add(new T.LineLoop(new T.BufferGeometry().setFromPoints(info.outline.map(([x, y]) => new T.Vector3(x, y, 0.002))),
-                                new T.LineBasicMaterial({ color: 0x333333 })))
+  ar.edge = null; ar.boxes = null; ar.outlinePoints = info.outline; drawTableEdge()
   const xs = info.outline.map(p => p[0]), ys = info.outline.map(p => p[1])
   const cx = (Math.min(...xs) + Math.max(...xs)) / 2, cy = (Math.min(...ys) + Math.max(...ys)) / 2
   const reach = Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)) / 2 + 0.3
   ar.catcher.position.set(cx, cy, 0.0008); ar.catcher.scale.set(2 * reach, 2 * reach, 1)
-  ar.sun.position.set(cx + 0.1, cy + 0.15, 2.5); ar.sun.target.position.set(cx, cy, 0)   // overhead, a little off so sides read
+  ar.sun.position.set(cx + 0.4, cy - 0.45, 2.4); ar.sun.target.position.set(cx, cy, 0)   // nearly overhead, a little from the front right: short shadows
+  setLights()
   Object.assign(ar.sun.shadow.camera, { left: -reach, right: reach, top: reach, bottom: -reach, near: 0.5, far: 4 })
   ar.sun.shadow.camera.updateProjectionMatrix()
   if (info.obstacles) ar.outline.add(tablePicture(info.obstacles, 0.0015))      // what already stands there, red
   if (info.boxes) rebuild(info.boxes)
   if (live) { show('live'); video.play().catch(() => {}) } else { $('result').src = photoUrl; $('result').alt = 'Your photo'; show('still') }
   requestAnimationFrame(track)
+}
+// ---- the look of the 3D ----
+// plan: a line drawing on white. Flat greys, thin crease lines, solid pale grey boxes
+// flat: the same, in colour: each surface of a model takes the average colour of its texture; the outline is white
+//       while a model is being placed or pointed at, and gone once it rests
+// textured: the models' own materials, lit, over the photo, with only that outline added
+let look = 'plan'
+const drawn = () => look !== 'textured'
+const inked = colour => drawn() ? (window.DARK_TABLE ? 0xffffff : 0x000000) : colour   // report: white ink on a dark table
+const RIM_NDC = 0.0045           // the outline's width, as a share of half the picture's width
+const BOX_GREY = 0xb8b8b8, BOX_OPACITY = 0.4       // every bounding box in the drawn looks
+// the drawn looks' light: flat, in three steps. A face is lit in full, at SIDE_LIGHT of the sun when it only leans toward
+// it, or by the even light alone when it faces away or lies in a shadow (its own or another object's): one constant
+// shade with a hard edge, so objects part from each other
+const EVEN_LIGHT = 1.85, SUN_LIGHT = 1.35, SIDE_LIGHT = 0.45     // so: about 0.6, 0.8 and 1 of a surface's colour
+const LIGHTEN = 0.18             // the flat colours are mixed this far toward white
+const CREASE_DEG = 40             // a crease this sharp gets a line in the drawn looks
+const TABLE_EDGE_M = 0.03        // the table top's thickness in the drawn looks
+const SHARP_COS = Math.cos(Math.PI / 6), SAME_COLOUR = 0.24     // surfaces part at a 30° crease or a jump in colour
+$('look').onchange = () => {
+  look = $('look').value; stage.classList.toggle('drawn', drawn())
+  if (!ar) return
+  if (ar.top) ar.top.visible = !drawn()
+  ar.size = ''                         // the projection is set again: the drawn looks have no perspective
+  setLights()
+  if (ar.outlinePoints) drawTableEdge()
+  if (ar.boxes) rebuild(ar.boxes)     // ponytail: the models are lowered in again; swap their materials in place if that grates
+}
+function setLights() {          // textured: sky and sun, soft shadows, as before. Drawn: an even light and the sun, hard shadows
+  const T = ar.THREE
+  ar.sky.intensity = drawn() ? 0 : 1.3; ar.even.intensity = drawn() ? EVEN_LIGHT : 0; ar.sun.intensity = drawn() ? SUN_LIGHT : 2.4
+  ar.renderer.shadowMap.type = drawn() ? T.BasicShadowMap : T.PCFSoftShadowMap; ar.renderer.shadowMap.needsUpdate = true
+  ar.catcher.material.needsUpdate = true
+  ar.catcher.visible = !drawn()         // drawn: the table's shadows are flat shapes instead (tableShades)
+}
+// the drawn looks' shadows on the table: for each model one flat shape, the convex hull of its points carried along the
+// sun's rays down to the table top. All in one grey: where two overlap, the stencil lets only the first one paint
+const SHADE_POINTS = 400, SHADE_CORNERS = 96, SHADE_OPACITY = 0.22
+function shadeFor(node, model) {  // called once the model is in place in its node: keeps a sample of its points, in the node's frame
+  const T = ar.THREE, clouds = []
+  model.traverse(o => { if (o.isMesh && !o.isLineSegments && o.geometry.attributes.position && o.material.side !== T.BackSide) clouds.push(o) })
+  const total = clouds.reduce((n, o) => n + o.geometry.attributes.position.count, 0), every = Math.max(1, Math.ceil(total / SHADE_POINTS))
+  const points = [], v = new T.Vector3()
+  for (const o of clouds) for (let i = 0; i < o.geometry.attributes.position.count; i += every) {
+    v.fromBufferAttribute(o.geometry.attributes.position, i).applyMatrix4(o.matrixWorld); points.push(v.x, v.y, v.z)
+  }
+  const geometry = new T.BufferGeometry()
+  geometry.setAttribute('position', new T.BufferAttribute(new Float32Array(SHADE_CORNERS * 3), 3))
+  geometry.setIndex(Array.from({ length: SHADE_CORNERS - 2 }, (_, k) => [0, k + 1, k + 2]).flat())
+  const shade = new T.Mesh(geometry, new T.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: SHADE_OPACITY, depthWrite: false, toneMapped: false, side: T.DoubleSide,
+    stencilWrite: true, stencilRef: 1, stencilFunc: T.NotEqualStencilFunc, stencilZPass: T.ReplaceStencilOp }))
+  shade.frustumCulled = false; shade.userData = { node, points }
+  ar.shades.add(shade)
+}
+function hull2d(flat) {           // the convex hull of points [x0, y0, x1, y1, …], counter-clockwise (Andrew's monotone chain)
+  const order = Array.from({ length: flat.length / 2 }, (_, k) => k).sort((a, b) => flat[2 * a] - flat[2 * b] || flat[2 * a + 1] - flat[2 * b + 1])
+  const turn = (o, a, b) => (flat[2 * a] - flat[2 * o]) * (flat[2 * b + 1] - flat[2 * o + 1]) - (flat[2 * a + 1] - flat[2 * o + 1]) * (flat[2 * b] - flat[2 * o])
+  const half = list => { const out = []; for (const k of list) { while (out.length > 1 && turn(out[out.length - 2], out[out.length - 1], k) <= 0) out.pop(); out.push(k) } out.pop(); return out }
+  return [...half(order), ...half([...order].reverse())]
+}
+function tableShades() {          // every frame: each model's shadow shape, where the model is now
+  ar.shades.visible = drawn()
+  if (!drawn()) return
+  const T = ar.THREE, ray = new T.Vector3().subVectors(ar.sun.position, ar.sun.target.position), v = new T.Vector3()
+  for (const shade of [...ar.shades.children]) {
+    const { node, points } = shade.userData
+    if (node.parent !== ar.objects) { ar.shades.remove(shade); shade.geometry.dispose(); continue }
+    node.updateMatrix()
+    const ground = new Float32Array(points.length / 3 * 2)
+    for (let k = 0; k < points.length / 3; k++) {
+      v.set(points[3 * k], points[3 * k + 1], points[3 * k + 2]).applyMatrix4(node.matrix)
+      const down = Math.max(0, v.z) / ray.z; ground[2 * k] = v.x - ray.x * down; ground[2 * k + 1] = v.y - ray.y * down
+    }
+    let corners = hull2d(ground)
+    if (corners.length > SHADE_CORNERS) corners = corners.filter((_, k) => k % Math.ceil(corners.length / SHADE_CORNERS) === 0)
+    const position = shade.geometry.attributes.position
+    corners.forEach((k, i) => position.setXYZ(i, ground[2 * k], ground[2 * k + 1], 0.0009))
+    position.needsUpdate = true; shade.geometry.setDrawRange(0, Math.max(0, corners.length - 2) * 3)
+  }
+}
+function drawTableEdge() {
+  const T = ar.THREE, points = ar.outlinePoints
+  if (ar.edge) ar.outline.remove(ar.edge)
+  ar.edge = new T.Group(); ar.outline.add(ar.edge)
+  ar.edge.add(new T.LineLoop(new T.BufferGeometry().setFromPoints(points.map(([x, y]) => new T.Vector3(x, y, 0.002))),
+                             new T.LineBasicMaterial({ color: inked(0x333333) })))
+  if (!drawn()) return
+  // a white top on a black slab: the side of the slab shows only along the edges that face the camera, so the near
+  // edge is a thick black line and the far one, hidden behind the top, a thin one
+  const shape = new T.Shape(points.map(([x, y]) => new T.Vector2(x, y)))
+  const slab = new T.Mesh(new T.ExtrudeGeometry(shape, { depth: TABLE_EDGE_M, bevelEnabled: false }),
+                          new T.MeshBasicMaterial({ stencilWrite: true, stencilRef: 1, stencilZPass: T.ReplaceStencilOp, color: window.DARK_TABLE ? 0xffffff : 0x000000, toneMapped: false, side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 }))
+  slab.position.z = -TABLE_EDGE_M - 0.002; slab.renderOrder = -3      // 2 mm under the top, so what lies flat on the table is in front of it
+  // the top is painted over the slab before anything else and leaves no depth, so an outline lying on the table shows
+  const top = new T.Mesh(new T.ShapeGeometry(shape), new T.MeshBasicMaterial({ stencilWrite: true, stencilRef: 1, stencilZPass: T.ReplaceStencilOp, color: window.DARK_TABLE ? 0x3a3a3a : 0xffffff, toneMapped: false, side: T.DoubleSide, depthWrite: false }))
+  top.position.z = 0.0003; top.renderOrder = -2
+  ar.edge.add(slab, top)
+}
+function rimOf(mesh) {          // the outline: the model again, back faces only, pushed out along its normals on screen
+  const T = ar.THREE
+  // its own normals split at every crease, which would tear the outline there: one normal per place instead, the
+  // area-weighted mean of the faces that meet at it (kept on the geometry, so worked out once per model)
+  if (!mesh.geometry.userData.rim) {
+    const whole = mesh.geometry.index ? mesh.geometry.toNonIndexed() : mesh.geometry.clone(), p = whole.attributes.position
+    whole.computeBoundingBox()
+    const grid = 2e4 / (whole.boundingBox.getSize(new T.Vector3()).length() || 1), sums = new Map(), keys = []
+    const a = new T.Vector3(), b = new T.Vector3(), c = new T.Vector3()
+    for (let i = 0; i < p.count; i += 3) {
+      a.fromBufferAttribute(p, i); b.fromBufferAttribute(p, i + 1).sub(a); c.fromBufferAttribute(p, i + 2).sub(a); b.cross(c)   // length: twice the area
+      for (let k = i; k < i + 3; k++) {
+        const key = `${Math.round(p.getX(k) * grid)},${Math.round(p.getY(k) * grid)},${Math.round(p.getZ(k) * grid)}`
+        keys.push(key); const sum = sums.get(key); if (sum) sum.add(b); else sums.set(key, b.clone())
+      }
+    }
+    const normals = new Float32Array(p.count * 3)
+    keys.forEach((key, k) => a.copy(sums.get(key)).normalize().toArray(normals, 3 * k))
+    whole.setAttribute('normal', new T.BufferAttribute(normals, 3))
+    mesh.geometry.userData.rim = whole
+  }
+  // report: the rim takes the table's colour and draws only over the table (stencil), so it never rings an object against the background
+  const material = new T.MeshBasicMaterial({ color: window.DARK_TABLE ? 0x3a3a3a : 0xffffff, side: T.BackSide, toneMapped: false, visible: look !== 'plan',
+                                             stencilWrite: true, stencilRef: 1, stencilFunc: T.EqualStencilFunc })
+  material.onBeforeCompile = shader => {
+    shader.vertexShader = shader.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
+      vec4 rimWay = projectionMatrix * modelViewMatrix * vec4(normal, 0.0);
+      gl_Position.xy += normalize(rimWay.xy + vec2(1e-6)) * ${RIM_NDC} * gl_Position.w;`)
+  }
+  material.customProgramCacheKey = () => 'rim'
+  const rim = new T.Mesh(mesh.geometry.userData.rim, material); rim.raycast = () => {}
+  return rim
+}
+function setRim(node, lit) {    // a white outline while placed or pointed at, none otherwise (the drawing has none at all)
+  for (const m of node.userData.rims || []) m.visible = lit && look !== 'plan'
+}
+// a model's surfaces, each in one flat colour: triangles are joined across every edge that is not a crease and not a
+// jump in colour, and each joined surface takes the area-weighted average of its texture. Returns the geometry twice,
+// { colour, grey }, with those colours on its corners; kept on the model's geometry, so worked out once per model.
+// ponytail: a mesh with several materials is read with its first; texture offsets and repeats are ignored
+function flatColours(mesh) {
+  if (mesh.geometry.userData.flat) return mesh.geometry.userData.flat
+  const T = ar.THREE, material = Array.isArray(mesh.material) ? mesh.material[0] : mesh.material
+  const source = mesh.geometry.index ? mesh.geometry.toNonIndexed() : mesh.geometry.clone()
+  if (!source.attributes.normal) source.computeVertexNormals()      // a model without normals: each face's own, for the light
+  const p = source.attributes.position, uv = source.attributes.uv, own = source.attributes.color, count = p.count / 3
+  let pixels = null
+  const side = 40, map = material.map              // read small: the texture's fine print blurs away
+  if (map && map.image && uv) try {
+    const sheet = document.createElement('canvas'); sheet.width = sheet.height = side
+    const pen = sheet.getContext('2d', { willReadFrequently: true }); pen.drawImage(map.image, 0, 0, side, side)
+    pixels = pen.getImageData(0, 0, side, side).data
+  } catch { pixels = null }
+  const base = material.color ? material.color.getRGB({}, T.SRGBColorSpace) : { r: 1, g: 1, b: 1 }
+  source.computeBoundingBox()
+  const grid = 2e4 / (source.boundingBox.getSize(new T.Vector3()).length() || 1)      // welds corners that share a place
+  const ids = new Int32Array(p.count), places = new Map()
+  for (let i = 0; i < p.count; i++) {
+    const key = `${Math.round(p.getX(i) * grid)},${Math.round(p.getY(i) * grid)},${Math.round(p.getZ(i) * grid)}`
+    let id = places.get(key); if (id === undefined) places.set(key, id = places.size)
+    ids[i] = id
+  }
+  const tint = new Float32Array(count * 3), normal = new Float32Array(count * 3), area = new Float32Array(count)
+  const a = new T.Vector3(), b = new T.Vector3(), c = new T.Vector3(), part = v => v - Math.floor(v)
+  for (let t = 0; t < count; t++) {
+    a.fromBufferAttribute(p, 3 * t); b.fromBufferAttribute(p, 3 * t + 1).sub(a); c.fromBufferAttribute(p, 3 * t + 2).sub(a)
+    b.cross(c); area[t] = b.length() / 2 || 1e-12; b.normalize(); normal.set([b.x, b.y, b.z], 3 * t)
+    let r = base.r, g = base.g, bl = base.b
+    if (pixels) {
+      let red = 0, green = 0, blue = 0                             // the mean of 15 spots spread over the triangle
+      for (let i = 0; i < 5; i++) for (let j = 0; j < 5 - i; j++) {
+        const wa = (i + 1 / 3) / 5, wb = (j + 1 / 3) / 5, wc = 1 - wa - wb
+        const u = uv.getX(3 * t) * wa + uv.getX(3 * t + 1) * wb + uv.getX(3 * t + 2) * wc, v = uv.getY(3 * t) * wa + uv.getY(3 * t + 1) * wb + uv.getY(3 * t + 2) * wc
+        const k = 4 * (Math.min(side - 1, Math.floor(part(map.flipY ? 1 - v : v) * side)) * side + Math.min(side - 1, Math.floor(part(u) * side)))
+        red += pixels[k]; green += pixels[k + 1]; blue += pixels[k + 2]
+      }
+      r *= red / 15 / 255; g *= green / 15 / 255; bl *= blue / 15 / 255
+    } else if (own) {                                             // painted corners: linear, so to the screen's curve
+      const mean = j => Math.pow(Math.max(0, (own.getComponent(3 * t, j) + own.getComponent(3 * t + 1, j) + own.getComponent(3 * t + 2, j)) / 3), 1 / 2.2)
+      r *= mean(0); g *= mean(1); bl *= mean(2)
+    }
+    tint.set([r, g, bl], 3 * t)
+  }
+  const parent = Int32Array.from({ length: count }, (_, i) => i)
+  const find = t => { while (parent[t] !== t) t = parent[t] = parent[parent[t]]; return t }
+  const across = new Map()
+  for (let t = 0; t < count; t++) for (let e = 0; e < 3; e++) {
+    const i = ids[3 * t + e], j = ids[3 * t + (e + 1) % 3], key = i < j ? i * places.size + j : j * places.size + i
+    const o = across.get(key)
+    if (o === undefined) { across.set(key, t); continue }
+    const flat = normal[3 * t] * normal[3 * o] + normal[3 * t + 1] * normal[3 * o + 1] + normal[3 * t + 2] * normal[3 * o + 2]
+    const apart = Math.hypot(tint[3 * t] - tint[3 * o], tint[3 * t + 1] - tint[3 * o + 1], tint[3 * t + 2] - tint[3 * o + 2])
+    if (flat > SHARP_COS && apart < SAME_COLOUR) parent[find(t)] = find(o)
+  }
+  const sums = new Float64Array(count * 4)
+  for (let t = 0; t < count; t++) { const r = 4 * find(t); for (let j = 0; j < 3; j++) sums[r + j] += tint[3 * t + j] * area[t]; sums[r + 3] += area[t] }
+  const colours = new Float32Array(p.count * 3), greys = new Float32Array(p.count * 3), ink = new T.Color()
+  for (let t = 0; t < count; t++) {
+    const r = 4 * find(t), paler = j => { const v = sums[r + j] / sums[r + 3]; return v + (1 - v) * LIGHTEN }, red = paler(0), green = paler(1), blue = paler(2)
+    const light = 0.4 + 0.6 * (0.2126 * red + 0.7152 * green + 0.0722 * blue)       // the drawing's greys stay pale
+    for (let corner = 0; corner < 3; corner++) {
+      ink.setRGB(red, green, blue, T.SRGBColorSpace).toArray(colours, 9 * t + 3 * corner)
+      ink.setRGB(light, light, light, T.SRGBColorSpace).toArray(greys, 9 * t + 3 * corner)
+    }
+  }
+  const colour = source, grey = source.clone()
+  colour.setAttribute('color', new T.BufferAttribute(colours, 3)); grey.setAttribute('color', new T.BufferAttribute(greys, 3))
+  return mesh.geometry.userData.flat = { colour, grey }
 }
 function tablePicture({ png, extent: [x0, y0, x1, y1] }, z) {     // a picture over the table's map, lying on it
   const T = ar.THREE, texture = new T.TextureLoader().load(png)
@@ -906,7 +1119,7 @@ const TIP_RANGE = [-0.4, 0.9]    // how far it tips (radians): away from you, to
 function startSpin(top) {
   if (ar.heat) { ar.flow.remove(ar.heat); ar.heat = null }
   ar.outline.children.filter(c => c.isMesh).forEach(c => ar.outline.remove(c))     // the red hatching
-  ar.top = tablePicture(top, 0.0004); ar.top.renderOrder = -1; ar.table.add(ar.top)   // drawn before the shadows on it
+  ar.top = tablePicture(top, 0.0004); ar.top.renderOrder = -1; ar.top.visible = !drawn(); ar.table.add(ar.top)   // drawn before the shadows on it
   const [x0, y0, x1, y1] = top.extent
   ar.spin = { last: performance.now(), turn: 0, tip: 0, drag: null, dragged: false, centre: [(x0 + x1) / 2, (y0 + y1) / 2] }
   document.querySelector('.stage').classList.add('spinning'); show('spin')
@@ -938,20 +1151,40 @@ function stylised(material, tint) {
   return Array.isArray(material) ? own : own[0]
 }
 function objectNode(box, colour, mesh, tint, delay = 0) {     // a see-through box; its model replaces it after delay ms
-  const T = ar.THREE, node = new T.Group(), edges = frameBox(box, colour)
-  const stand = new T.Mesh(new T.BoxGeometry(box[3], box[4], box[5]), new T.MeshStandardMaterial({ color: colour, roughness: 0.7, transparent: true, opacity: 0.35 }))
+  const T = ar.THREE, node = new T.Group(), edges = frameBox(box, inked(colour), drawn() ? 0.45 : 1)
+  // drawn: the same see-through grey for every box, with no shading
+  const stand = new T.Mesh(new T.BoxGeometry(box[3], box[4], box[5]), drawn()
+    ? new T.MeshBasicMaterial({ color: BOX_GREY, transparent: true, opacity: BOX_OPACITY, depthWrite: false, toneMapped: false })
+    : new T.MeshStandardMaterial({ color: colour, roughness: 0.7, transparent: true, opacity: 0.35 }))
   const hit = new T.Mesh(stand.geometry, new T.MeshBasicMaterial({ visible: false })); hit.position.z = box[5] / 2
-  stand.position.z = box[5] / 2; stand.castShadow = true; node.add(stand, edges, hit); placeNode(node, box[0], box[1], box[2], box[5], box[7])
+  stand.position.z = box[5] / 2; stand.castShadow = !drawn(); node.add(stand, edges, hit); placeNode(node, box[0], box[1], box[2], box[5], box[7])
   if (mesh) setTimeout(() => loadModel(mesh.uid).then(scene => {
     const model = scene.clone(true); model.matrixAutoUpdate = false; model.matrix.set(...mesh.fit.flat())
-    model.traverse(o => { if (o.isMesh) { o.castShadow = true; o.material = stylised(o.material, tint) } })
+    const meshes = []; model.traverse(o => { if (o.isMesh) meshes.push(o) })
+    node.userData.rims = []
+    for (const o of meshes) {
+      const rim = rimOf(o); node.userData.rims.push(rim.material); o.add(rim)      // before the geometry is swapped: it keeps the smooth normals
+      o.castShadow = true                                          // in every look: the shadows come with the models
+      if (!drawn()) { o.material = stylised(o.material, tint); continue }
+      const own = Array.isArray(o.material) ? o.material[0] : o.material
+      o.receiveShadow = true
+      const flat = new T.MeshToonMaterial({ vertexColors: true, gradientMap: ar.bands, toneMapped: false, side: own.side, transparent: own.opacity < 1, opacity: own.opacity,
+                                             polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 })     // behind its own crease lines
+      // a thin line along every crease (faces more than CREASE_DEG apart), so flat faces of one colour still read
+      const creases = o.geometry.userData.creases ||= new T.EdgesGeometry(o.geometry, CREASE_DEG)
+      const lines = new T.LineSegments(creases, new T.LineBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.22 })); lines.raycast = () => {}
+      o.add(lines)
+      if (tint && look === 'flat') flat.color.lerp(new T.Color(tint), 0.7)
+      o.geometry = flatColours(o)[look === 'plan' ? 'grey' : 'colour']; o.material = flat
+    }
+    setTimeout(() => { if (!ar || node !== ar.hovered) setRim(node, false) }, LOWER_MS + TILT_MS + 100)   // placed: the outline goes
     // the model alone: its box goes. Picking goes by the model's own triangles first; the pick volume stays as a fallback
     // for near misses (a fork, a glass's stem), resized from the predicted box to the model's real bounds
     // ponytail: every triangle under the pointer is tested with no index; three-mesh-bvh if hovering gets slow on dense models
     model.updateMatrixWorld(true)                                // before it joins the node: its bounds in the node's own frame
     const bounds = new T.Box3().setFromObject(model), size = bounds.getSize(new T.Vector3())
     hit.geometry = new T.BoxGeometry(size.x, size.y, size.z); bounds.getCenter(hit.position); hit.userData.loose = true
-    node.remove(stand, edges); node.add(model)
+    node.remove(stand, edges); node.add(model); shadeFor(node, model)
     if (mesh.path) (ar.drops ||= []).push({ node, path: mesh.path, start: performance.now() })   // lowered in, then physics: see dropModels
   }).catch(() => {}), delay)                                     // the box stays
   return node
@@ -960,7 +1193,8 @@ function rebuild(boxes, every = 0) {
   ar.objects.clear(); ar.drops = []
   // ponytail: gravity starts for all at once, when the last model is due to rest (0.3 s spare for loading); a model that
   // loads later than that joins the physics late
-  ar.gravityAt = performance.now() + boxes.length * every + LOWER_MS + 300
+  ar.gravityAt = performance.now() + boxes.length * every + LOWER_MS + TILT_MS + 300
+  ar.boxes = boxes
   boxes.forEach((b, k) => { const node = objectNode(b.box, b.colour, b.mesh, b.tint, k * every); node.userData.name = b.name; node.userData.index = k; ar.objects.add(node) })
 }
 function objectAt(event) {      // the 3D object under the pointer (its node in ar.objects), or undefined
@@ -970,8 +1204,10 @@ function objectAt(event) {      // the 3D object under the pointer (its node in 
   const x0 = r.left + (r.width - live.width * k) / 2, y0 = r.top + (r.height - live.height * k) / 2
   const ndc = new ar.THREE.Vector2(2 * (event.clientX - x0) / (live.width * k) - 1, 1 - 2 * (event.clientY - y0) / (live.height * k))
   // the camera is a plain one with the photo's own lens (setFromCamera takes only three.js's standard ones), at the origin
-  const T = ar.THREE, through = new T.Vector3(ndc.x, ndc.y, 0.5).applyMatrix4(ar.camera.projectionMatrixInverse).normalize()
-  ar.ray = ar.ray || new T.Raycaster(); ar.ray.set(new T.Vector3(), through)
+  // (with or without perspective: from the pointer's place on the near plane toward its place on the far one)
+  const T = ar.THREE, from = new T.Vector3(ndc.x, ndc.y, -1).applyMatrix4(ar.camera.projectionMatrixInverse)
+  const through = new T.Vector3(ndc.x, ndc.y, 1).applyMatrix4(ar.camera.projectionMatrixInverse).sub(from).normalize()
+  ar.ray = ar.ray || new T.Raycaster(); ar.ray.set(from, through)
   const hits = ar.ray.intersectObjects(ar.objects.children, true)
   const found = hits.find(h => !h.object.userData.loose) || hits[0]      // a model's own surface before any model's loose bounds
   let node = found && found.object
@@ -983,10 +1219,11 @@ const stage = document.querySelector('.stage')
 stage.addEventListener('pointermove', event => {
   const tip = $('hover'), node = objectAt(event), name = node && node.userData.name
   tip.hidden = !name; stage.style.cursor = name && !busy ? 'pointer' : ''
+  if (ar && node !== ar.hovered) { if (ar.hovered) setRim(ar.hovered, false); ar.hovered = node; if (node) setRim(node, true) }
   if (name) { const s = tip.parentElement.getBoundingClientRect(); tip.textContent = name
               tip.style.left = event.clientX - s.left + 'px'; tip.style.top = event.clientY - s.top + 'px' }
 })
-stage.addEventListener('pointerleave', () => { $('hover').hidden = true })
+stage.addEventListener('pointerleave', () => { $('hover').hidden = true; if (ar && ar.hovered) { setRim(ar.hovered, false); ar.hovered = null } })
 stage.addEventListener('pointerdown', event => {            // the turning table: a drag turns and tips it
   if (!ar || !ar.spin || event.target.closest('button, form, label, input')) return
   ar.spin.drag = { x: event.clientX, y: event.clientY }; ar.spin.dragged = false; stage.setPointerCapture(event.pointerId)
@@ -1013,19 +1250,29 @@ stage.addEventListener('click', event => {
 // 30 times a second, from its place to where it settles on the table or on another object
 const FRAME_MS = 1000 / 30
 const LOWER_M = 0.12             // a model starts this far above its place
+const TILT_RAD = 0.16, TILT_MS = 260     // the lean it is set down with (about 9°), and how long it takes to right itself
 const LOWER_MS = 450             // and takes this long to come down
 function dropModels(now) {
   ar.drops = (ar.drops || []).filter(d => {
     const u = Math.min(1, (now - d.start) / LOWER_MS)           // lowering: the distance fallen grows as u squared
-    const gravityAt = Math.max(ar.gravityAt || 0, d.start + LOWER_MS)
+    // it comes down leaning a little, then rights itself; gravity only after that
+    const v = Math.min(1, Math.max(0, (now - d.start - LOWER_MS) / TILT_MS)), lean = TILT_RAD * (1 - v * v * (3 - 2 * v))
+    const gravityAt = Math.max(ar.gravityAt || 0, d.start + LOWER_MS + TILT_MS)
     const i = Math.max(0, Math.min(d.path.length - 1, Math.floor((now - gravityAt) / FRAME_MS))), p = d.path[i]
     d.node.position.set(p[0], p[1], p[2] + LOWER_M * (1 - u * u)); d.node.quaternion.set(p[4], p[5], p[6], p[3])
+    if (lean) d.node.quaternion.multiply(ar.lean.set(Math.sin(lean / 2), 0, 0, Math.cos(lean / 2)))   // about its own x, at its foot
     return i < d.path.length - 1
   })
 }
 function setProjection(W, H) {     // three.js's projection from the photo's lens (its pixels scale with the video's)
   const k = W / photoW, f = liveInfo.camera.focal * k, cx = liveInfo.camera.cx * k, cy = liveInfo.camera.cy * k, n = 0.02, far = 30
   ar.K = { f, cx, cy }
+  if (drawn() && !ar.live) {       // the drawn looks have no perspective: everything at the scale the table's middle had in the photo
+    const P = liveInfo.camera_from_table, xs = liveInfo.outline.map(q => q[0]), ys = liveInfo.outline.map(q => q[1])
+    const mx = (Math.min(...xs) + Math.max(...xs)) / 2, my = (Math.min(...ys) + Math.max(...ys)) / 2
+    const away = P[2][0] * mx + P[2][1] * my + P[2][3]             // how far the table's middle is along the camera's view
+    ar.camera.projectionMatrix.set(2 * f / (W * away), 0, 0, 2 * cx / W - 1, 0, 2 * f / (H * away), 0, 1 - 2 * cy / H, 0, 0, -2 / (far - n), -(far + n) / (far - n), 0, 0, 0, 1)
+  } else
   ar.camera.projectionMatrix.set(2 * f / W, 0, 1 - 2 * cx / W, 0, 0, 2 * f / H, 2 * cy / H - 1, 0, 0, 0, -(far + n) / (far - n), -2 * far * n / (far - n), 0, 0, -1, 0)
   ar.camera.projectionMatrixInverse.copy(ar.camera.projectionMatrix).invert()
 }
@@ -1063,6 +1310,7 @@ function track(now) {
   }
   playFlow(now)
   dropModels(now)
+  tableShades()
   ar.renderer.render(ar.scene, ar.camera)
 }
 function playFlow(now) {
@@ -1083,9 +1331,9 @@ function playFlow(now) {
       item.trail = new T.Group(); ar.flow.add(item.trail)
       if (!ruled) {
         item.trail.add(new T.Line(new T.BufferGeometry().setFromPoints(frames.map(f => new T.Vector3(f[kept][0], f[kept][1], f[kept][2]))),
-                                  new T.LineBasicMaterial({ color: s.colour, transparent: true, opacity: 0.8 })))
-        const dashes = frameBox(s.box, s.colour), end = new T.Group()                // where it will end, dashed
-        dashes.material = new T.LineDashedMaterial({ color: s.colour, dashSize: 0.012, gapSize: 0.008 }); dashes.computeLineDistances()
+                                  new T.LineBasicMaterial({ color: inked(s.colour), transparent: true, opacity: 0.8 })))
+        const dashes = frameBox(s.box, inked(s.colour)), end = new T.Group()                // where it will end, dashed
+        dashes.material = new T.LineDashedMaterial({ color: inked(s.colour), dashSize: 0.012, gapSize: 0.008 }); dashes.computeLineDistances()
         end.add(dashes); placeNode(end, s.box[0], s.box[1], s.box[2], s.box[5], s.box[7]); item.trail.add(end)
       }
     }
@@ -1094,8 +1342,8 @@ function playFlow(now) {
     else {
       const f = t * (frames.length - 1), i = Math.min(frames.length - 2, Math.floor(f)), a = f - i
       const at = k => frames[i][kept][k] * (1 - a) + frames[i + 1][kept][k] * a
-      for (; item.shown <= i; item.shown += GHOST_EVERY) {        // a faint box where the run was, every few steps
-        const g = frames[item.shown][kept], ghost = new T.Group(); ghost.add(frameBox(s.box, s.colour, 0.35))
+      for (; !drawn() && item.shown <= i; item.shown += GHOST_EVERY) {        // textured: a faint box where the run was, every few steps
+        const g = frames[item.shown][kept], ghost = new T.Group(); ghost.add(frameBox(s.box, inked(s.colour), drawn() ? 0.2 : 0.35))
         placeNode(ghost, g[0], g[1], g[2], s.box[5], g[3]); item.trail.add(ghost)
       }
       // the box ends exactly in its place, turned the short way (a box looks the same after half a turn)
