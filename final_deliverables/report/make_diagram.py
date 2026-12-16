@@ -337,7 +337,7 @@ def heads(standalone):
                  r'\tilde\ell_c=\ell_c+\lambda\log s_c-\rho\,n_c,\quad c\sim\mathrm{softmax}(\tilde\ell),\quad \lambda=2,\ \rho=1.5',
                  extra=' stroke-dasharray="5 3"', ex='tilted'))
     s.append('<image href="claude_spark.gif" x="441" y="421" width="18" height="18" pointer-events="none"/>')   # the CLI spinner, baked as a GIF so it plays on phones
-    s.append(text(466, 433, 'Claude Haiku (optional)', 'start', 'bold claudet'))
+    s.append(text(466, 433, 'Claude (Haiku 5.5), optional', 'start', 'bold claudet'))
     s.append(wire((530, 481), (530, 500)) + text(530, 513, 'sample c ~ p′(c)') + wire((530, 520), (530, 539)))
     s.append(box(430, 540, 200, 40, 'head', [('Support head', 'bold'), ('p(s): B×(n+1)', 'q sm')],
                  'Picks what the new object rests on; q: query from its class c and size b̃; h_j: the table or placed object’s token',
@@ -535,7 +535,7 @@ def svg(view, label, body):
     return f'<svg class="diagram" viewBox="{view}" role="img" aria-label="{label}">{body}</svg>'
 
 
-FIG2 = svg('0 0 1070 800', 'Full architecture: scene encoder, heads with optional Claude Haiku guidance, flow-matching pose decoder',
+FIG2 = svg('0 0 1070 800', 'Full architecture: scene encoder, heads with optional Claude (Haiku 5.5) guidance, flow-matching pose decoder',
            encoder(False) + heads(False) + decoder(False) + connectors())
 ENC = svg('0 170 380 580', 'Scene encoder', encoder(True))
 HEADS = svg('336 292 364 300', 'Class and support heads', heads(True))

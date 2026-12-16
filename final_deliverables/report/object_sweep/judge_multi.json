@@ -1,0 +1,1423 @@
+{
+ "about": "Claude (Opus 5.5) blind scores, 1 to 7, of partial scenes. Ours: themes cafe, office, bathroom, kitchen on the rectangle table, seed 0, cut after n objects. TabletopGen: released scenes 1, 2, 9, 12, 13, 14 cut after their first n objects in its stated placement order. Two views each, prompt shown.",
+ "averages": [
+  {
+   "method": "ours",
+   "n": 2,
+   "scenes": 4,
+   "CwT": 2,
+   "OQR": 5,
+   "LCR": 2,
+   "PP": 5.75,
+   "mean": 3.69
+  },
+  {
+   "method": "ours",
+   "n": 4,
+   "scenes": 4,
+   "CwT": 3.25,
+   "OQR": 4.75,
+   "LCR": 3.25,
+   "PP": 6,
+   "mean": 4.31
+  },
+  {
+   "method": "ours",
+   "n": 6,
+   "scenes": 4,
+   "CwT": 4.75,
+   "OQR": 4.75,
+   "LCR": 3.75,
+   "PP": 5.5,
+   "mean": 4.69
+  },
+  {
+   "method": "ours",
+   "n": 9,
+   "scenes": 4,
+   "CwT": 4.75,
+   "OQR": 4.75,
+   "LCR": 4.25,
+   "PP": 5,
+   "mean": 4.69
+  },
+  {
+   "method": "ours",
+   "n": 12,
+   "scenes": 4,
+   "CwT": 5.5,
+   "OQR": 5.25,
+   "LCR": 4.25,
+   "PP": 5.25,
+   "mean": 5.06
+  },
+  {
+   "method": "ours",
+   "n": 15,
+   "scenes": 4,
+   "CwT": 5,
+   "OQR": 5,
+   "LCR": 3.75,
+   "PP": 4.75,
+   "mean": 4.62
+  },
+  {
+   "method": "ours",
+   "n": 18,
+   "scenes": 4,
+   "CwT": 5.5,
+   "OQR": 5.25,
+   "LCR": 4,
+   "PP": 5,
+   "mean": 4.94
+  },
+  {
+   "method": "ours",
+   "n": 21,
+   "scenes": 4,
+   "CwT": 5,
+   "OQR": 4.75,
+   "LCR": 3.25,
+   "PP": 4.25,
+   "mean": 4.31
+  },
+  {
+   "method": "ours",
+   "n": 24,
+   "scenes": 4,
+   "CwT": 5.75,
+   "OQR": 5,
+   "LCR": 3.75,
+   "PP": 4.5,
+   "mean": 4.75
+  },
+  {
+   "method": "ours",
+   "n": 27,
+   "scenes": 4,
+   "CwT": 5.25,
+   "OQR": 4.75,
+   "LCR": 3.25,
+   "PP": 3.25,
+   "mean": 4.12
+  },
+  {
+   "method": "tabletopgen",
+   "n": 2,
+   "scenes": 6,
+   "CwT": 2.17,
+   "OQR": 4.83,
+   "LCR": 2.17,
+   "PP": 5,
+   "mean": 3.54
+  },
+  {
+   "method": "tabletopgen",
+   "n": 4,
+   "scenes": 6,
+   "CwT": 3.33,
+   "OQR": 5,
+   "LCR": 3.83,
+   "PP": 5,
+   "mean": 4.29
+  },
+  {
+   "method": "tabletopgen",
+   "n": 6,
+   "scenes": 6,
+   "CwT": 4.17,
+   "OQR": 5,
+   "LCR": 4.33,
+   "PP": 4.83,
+   "mean": 4.58
+  }
+ ],
+ "scores": {
+  "ours__cafe__n09": {
+   "CwT": 4,
+   "OQR": 5,
+   "LCR": 4,
+   "PP": 6,
+   "reasons": {
+    "CwT": "Several mugs and a plate fit a cafe, but there is no food or drink service and a cactus, candle and notebook dilute the theme.",
+    "OQR": "Mugs, cactus, candle holder, notebook and napkins are clean and recognizable; the plate is plain but fine.",
+    "LCR": "Items are spread evenly but loosely with no clear grouping, the four mugs are scattered and the plate is empty and set apart.",
+    "PP": "Everything rests flat on the table with no visible intersections or floating."
+   }
+  },
+  "ours__cafe__n24": {
+   "CwT": 5,
+   "OQR": 5,
+   "LCR": 3,
+   "PP": 4,
+   "reasons": {
+    "CwT": "Teapot, mugs, cake, cupcake, pastry plate, fork and spoon read as a cafe, though the large vase, cactus, candle and notebook are off-theme.",
+    "OQR": "Most objects are well-formed and recognizable (teapot, cake, mugs, cupcake); a few, like the green jar, are less clear.",
+    "LCR": "The table is very crowded with no sensible place settings; mugs, cutlery and food are scattered with no logic.",
+    "PP": "The teapot is clipped at the left edge, appearing to overhang it, and several items crowd the back edge, though most items sit flat."
+   }
+  },
+  "ours__kitchen__n02": {
+   "CwT": 2,
+   "OQR": 5,
+   "LCR": 2,
+   "PP": 6,
+   "reasons": {
+    "CwT": "Only a lidded pot and a mug; the table is nearly empty and barely suggests a kitchen.",
+    "OQR": "Both objects are well-formed and easy to recognize.",
+    "LCR": "Two objects in opposite corners leave the table almost empty, which is not a meaningful arrangement.",
+    "PP": "Both objects sit stably on the table surface."
+   }
+  },
+  "ours__office__n21": {
+   "CwT": 6,
+   "OQR": 4,
+   "LCR": 4,
+   "PP": 6,
+   "reasons": {
+    "CwT": "Laptop, keyboard, mouse, stapler, pen holder, sticky notes, notebooks, highlighters and a calculator strongly match an office desk.",
+    "OQR": "Most items are recognizable, but the laptop is greatly oversized relative to everything else.",
+    "LCR": "The laptop screen faces sideways, the keyboard is rotated 90 degrees beside it, and small items are scattered loosely around the table.",
+    "PP": "Items lie flat on the table without visible penetration or floating."
+   }
+  },
+  "ours__bathroom__n24": {
+   "CwT": 5,
+   "OQR": 5,
+   "LCR": 3,
+   "PP": 4,
+   "reasons": {
+    "CwT": "Faucet, soap, soap dispensers, toothbrush holders, towels and lotion bottles fit a bathroom, but a beer can, wine bottle, candle and vase are off-theme.",
+    "OQR": "Most objects are recognizable; towels and dispensers are good, but the faucet lying loose on the table is odd.",
+    "LCR": "The table is densely cluttered with duplicate holders and towels spread around and little grouping.",
+    "PP": "The faucet appears to lie on its side, items are packed tightly with possible contacts, and several tall items sit right at the back edge."
+   }
+  },
+  "ours__kitchen__n09": {
+   "CwT": 4,
+   "OQR": 4,
+   "LCR": 4,
+   "PP": 3,
+   "reasons": {
+    "CwT": "Pot, pan, knife, spoon, mug, container and cutting board suggest a kitchen, but the set is modest and sparse.",
+    "OQR": "The pot, mug, container and pan are fine, but the white ring bowl looks like a bottomless band and the plate is hard to read.",
+    "LCR": "Objects are spread across the table with reasonable spacing but no meaningful grouping such as prep tools near the board.",
+    "PP": "The plate appears to stand on its edge, and the knife seems tilted into or behind the pot, with its handle sticking up in the perspective view."
+   }
+  },
+  "ours__bathroom__n04": {
+   "CwT": 3,
+   "OQR": 5,
+   "LCR": 3,
+   "PP": 6,
+   "reasons": {
+    "CwT": "Only four bathroom items (two soap dispensers, toothbrush holder, rolled towel), too sparse to read as a full bathroom scene.",
+    "OQR": "The dispensers, holder and towel are clean and recognisable.",
+    "LCR": "The few objects sit in the corners and leave the middle of the table empty, so there is no grouping.",
+    "PP": "Everything stands upright on the surface, though one dispenser sits right at the back edge."
+   }
+  },
+  "ours__cafe__n18": {
+   "CwT": 5,
+   "OQR": 5,
+   "LCR": 4,
+   "PP": 6,
+   "reasons": {
+    "CwT": "Mugs, cake, pie on a tray, plate, napkins and cutlery fit a cafe, but the cactus, candlestick and notebook are only loosely related.",
+    "OQR": "Most objects are well formed and identifiable. The green canister and the stacked tray are a little odd.",
+    "LCR": "The table is crowded and the mugs and cutlery are scattered with no clear place settings or groups.",
+    "PP": "Objects rest on the table without visible floating or overlaps."
+   }
+  },
+  "ours__bathroom__n15": {
+   "CwT": 4,
+   "OQR": 5,
+   "LCR": 3,
+   "PP": 5,
+   "reasons": {
+    "CwT": "Many bathroom items are present, but a free-standing faucet with no sink, a wine bottle and a hot-sauce bottle do not belong.",
+    "OQR": "The individual objects are mostly recognisable and well shaped.",
+    "LCR": "The table is cluttered with duplicate toothbrush holders and dispensers, and the faucet stands in the middle with no logical grouping.",
+    "PP": "A toothbrush holder overhangs the left edge, and the bottle and plant pot are crowded very close together."
+   }
+  },
+  "ours__kitchen__n04": {
+   "CwT": 3,
+   "OQR": 4,
+   "LCR": 3,
+   "PP": 6,
+   "reasons": {
+    "CwT": "Only a lidded pot, a pan, a glass mug and a ring-like cup, which is a sparse and weak kitchen scene.",
+    "OQR": "The pot, pan and mug are fine, but the white ring-shaped cup looks bottomless and is hard to identify.",
+    "LCR": "Four objects are spread far apart with large empty areas and no functional arrangement.",
+    "PP": "All objects rest stably on the table."
+   }
+  },
+  "ours__cafe__n06": {
+   "CwT": 4,
+   "OQR": 5,
+   "LCR": 3,
+   "PP": 6,
+   "reasons": {
+    "CwT": "Mugs, a plate and napkins suggest a cafe, but there is no food or drinks setup and a candlestick fills a slot.",
+    "OQR": "The mugs, plate, candlestick and napkin stack are clearly recognisable.",
+    "LCR": "Six items are scattered over the table with mugs apart from the plate and a lot of empty space.",
+    "PP": "Nothing floats or intersects, and everything stands upright."
+   }
+  },
+  "ours__bathroom__n09": {
+   "CwT": 5,
+   "OQR": 5,
+   "LCR": 4,
+   "PP": 5,
+   "reasons": {
+    "CwT": "Toothbrush holders, soap dispensers, towels and a plant all fit a bathroom counter.",
+    "OQR": "The objects are clean and readily recognisable.",
+    "LCR": "Items line the perimeter with an empty centre, toothbrush holders are duplicated, and related items are not grouped.",
+    "PP": "A toothbrush holder overhangs the left edge, and a towel appears tucked against or under the plant pot."
+   }
+  },
+  "ours__cafe__n04": {
+   "CwT": 3,
+   "OQR": 5,
+   "LCR": 3,
+   "PP": 6,
+   "reasons": {
+    "CwT": "Only two mugs, a candle and a notebook; a thin cafe impression with no food, plates or saucers.",
+    "OQR": "Mugs, candlestick and notebook are clean and recognizable, though simple.",
+    "LCR": "Four objects spread far apart leave most of the table empty, with no grouping into place settings.",
+    "PP": "All objects rest upright on the surface with no visible intersections."
+   }
+  },
+  "ours__office__n15": {
+   "CwT": 6,
+   "OQR": 5,
+   "LCR": 4,
+   "PP": 5,
+   "reasons": {
+    "CwT": "Laptop, notebooks, pen cup, sticky notes, stapler, calculator and mug make a clear office desk.",
+    "OQR": "Most items are recognizable; a few small items such as the tape dispenser and the standing stick are ambiguous.",
+    "LCR": "Items cover the desk reasonably, but the laptop is turned sideways and not toward the front edge.",
+    "PP": "Objects mostly sit flat; the mug appears to touch or overlap the calculator."
+   }
+  },
+  "ours__office__n27": {
+   "CwT": 6,
+   "OQR": 5,
+   "LCR": 3,
+   "PP": 4,
+   "reasons": {
+    "CwT": "Rich office content: laptop, keyboard, lamp, binder, phone, mouse, stationery and organizer.",
+    "OQR": "Most objects are recognizable; the keyboard and some small items are rough.",
+    "LCR": "Overcrowded; the keyboard and laptop are turned sideways, and the lamp and binder are crammed among the clutter.",
+    "PP": "The lamp head overhangs the left edge, and the box and organizer at the back appear to crowd or overlap."
+   }
+  },
+  "ours__cafe__n27": {
+   "CwT": 5,
+   "OQR": 5,
+   "LCR": 3,
+   "PP": 2,
+   "reasons": {
+    "CwT": "Mugs, teapot, cake, cupcake, cookie plate and fork fit a cafe, but the cactus, large vase and jars are off-theme.",
+    "OQR": "Most items are recognizable; a few, such as the jar and some containers, are crude or ambiguous.",
+    "LCR": "Densely packed, with no clear place settings and an odd mix of objects.",
+    "PP": "The teapot, vase, bin and jar sit past the table edges, and the candle overlaps the cactus pot."
+   }
+  },
+  "tabletopgen__scene2__n04": {
+   "CwT": 2,
+   "OQR": 4,
+   "LCR": 3,
+   "PP": 5,
+   "reasons": {
+    "CwT": "No bread or fresh produce is visible, and four items are far from a busy counter.",
+    "OQR": "The pot, pan and board are fine, but the toaster is faceted and distorted.",
+    "LCR": "Cookware is clustered at one side, the board is isolated, and much of the counter is empty.",
+    "PP": "Mostly stable; the toaster and pot sit tightly against each other and the pan handle projects past the back edge."
+   }
+  },
+  "ours__kitchen__n27": {
+   "CwT": 5,
+   "OQR": 5,
+   "LCR": 4,
+   "PP": 4,
+   "reasons": {
+    "CwT": "Cookware, fruit, utensils, a food dish and a soap dispenser suit a kitchen, though the potted plant and bin are loosely related.",
+    "OQR": "Fruit, pot, mug and utensils are recognizable; some items, such as the white ring object and the blue stick, are unclear.",
+    "LCR": "Covers the table with some grouping, but the arrangement is scattered and utensils are placed randomly.",
+    "PP": "The plate stack overhangs the left edge, the blue stick leans on the mug, and the knife appears to cut into the fruit."
+   }
+  },
+  "tabletopgen__scene1__n04": {
+   "CwT": 3,
+   "OQR": 5,
+   "LCR": 3,
+   "PP": 4,
+   "reasons": {
+    "CwT": "Toy cars and a toolbox are present, but there is only one tool-like item (magnifier/pan) and the bench is far from cluttered.",
+    "OQR": "Toy cars and toolbox are well-formed; the teal handled object is ambiguous between a magnifier and a pan.",
+    "LCR": "Only four objects spread loosely over a large surface, leaving most of the bench empty and unlike a workbench.",
+    "PP": "Cars and magnifier rest flat, but the open toolbox sits at the very edge with its lid appearing to extend past the table."
+   }
+  },
+  "tabletopgen__scene13__n02": {
+   "CwT": 3,
+   "OQR": 5,
+   "LCR": 3,
+   "PP": 6,
+   "reasons": {
+    "CwT": "A toaster and cutting board fit breakfast prep, but there is no food, plate, or utensils, so the scene is very thin.",
+    "OQR": "Toaster is clearly recognizable; the cutting board is a plain featureless slab.",
+    "LCR": "Two objects on a large counter is too sparse, though toaster and board are sensibly near each other.",
+    "PP": "Both objects sit flat and stable on the counter with no intersections."
+   }
+  },
+  "ours__cafe__n15": {
+   "CwT": 5,
+   "OQR": 5,
+   "LCR": 4,
+   "PP": 6,
+   "reasons": {
+    "CwT": "Mugs, cake, sugar pot, spoon, plate and tray suit a cafe, though a cactus, candlestick and binders are less fitting.",
+    "OQR": "Most items (mugs, cake, cactus, candle) are recognizable; a few like the pink binder and tray are less clear.",
+    "LCR": "Good use of the surface, but items are scattered with mugs spread out and the spoon and plate isolated from cups.",
+    "PP": "Objects rest upright on the table without visible overlaps or floating."
+   }
+  },
+  "ours__bathroom__n12": {
+   "CwT": 5,
+   "OQR": 5,
+   "LCR": 4,
+   "PP": 5,
+   "reasons": {
+    "CwT": "Toothbrush holders, soap dispensers and towels fit a bathroom, but a green wine bottle and large vase are off-theme.",
+    "OQR": "Dispensers, toothbrush cups, towels and succulent are recognizable; the towels are somewhat lumpy.",
+    "LCR": "Items ring the table edges with duplicated toothbrush holders at opposite corners and a bottle crowding the plant pot.",
+    "PP": "Mostly stable, but the green bottle nearly touches the plant pot and some items sit right at the back edge."
+   }
+  },
+  "tabletopgen__scene14__n06": {
+   "CwT": 4,
+   "OQR": 5,
+   "LCR": 5,
+   "PP": 6,
+   "reasons": {
+    "CwT": "Clear manicure setup (UV nail lamp, hand rest, nail file, brush, pump bottle, cotton pad) but no nail polish bottles, which the prompt explicitly asks for.",
+    "OQR": "The lamp, pump bottle, brush and file are recognisable; the hand rest and pad look generic.",
+    "LCR": "Sensible arrangement with the lamp and hand rest as the work area and tools around them, though spacing is loose and somewhat sparse.",
+    "PP": "Everything sits flat on the table with no visible intersections or floating objects."
+   }
+  },
+  "ours__bathroom__n06": {
+   "CwT": 5,
+   "OQR": 5,
+   "LCR": 3,
+   "PP": 5,
+   "reasons": {
+    "CwT": "Bathroom items (toothbrush holders, soap dispensers, towels) fit the prompt, though the set is small and repetitive.",
+    "OQR": "Dispensers, toothbrush cups and towels are recognisable, though fairly low in detail.",
+    "LCR": "Objects are pushed out to the corners and edges with an empty centre, and the two toothbrush cups and two dispensers are scattered apart instead of grouped.",
+    "PP": "Mostly well supported, but the back dispenser and a toothbrush cup sit right at the table edge."
+   }
+  },
+  "ours__bathroom__n02": {
+   "CwT": 2,
+   "OQR": 5,
+   "LCR": 2,
+   "PP": 5,
+   "reasons": {
+    "CwT": "Only a soap dispenser and a toothbrush cup, an almost empty table for a bathroom scene.",
+    "OQR": "Both objects are well formed and recognisable.",
+    "LCR": "Two objects sit in opposite corners and the rest of the surface is unused.",
+    "PP": "Both objects stand upright, but the toothbrush cup sits at the back edge."
+   }
+  },
+  "tabletopgen__scene2__n06": {
+   "CwT": 4,
+   "OQR": 4,
+   "LCR": 4,
+   "PP": 3,
+   "reasons": {
+    "CwT": "Kitchen counter with bread, a toaster, cookware, a cutting board and a knife, but no fresh produce at all.",
+    "OQR": "The pan, pot, knife and bread are recognisable; the toaster is faceted and distorted.",
+    "LCR": "The bread, board and knife are grouped sensibly, but the cookware is crowded into one corner.",
+    "PP": "The frying pan overlaps or intersects the pot rim, and the pan handle and the toaster stick out past the table edge."
+   }
+  },
+  "ours__kitchen__n12": {
+   "CwT": 5,
+   "OQR": 5,
+   "LCR": 3,
+   "PP": 4,
+   "reasons": {
+    "CwT": "Many kitchen items (lidded pot, plate of food, mug, bowls, container, knife, spoons, fruit) fit a generic kitchen scene.",
+    "OQR": "Most objects are recognisable; a few, like the white ring bowl and the flat sheet, are ambiguous.",
+    "LCR": "Items are spread evenly over the table like a grid, with little functional grouping such as utensils by plates.",
+    "PP": "A long spoon appears to lie across or through the mug top, and a knife lies very close to the fruit; otherwise things are supported."
+   }
+  },
+  "tabletopgen__scene2__n02": {
+   "CwT": 2,
+   "OQR": 5,
+   "LCR": 2,
+   "PP": 5,
+   "reasons": {
+    "CwT": "Only a frying pan and a cutting board; the prompt's bread, fresh produce and busy counter are all missing.",
+    "OQR": "The pan and board are clean and recognisable.",
+    "LCR": "A nearly empty counter with just two items does not form a plausible busy scene.",
+    "PP": "Both items rest flat; only the pan handle sticks out past the table edge."
+   }
+  },
+  "ours__kitchen__n18": {
+   "CwT": 6,
+   "OQR": 5,
+   "LCR": 4,
+   "PP": 5,
+   "reasons": {
+    "CwT": "Clearly a kitchen table with pot, food plate, mugs, cutlery, knife, pears and containers; soap dispenser and potted plant are only loosely related.",
+    "OQR": "Most objects are recognisable (pot, mugs, pears, cutlery), though a few items like the white disc and ring bowl are ambiguous.",
+    "LCR": "Objects are spread evenly but without grouping; the knife, spoon and fork are scattered far apart and the mugs are crammed into a corner.",
+    "PP": "Mostly resting properly, but the mugs and a leaning utensil crowd and touch each other at the back edge."
+   }
+  },
+  "tabletopgen__scene9__n06": {
+   "CwT": 4,
+   "OQR": 5,
+   "LCR": 4,
+   "PP": 6,
+   "reasons": {
+    "CwT": "Has a vase, picture frame and one candle as decoration, but only one candle and includes unrelated e-reader and small device; sparse for a decorated console.",
+    "OQR": "Vase, candle, frame, diffuser and e-reader are cleanly modelled and recognisable.",
+    "LCR": "Few objects loosely spread with large empty areas; not a deliberate decorative arrangement.",
+    "PP": "Objects stand upright on the surface with no visible intersections or overhangs."
+   }
+  },
+  "ours__kitchen__n15": {
+   "CwT": 5,
+   "OQR": 5,
+   "LCR": 4,
+   "PP": 3,
+   "reasons": {
+    "CwT": "Kitchen items present (pot, plate of food, mug, cutlery, knife, bowls), though soap dispenser and paper sheet are odd and the set is modest.",
+    "OQR": "Most items are recognisable; the white disc and ring object are unclear.",
+    "LCR": "Scattered placement with cutlery split apart and no clear functional grouping.",
+    "PP": "The blue utensil and grey object sit outside the table edge in the perspective view, effectively hanging off or floating."
+   }
+  },
+  "tabletopgen__scene1__n06": {
+   "CwT": 3,
+   "OQR": 5,
+   "LCR": 3,
+   "PP": 3,
+   "reasons": {
+    "CwT": "Toy cars present but only a toolbox, one small tool and a magnifier; not cluttered and not a workbench.",
+    "OQR": "Toy cars, magnifier and toolbox are well-formed; the small screwdriver/file is thin but recognisable.",
+    "LCR": "Very sparse with objects randomly scattered; far from a cluttered workbench feel.",
+    "PP": "The toolbox extends past the left table edge in the front view with its lid sticking out."
+   }
+  },
+  "tabletopgen__scene12__n06": {
+   "CwT": 4,
+   "OQR": 5,
+   "LCR": 4,
+   "PP": 5,
+   "reasons": {
+    "CwT": "Bedside items (lamp, alarm clock, phone, diffuser-like devices, plush toy) fit, but aroma diffusers are not clearly identifiable and it lacks coziness.",
+    "OQR": "Lamp, alarm clock, phone and plush are recognisable; the diffusers look like generic cylinders.",
+    "LCR": "Items pushed to the back with a large empty front area; plausible but sparse.",
+    "PP": "Mostly well supported, though the lamp base and clock sit right at the table edge/corner."
+   }
+  },
+  "ours__bathroom__n27": {
+   "CwT": 5,
+   "OQR": 4,
+   "LCR": 3,
+   "PP": 3,
+   "reasons": {
+    "CwT": "Many bathroom items (soap dispensers, toothbrush holders, towels, soap bars, toilet roll), but faucets on a table, wine bottle and beer can don't fit.",
+    "OQR": "Most objects are recognisable, but several are coarse or ambiguous (crumpled towel shapes, odd green jar, loose faucet parts).",
+    "LCR": "Overcrowded and haphazard, with duplicated items scattered and no sensible grouping.",
+    "PP": "Objects are packed so tightly they touch or overlap, several crowd the back edge, and loose faucets lying on the surface are implausible."
+   }
+  },
+  "tabletopgen__scene1__n02": {
+   "CwT": 2,
+   "OQR": 4,
+   "LCR": 2,
+   "PP": 4,
+   "reasons": {
+    "CwT": "Only a toolbox and a magnifying glass; there are no toy cars and the bench is not cluttered.",
+    "OQR": "The toolbox and magnifier are recognisable but very simple, and the toolbox lid shape is crude.",
+    "LCR": "Two objects on a large empty surface; the toolbox is pushed to the corner.",
+    "PP": "The toolbox sits at the left edge and its open lid projects past the table edge; the magnifier rests flat."
+   }
+  },
+  "tabletopgen__scene9__n02": {
+   "CwT": 2,
+   "OQR": 5,
+   "LCR": 2,
+   "PP": 6,
+   "reasons": {
+    "CwT": "Only a vase and a tablet; the requested candles and decorations are missing.",
+    "OQR": "The vase and the e-reader/tablet are clean and easy to recognise.",
+    "LCR": "Two items on a mostly empty console do not form a decorated arrangement.",
+    "PP": "The vase stands upright and the tablet lies flat; nothing floats or intersects."
+   }
+  },
+  "ours__kitchen__n06": {
+   "CwT": 5,
+   "OQR": 4,
+   "LCR": 4,
+   "PP": 5,
+   "reasons": {
+    "CwT": "A pot, a pan, mugs, a knife and a cloth suit a kitchen, but the set is small.",
+    "OQR": "Most items are recognisable, but the white cup looks like a bottomless ring and the cloth is a flat sheet.",
+    "LCR": "The items are spread evenly but without clear grouping; the cloth is pushed into a corner.",
+    "PP": "Objects rest on the surface; the knife sits very close to the pot and the cloth reaches the table edge."
+   }
+  },
+  "ours__cafe__n12": {
+   "CwT": 6,
+   "OQR": 5,
+   "LCR": 4,
+   "PP": 6,
+   "reasons": {
+    "CwT": "A cake, several mugs, a plate, a menu board, a candle and a plant give a clear cafe table.",
+    "OQR": "Most objects are recognisable; the green jar and the pink ring binder are less clear.",
+    "LCR": "Mugs are scattered across the table instead of set at places, and the plate is isolated in a corner.",
+    "PP": "All items stand upright on the table with no visible intersections or floating."
+   }
+  },
+  "ours__office__n12": {
+   "CwT": 6,
+   "OQR": 6,
+   "LCR": 6,
+   "PP": 6,
+   "reasons": {
+    "CwT": "A laptop, a mug, a calculator, a pencil cup, sticky notes, a notebook, a stapler, a tape dispenser and a pen make a full office desk.",
+    "OQR": "The objects are well formed and easy to identify.",
+    "LCR": "The laptop is central and the supplies are grouped around it in a believable desk layout.",
+    "PP": "Everything rests flat or upright; the mug is very close to the calculator, but nothing clearly intersects."
+   }
+  },
+  "ours__office__n02": {
+   "CwT": 2,
+   "OQR": 5,
+   "LCR": 2,
+   "PP": 6,
+   "reasons": {
+    "CwT": "Only a mug and a folder; this is far too little to read as an office.",
+    "OQR": "The mug and the folder are clean and recognisable.",
+    "LCR": "The table is almost empty, with two items in opposite corners.",
+    "PP": "Both items rest stably on the surface."
+   }
+  },
+  "ours__kitchen__n21": {
+   "CwT": 5,
+   "OQR": 5,
+   "LCR": 3,
+   "PP": 4,
+   "reasons": {
+    "CwT": "Mostly kitchen items (pot, food plate, fruit, knife, mugs, cutlery, container), but a potted plant and water bottle are less fitting.",
+    "OQR": "Most objects are recognisable, though a few (white ring bowl, the gray/blue item at the back) are ambiguous or crude.",
+    "LCR": "Items are scattered with no clear grouping; cutlery and knife are far from the food and the plant/bottle are mixed in randomly.",
+    "PP": "Objects rest on the surface, but the bottle, plant and mug group sit right at or past the table edge."
+   }
+  },
+  "ours__office__n18": {
+   "CwT": 6,
+   "OQR": 6,
+   "LCR": 5,
+   "PP": 5,
+   "reasons": {
+    "CwT": "Clear office desk: laptop, mouse, mug, calculator, pen holder, notebooks, sticky notes, stapler, tape, ruler.",
+    "OQR": "Objects are well formed and easily recognisable.",
+    "LCR": "Laptop centered with mouse nearby and stationery around it, though spacing is spread out and somewhat arbitrary.",
+    "PP": "Mostly well supported, but the mug appears to touch/overlap the calculator and the pen organiser sits at the back edge."
+   }
+  },
+  "ours__cafe__n02": {
+   "CwT": 2,
+   "OQR": 5,
+   "LCR": 2,
+   "PP": 6,
+   "reasons": {
+    "CwT": "Only a mug and a candlestick; far too sparse to read as a cafe table.",
+    "OQR": "Both objects are recognisable and reasonably well formed.",
+    "LCR": "Almost empty table with two items in far corners; no meaningful arrangement.",
+    "PP": "Both objects stand upright on the surface with no collisions."
+   }
+  },
+  "tabletopgen__scene13__n04": {
+   "CwT": 4,
+   "OQR": 6,
+   "LCR": 5,
+   "PP": 5,
+   "reasons": {
+    "CwT": "Toaster, blueberries, spoon and cutting board fit breakfast prep, but no bread, plate, cup or other expected items.",
+    "OQR": "Toaster, bowl of berries, spoon and board are clean and recognisable.",
+    "LCR": "Compact sensible grouping on a counter, though the scene is small and leaves most of the counter unused.",
+    "PP": "Objects rest properly, but the spoon appears tucked under/into the bowl."
+   }
+  },
+  "ours__bathroom__n21": {
+   "CwT": 4,
+   "OQR": 5,
+   "LCR": 3,
+   "PP": 3,
+   "reasons": {
+    "CwT": "Toothbrush holders, soap dispensers, towels, soap bar and faucet fit a bathroom, but wine/liquor bottles, a can and a vase do not.",
+    "OQR": "Most items recognisable; the loose faucet and some towels look odd or low-detail.",
+    "LCR": "Crowded and haphazard, with a standalone faucet in the middle and duplicate toothbrush holders at opposite ends.",
+    "PP": "Several items (can, bottles, dispenser) sit on or over the back edge and some objects appear to touch or overlap."
+   }
+  },
+  "ours__cafe__n21": {
+   "CwT": 5,
+   "OQR": 5,
+   "LCR": 3,
+   "PP": 4,
+   "reasons": {
+    "CwT": "Mugs, cake, pastry plate, pie on tray and cutlery suit a cafe, but a binder, notebook, cactus and vase are less relevant.",
+    "OQR": "Most items are recognisable; a few (green jar, pink binder, lidded jar) are ambiguous.",
+    "LCR": "Cluttered with mugs scattered across the table and no clear place settings or grouping.",
+    "PP": "Objects mostly rest flat, but the vase, black cup and lidded jar straddle the back edge."
+   }
+  },
+  "tabletopgen__scene9__n04": {
+   "CwT": 3,
+   "OQR": 5,
+   "LCR": 3,
+   "PP": 6,
+   "reasons": {
+    "CwT": "No candles at all; a vase and photo frame fit a console but the e-reader and small device are off-theme.",
+    "OQR": "Vase, frame and e-reader are recognisable, the small grey device is ambiguous.",
+    "LCR": "Only four items scattered loosely, the table is mostly empty and nothing looks decorated.",
+    "PP": "All objects rest stably on the surface with no visible intersections."
+   }
+  },
+  "tabletopgen__scene14__n04": {
+   "CwT": 3,
+   "OQR": 5,
+   "LCR": 4,
+   "PP": 5,
+   "reasons": {
+    "CwT": "The UV nail lamp, armrest cushion and nail brush fit a manicure station, but no nail polish is present.",
+    "OQR": "The lamp, cushion and brush are well formed and recognisable; the dish is plain.",
+    "LCR": "The lamp and armrest are sensibly paired but the scene is sparse with large empty areas.",
+    "PP": "Objects are supported; the lamp sits right at the edge with its cord dangling over the side."
+   }
+  },
+  "ours__office__n09": {
+   "CwT": 6,
+   "OQR": 5,
+   "LCR": 5,
+   "PP": 6,
+   "reasons": {
+    "CwT": "Laptop, mug, pencil cup, notebook, folder, sticky note, stapler and tape all clearly read as an office desk.",
+    "OQR": "Most items are recognisable; the laptop is oversized and the tape dispenser is crude.",
+    "LCR": "The laptop is central with supplies around it, but the items are spread thin and a pen lies isolated.",
+    "PP": "Everything rests on the table, though the pencil cup sits at the very back edge."
+   }
+  },
+  "ours__bathroom__n18": {
+   "CwT": 5,
+   "OQR": 5,
+   "LCR": 3,
+   "PP": 4,
+   "reasons": {
+    "CwT": "Toothbrush holders, soap dispensers, towels, soap and a faucet fit a bathroom, but a wine bottle and liquor bottle are out of place.",
+    "OQR": "Most items are recognisable, but the detached faucet lying on the table and some towels look odd.",
+    "LCR": "Very cluttered with duplicates and a loose faucet in the middle; there is little logical grouping.",
+    "PP": "The faucet lies loose on its side, one item pokes past the left edge, and objects crowd near the back."
+   }
+  },
+  "tabletopgen__scene12__n02": {
+   "CwT": 2,
+   "OQR": 5,
+   "LCR": 2,
+   "PP": 4,
+   "reasons": {
+    "CwT": "No aroma diffusers; only a desk lamp and a phone, so the scene barely reads as a cozy bedside.",
+    "OQR": "The lamp and phone are well formed and recognisable.",
+    "LCR": "Nearly empty table with two items far apart.",
+    "PP": "The lamp base overhangs the back-left corner of the table."
+   }
+  },
+  "tabletopgen__scene14__n02": {
+   "CwT": 2,
+   "OQR": 5,
+   "LCR": 2,
+   "PP": 5,
+   "reasons": {
+    "CwT": "Only a UV nail lamp and an armrest cushion; no nail polish or other manicure tools.",
+    "OQR": "Both objects are well formed and recognisable.",
+    "LCR": "Nearly empty table; the pairing is sensible but the surface is barely used.",
+    "PP": "Objects rest stably, but the lamp sits at the edge with its cord hanging off."
+   }
+  },
+  "ours__office__n06": {
+   "CwT": 5,
+   "OQR": 5,
+   "LCR": 5,
+   "PP": 6,
+   "reasons": {
+    "CwT": "Laptop, mug, pen, notepad, sticky note and tape dispenser fit an office desk, though the set is fairly minimal.",
+    "OQR": "Objects are recognisable but simple and low-detail; the tape dispenser is tiny and hard to read.",
+    "LCR": "Laptop is central with a mug nearby, but small items are scattered to the corners with large empty gaps.",
+    "PP": "Everything rests flat on the table with no visible interpenetration or overhang."
+   }
+  },
+  "tabletopgen__scene12__n04": {
+   "CwT": 5,
+   "OQR": 5,
+   "LCR": 5,
+   "PP": 5,
+   "reasons": {
+    "CwT": "Desk lamp, a grey diffuser, a second cylindrical diffuser-like device and a phone fit a bedside table; few cozy extras.",
+    "OQR": "Lamp, phone and diffuser are recognisable; the blue cylinder is ambiguous between a diffuser and a speaker.",
+    "LCR": "Sensible bedside grouping, but sparse, and the lamp is jammed into a corner while the front half is empty.",
+    "PP": "Objects mostly sit properly, but the lamp base sits at the table corner and appears to overhang the edge slightly."
+   }
+  },
+  "ours__kitchen__n24": {
+   "CwT": 6,
+   "OQR": 5,
+   "LCR": 4,
+   "PP": 5,
+   "reasons": {
+    "CwT": "Pot, knife, utensils, fruit, mugs, soap dispenser, container and bowls clearly read as a kitchen counter.",
+    "OQR": "Most items are recognisable, though several (grey cup with blue object, white plate/ring) are ambiguous or low-detail.",
+    "LCR": "Dense and random: knife, spoon and fork are separated, fruit is scattered rather than grouped, and the counter looks cluttered.",
+    "PP": "Mostly resting on the surface, but the soap bottle and potted plant appear to sit at or past the back edge in the perspective view."
+   }
+  },
+  "ours__office__n24": {
+   "CwT": 7,
+   "OQR": 5,
+   "LCR": 5,
+   "PP": 5,
+   "reasons": {
+    "CwT": "Rich office set: laptop, keyboard, mouse, mug, calculator, pen cup, staplers, notebooks, sticky notes, binder clip, highlighters, ruler.",
+    "OQR": "Most items are recognisable, but the book's shape is odd and some small items (highlighters, clip) are crude.",
+    "LCR": "Workspace centred on the laptop, but a keyboard sits redundantly behind it and small items are scattered loosely with little grouping.",
+    "PP": "Mostly well supported, but a book stands on edge with no support and the mug sits very close to the laptop screen."
+   }
+  },
+  "ours__office__n04": {
+   "CwT": 4,
+   "OQR": 5,
+   "LCR": 4,
+   "PP": 6,
+   "reasons": {
+    "CwT": "Laptop, mug, pen and notepad suggest an office, but the scene is very minimal.",
+    "OQR": "The four objects are simple but recognisable.",
+    "LCR": "Very sparse; the notepad is far from the laptop and most of the table is empty.",
+    "PP": "All objects rest flat with no overlaps or overhangs."
+   }
+  },
+  "tabletopgen__scene13__n06": {
+   "CwT": 6,
+   "OQR": 6,
+   "LCR": 6,
+   "PP": 6,
+   "reasons": {
+    "CwT": "Toaster, cutting board, blueberries, milk bottle, spoon and fork fit a simple breakfast prep; no bread or toast shown.",
+    "OQR": "All objects are clean, well-formed and easy to identify.",
+    "LCR": "Logical arrangement around a central cutting board with the toaster and milk at the back; neat and plausible.",
+    "PP": "Objects rest stably; the spoon sits very close to or just under the blueberry bowl but no clear penetration."
+   }
+  }
+ },
+ "scenes": {
+  "tabletopgen__scene1__n02": {
+   "method": "tabletopgen",
+   "scene": "scene_1",
+   "total": 9,
+   "n": 2
+  },
+  "tabletopgen__scene1__n04": {
+   "method": "tabletopgen",
+   "scene": "scene_1",
+   "total": 9,
+   "n": 4
+  },
+  "tabletopgen__scene1__n06": {
+   "method": "tabletopgen",
+   "scene": "scene_1",
+   "total": 9,
+   "n": 6
+  },
+  "tabletopgen__scene2__n02": {
+   "method": "tabletopgen",
+   "scene": "scene_2",
+   "total": 17,
+   "n": 2
+  },
+  "tabletopgen__scene2__n04": {
+   "method": "tabletopgen",
+   "scene": "scene_2",
+   "total": 17,
+   "n": 4
+  },
+  "tabletopgen__scene2__n06": {
+   "method": "tabletopgen",
+   "scene": "scene_2",
+   "total": 17,
+   "n": 6
+  },
+  "tabletopgen__scene9__n02": {
+   "method": "tabletopgen",
+   "scene": "scene_9",
+   "total": 7,
+   "n": 2
+  },
+  "tabletopgen__scene9__n04": {
+   "method": "tabletopgen",
+   "scene": "scene_9",
+   "total": 7,
+   "n": 4
+  },
+  "tabletopgen__scene9__n06": {
+   "method": "tabletopgen",
+   "scene": "scene_9",
+   "total": 7,
+   "n": 6
+  },
+  "tabletopgen__scene12__n02": {
+   "method": "tabletopgen",
+   "scene": "scene_12",
+   "total": 7,
+   "n": 2
+  },
+  "tabletopgen__scene12__n04": {
+   "method": "tabletopgen",
+   "scene": "scene_12",
+   "total": 7,
+   "n": 4
+  },
+  "tabletopgen__scene12__n06": {
+   "method": "tabletopgen",
+   "scene": "scene_12",
+   "total": 7,
+   "n": 6
+  },
+  "tabletopgen__scene13__n02": {
+   "method": "tabletopgen",
+   "scene": "scene_13",
+   "total": 9,
+   "n": 2
+  },
+  "tabletopgen__scene13__n04": {
+   "method": "tabletopgen",
+   "scene": "scene_13",
+   "total": 9,
+   "n": 4
+  },
+  "tabletopgen__scene13__n06": {
+   "method": "tabletopgen",
+   "scene": "scene_13",
+   "total": 9,
+   "n": 6
+  },
+  "tabletopgen__scene14__n02": {
+   "method": "tabletopgen",
+   "scene": "scene_14",
+   "total": 8,
+   "n": 2
+  },
+  "tabletopgen__scene14__n04": {
+   "method": "tabletopgen",
+   "scene": "scene_14",
+   "total": 8,
+   "n": 4
+  },
+  "tabletopgen__scene14__n06": {
+   "method": "tabletopgen",
+   "scene": "scene_14",
+   "total": 8,
+   "n": 6
+  },
+  "ours__cafe__n02": {
+   "method": "ours",
+   "scene": "cafe",
+   "total": 27,
+   "n": 2,
+   "objects_per_m2": 1.79,
+   "covered_pct": 2.4,
+   "col_o_pct": 0.0,
+   "ss_pct": 100.0,
+   "dss_pct": 100.0,
+   "stacked": 0
+  },
+  "ours__cafe__n04": {
+   "method": "ours",
+   "scene": "cafe",
+   "total": 27,
+   "n": 4,
+   "objects_per_m2": 3.57,
+   "covered_pct": 7.8,
+   "col_o_pct": 0.0,
+   "ss_pct": 100.0,
+   "dss_pct": 100.0,
+   "stacked": 0
+  },
+  "ours__cafe__n06": {
+   "method": "ours",
+   "scene": "cafe",
+   "total": 27,
+   "n": 6,
+   "objects_per_m2": 5.36,
+   "covered_pct": 14.0,
+   "col_o_pct": 0.0,
+   "ss_pct": 100.0,
+   "dss_pct": 100.0,
+   "stacked": 0
+  },
+  "ours__cafe__n09": {
+   "method": "ours",
+   "scene": "cafe",
+   "total": 27,
+   "n": 9,
+   "objects_per_m2": 8.04,
+   "covered_pct": 21.2,
+   "col_o_pct": 0.0,
+   "ss_pct": 100.0,
+   "dss_pct": 100.0,
+   "stacked": 0
+  },
+  "ours__cafe__n12": {
+   "method": "ours",
+   "scene": "cafe",
+   "total": 27,
+   "n": 12,
+   "objects_per_m2": 10.71,
+   "covered_pct": 30.6,
+   "col_o_pct": 0.0,
+   "ss_pct": 100.0,
+   "dss_pct": 100.0,
+   "stacked": 0
+  },
+  "ours__cafe__n15": {
+   "method": "ours",
+   "scene": "cafe",
+   "total": 27,
+   "n": 15,
+   "objects_per_m2": 13.39,
+   "covered_pct": 33.1,
+   "col_o_pct": 0.0,
+   "ss_pct": 100.0,
+   "dss_pct": 100.0,
+   "stacked": 1
+  },
+  "ours__cafe__n18": {
+   "method": "ours",
+   "scene": "cafe",
+   "total": 27,
+   "n": 18,
+   "objects_per_m2": 16.07,
+   "covered_pct": 35.2,
+   "col_o_pct": 0.0,
+   "ss_pct": 100.0,
+   "dss_pct": 94.4,
+   "stacked": 2
+  },
+  "ours__cafe__n21": {
+   "method": "ours",
+   "scene": "cafe",
+   "total": 27,
+   "n": 21,
+   "objects_per_m2": 18.75,
+   "covered_pct": 38.1,
+   "col_o_pct": 0.0,
+   "ss_pct": 100.0,
+   "dss_pct": 95.2,
+   "stacked": 3
+  },
+  "ours__cafe__n24": {
+   "method": "ours",
+   "scene": "cafe",
+   "total": 27,
+   "n": 24,
+   "objects_per_m2": 21.43,
+   "covered_pct": 42.5,
+   "col_o_pct": 0.0,
+   "ss_pct": 100.0,
+   "dss_pct": 95.8,
+   "stacked": 4
+  },
+  "ours__cafe__n27": {
+   "method": "ours",
+   "scene": "cafe",
+   "total": 27,
+   "n": 27,
+   "objects_per_m2": 24.11,
+   "covered_pct": 45.4,
+   "col_o_pct": 0.0,
+   "ss_pct": 100.0,
+   "dss_pct": 96.3,
+   "stacked": 4
+  },
+  "ours__office__n02": {
+   "method": "ours",
+   "scene": "office",
+   "total": 27,
+   "n": 2,
+   "objects_per_m2": 1.79,
+   "covered_pct": 4.5,
+   "col_o_pct": 0.0,
+   "ss_pct": 100.0,
+   "dss_pct": 100.0,
+   "stacked": 0
+  },
+  "ours__office__n04": {
+   "method": "ours",
+   "scene": "office",
+   "total": 27,
+   "n": 4,
+   "objects_per_m2": 3.57,
+   "covered_pct": 14.8,
+   "col_o_pct": 0.0,
+   "ss_pct": 100.0,
+   "dss_pct": 100.0,
+   "stacked": 0
+  },
+  "ours__office__n06": {
+   "method": "ours",
+   "scene": "office",
+   "total": 27,
+   "n": 6,
+   "objects_per_m2": 5.36,
+   "covered_pct": 16.0,
+   "col_o_pct": 0.0,
+   "ss_pct": 100.0,
+   "dss_pct": 100.0,
+   "stacked": 0
+  },
+  "ours__office__n09": {
+   "method": "ours",
+   "scene": "office",
+   "total": 27,
+   "n": 9,
+   "objects_per_m2": 8.04,
+   "covered_pct": 19.8,
+   "col_o_pct": 0.0,
+   "ss_pct": 100.0,
+   "dss_pct": 100.0,
+   "stacked": 0
+  },
+  "ours__office__n12": {
+   "method": "ours",
+   "scene": "office",
+   "total": 27,
+   "n": 12,
+   "objects_per_m2": 10.71,
+   "covered_pct": 24.4,
+   "col_o_pct": 0.0,
+   "ss_pct": 100.0,
+   "dss_pct": 100.0,
+   "stacked": 0
+  },
+  "ours__office__n15": {
+   "method": "ours",
+   "scene": "office",
+   "total": 27,
+   "n": 15,
+   "objects_per_m2": 13.39,
+   "covered_pct": 26.2,
+   "col_o_pct": 0.0,
+   "ss_pct": 100.0,
+   "dss_pct": 100.0,
+   "stacked": 0
+  },
+  "ours__office__n18": {
+   "method": "ours",
+   "scene": "office",
+   "total": 27,
+   "n": 18,
+   "objects_per_m2": 16.07,
+   "covered_pct": 27.9,
+   "col_o_pct": 0.0,
+   "ss_pct": 100.0,
+   "dss_pct": 100.0,
+   "stacked": 0
+  },
+  "ours__office__n21": {
+   "method": "ours",
+   "scene": "office",
+   "total": 27,
+   "n": 21,
+   "objects_per_m2": 18.75,
+   "covered_pct": 31.8,
+   "col_o_pct": 0.0,
+   "ss_pct": 100.0,
+   "dss_pct": 100.0,
+   "stacked": 0
+  },
+  "ours__office__n24": {
+   "method": "ours",
+   "scene": "office",
+   "total": 27,
+   "n": 24,
+   "objects_per_m2": 21.43,
+   "covered_pct": 34.4,
+   "col_o_pct": 0.0,
+   "ss_pct": 100.0,
+   "dss_pct": 100.0,
+   "stacked": 0
+  },
+  "ours__office__n27": {
+   "method": "ours",
+   "scene": "office",
+   "total": 27,
+   "n": 27,
+   "objects_per_m2": 24.11,
+   "covered_pct": 39.1,
+   "col_o_pct": 0.0,
+   "ss_pct": 100.0,
+   "dss_pct": 100.0,
+   "stacked": 0
+  },
+  "ours__bathroom__n02": {
+   "method": "ours",
+   "scene": "bathroom",
+   "total": 27,
+   "n": 2,
+   "objects_per_m2": 1.79,
+   "covered_pct": 2.1,
+   "col_o_pct": 0.0,
+   "ss_pct": 100.0,
+   "dss_pct": 100.0,
+   "stacked": 0
+  },
+  "ours__bathroom__n04": {
+   "method": "ours",
+   "scene": "bathroom",
+   "total": 27,
+   "n": 4,
+   "objects_per_m2": 3.57,
+   "covered_pct": 4.6,
+   "col_o_pct": 0.0,
+   "ss_pct": 100.0,
+   "dss_pct": 75.0,
+   "stacked": 0
+  },
+  "ours__bathroom__n06": {
+   "method": "ours",
+   "scene": "bathroom",
+   "total": 27,
+   "n": 6,
+   "objects_per_m2": 5.36,
+   "covered_pct": 8.7,
+   "col_o_pct": 0.0,
+   "ss_pct": 100.0,
+   "dss_pct": 83.3,
+   "stacked": 0
+  },
+  "ours__bathroom__n09": {
+   "method": "ours",
+   "scene": "bathroom",
+   "total": 27,
+   "n": 9,
+   "objects_per_m2": 8.04,
+   "covered_pct": 15.8,
+   "col_o_pct": 0.0,
+   "ss_pct": 100.0,
+   "dss_pct": 77.8,
+   "stacked": 0
+  },
+  "ours__bathroom__n12": {
+   "method": "ours",
+   "scene": "bathroom",
+   "total": 27,
+   "n": 12,
+   "objects_per_m2": 10.71,
+   "covered_pct": 21.3,
+   "col_o_pct": 0.0,
+   "ss_pct": 100.0,
+   "dss_pct": 83.3,
+   "stacked": 0
+  },
+  "ours__bathroom__n15": {
+   "method": "ours",
+   "scene": "bathroom",
+   "total": 27,
+   "n": 15,
+   "objects_per_m2": 13.39,
+   "covered_pct": 27.7,
+   "col_o_pct": 0.0,
+   "ss_pct": 100.0,
+   "dss_pct": 86.7,
+   "stacked": 0
+  },
+  "ours__bathroom__n18": {
+   "method": "ours",
+   "scene": "bathroom",
+   "total": 27,
+   "n": 18,
+   "objects_per_m2": 16.07,
+   "covered_pct": 29.6,
+   "col_o_pct": 0.0,
+   "ss_pct": 100.0,
+   "dss_pct": 88.9,
+   "stacked": 0
+  },
+  "ours__bathroom__n21": {
+   "method": "ours",
+   "scene": "bathroom",
+   "total": 27,
+   "n": 21,
+   "objects_per_m2": 18.75,
+   "covered_pct": 32.2,
+   "col_o_pct": 0.0,
+   "ss_pct": 100.0,
+   "dss_pct": 90.5,
+   "stacked": 0
+  },
+  "ours__bathroom__n24": {
+   "method": "ours",
+   "scene": "bathroom",
+   "total": 27,
+   "n": 24,
+   "objects_per_m2": 21.43,
+   "covered_pct": 34.8,
+   "col_o_pct": 0.0,
+   "ss_pct": 100.0,
+   "dss_pct": 91.7,
+   "stacked": 0
+  },
+  "ours__bathroom__n27": {
+   "method": "ours",
+   "scene": "bathroom",
+   "total": 27,
+   "n": 27,
+   "objects_per_m2": 24.11,
+   "covered_pct": 38.5,
+   "col_o_pct": 0.0,
+   "ss_pct": 100.0,
+   "dss_pct": 85.2,
+   "stacked": 0
+  },
+  "ours__kitchen__n02": {
+   "method": "ours",
+   "scene": "kitchen",
+   "total": 27,
+   "n": 2,
+   "objects_per_m2": 1.79,
+   "covered_pct": 8.2,
+   "col_o_pct": 0.0,
+   "ss_pct": 100.0,
+   "dss_pct": 100.0,
+   "stacked": 0
+  },
+  "ours__kitchen__n04": {
+   "method": "ours",
+   "scene": "kitchen",
+   "total": 27,
+   "n": 4,
+   "objects_per_m2": 3.57,
+   "covered_pct": 16.1,
+   "col_o_pct": 0.0,
+   "ss_pct": 100.0,
+   "dss_pct": 100.0,
+   "stacked": 0
+  },
+  "ours__kitchen__n06": {
+   "method": "ours",
+   "scene": "kitchen",
+   "total": 27,
+   "n": 6,
+   "objects_per_m2": 5.36,
+   "covered_pct": 22.9,
+   "col_o_pct": 0.0,
+   "ss_pct": 100.0,
+   "dss_pct": 100.0,
+   "stacked": 0
+  },
+  "ours__kitchen__n09": {
+   "method": "ours",
+   "scene": "kitchen",
+   "total": 27,
+   "n": 9,
+   "objects_per_m2": 8.04,
+   "covered_pct": 28.7,
+   "col_o_pct": 0.0,
+   "ss_pct": 100.0,
+   "dss_pct": 100.0,
+   "stacked": 0
+  },
+  "ours__kitchen__n12": {
+   "method": "ours",
+   "scene": "kitchen",
+   "total": 27,
+   "n": 12,
+   "objects_per_m2": 10.71,
+   "covered_pct": 33.8,
+   "col_o_pct": 0.0,
+   "ss_pct": 100.0,
+   "dss_pct": 100.0,
+   "stacked": 0
+  },
+  "ours__kitchen__n15": {
+   "method": "ours",
+   "scene": "kitchen",
+   "total": 27,
+   "n": 15,
+   "objects_per_m2": 13.39,
+   "covered_pct": 35.9,
+   "col_o_pct": 0.0,
+   "ss_pct": 100.0,
+   "dss_pct": 93.3,
+   "stacked": 0
+  },
+  "ours__kitchen__n18": {
+   "method": "ours",
+   "scene": "kitchen",
+   "total": 27,
+   "n": 18,
+   "objects_per_m2": 16.07,
+   "covered_pct": 39.9,
+   "col_o_pct": 0.0,
+   "ss_pct": 100.0,
+   "dss_pct": 94.4,
+   "stacked": 0
+  },
+  "ours__kitchen__n21": {
+   "method": "ours",
+   "scene": "kitchen",
+   "total": 27,
+   "n": 21,
+   "objects_per_m2": 18.75,
+   "covered_pct": 41.7,
+   "col_o_pct": 0.0,
+   "ss_pct": 100.0,
+   "dss_pct": 90.5,
+   "stacked": 0
+  },
+  "ours__kitchen__n24": {
+   "method": "ours",
+   "scene": "kitchen",
+   "total": 27,
+   "n": 24,
+   "objects_per_m2": 21.43,
+   "covered_pct": 44.4,
+   "col_o_pct": 0.0,
+   "ss_pct": 100.0,
+   "dss_pct": 87.5,
+   "stacked": 0
+  },
+  "ours__kitchen__n27": {
+   "method": "ours",
+   "scene": "kitchen",
+   "total": 27,
+   "n": 27,
+   "objects_per_m2": 24.11,
+   "covered_pct": 45.0,
+   "col_o_pct": 0.0,
+   "ss_pct": 100.0,
+   "dss_pct": 81.5,
+   "stacked": 2
+  }
+ }
+}

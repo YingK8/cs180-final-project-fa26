@@ -1,0 +1,3 @@
+{"stage": "0_text2img", "kind": "llm", "asked_model": "openai/gpt-4.1", "model": "gpt-5.5", "seconds": 9.224, "ok": true, "note": ""}
+{"stage": "0_text2img", "kind": "image", "asked_model": "doubao-seedream-4-0-250828", "model": "grok-imagine-image-2.0", "seconds": 12.85, "ok": true, "note": "text-to-image"}
+{"stage": "1_asset_images", "kind": "llm", "asked_model": "openai/gpt-4.1", "model": "gpt-5.5", "seconds": 0.484, "ok": false, "note": "APIStatusError"}

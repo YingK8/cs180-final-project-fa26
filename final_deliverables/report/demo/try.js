@@ -404,3 +404,9 @@ async function saveGif() {
 }
 setStatus('Click to place the table’s corners.')
 drawPad()
+
+// go pressed before a table is closed: the tool dock nods once (the animation is .tools.nod in the page's styles)
+goPill.addEventListener('click', () => {
+  if (!go.disabled) return
+  const tools = $('try-tools'); tools.classList.remove('nod'); void tools.offsetWidth; tools.classList.add('nod')   // the reflow restarts it on a second press
+})

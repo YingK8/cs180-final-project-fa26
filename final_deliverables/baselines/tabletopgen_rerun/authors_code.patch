@@ -1,0 +1,276 @@
+diff --git a/configs/config.yaml b/configs/config.yaml
+index 33ad7de..4aa1ed1 100644
+--- a/configs/config.yaml
++++ b/configs/config.yaml
+@@ -1,12 +1,12 @@
+ api_keys:
+   # Doubao API
+-  doubao: ""
++  doubao: "from-env"
+   # Hunyuan3D API
+-  hunyuan_secret_id: ""
+-  hunyuan_secret_key: ""
++  hunyuan_secret_id: "unused"
++  hunyuan_secret_key: "unused"
+   # OpenRouter API
+-  gpt_api_key: "" 
+-  base_url: "https://openrouter.ai/api/v1"
++  gpt_api_key: "from-env"
++  base_url: "https://opencode.ai/zen/v1"
+ 
+ # Set up proxy settings (if needed)
+ proxy:
+diff --git a/modules/inpaint_occlusion.py b/modules/inpaint_occlusion.py
+index 22a6a4e..9ac8532 100755
+--- a/modules/inpaint_occlusion.py
++++ b/modules/inpaint_occlusion.py
+@@ -10,7 +10,7 @@ from modules.seg_one_Bi import seg_obj
+ import requests
+ import time
+ from modules.seedream40_API import image_to_base64
+-from volcenginesdkarkruntime import Ark
++from modules.gateway import Ark, fetch  # local patch: opencode gateway
+ 
+ def generate_inpaint_prompt(occluded_object, occluding_objects):
+     """
+@@ -85,7 +85,7 @@ def seedream_object_api(image_path1, prompt, output_path, ark_api_key=None):
+     
+     image_url = images_response.data[0].url
+     
+-    response = requests.get(image_url, timeout=120)
++    response = fetch(image_url)  # local patch
+     if response.status_code == 200:
+         with open(output_path, "wb") as f:
+             f.write(response.content)
+diff --git a/modules/seedream40_API.py b/modules/seedream40_API.py
+index c3339f7..9a961ae 100755
+--- a/modules/seedream40_API.py
++++ b/modules/seedream40_API.py
+@@ -1,7 +1,7 @@
+ import os
+ import base64
+ import requests
+-from volcenginesdkarkruntime import Ark
++from modules.gateway import Ark, fetch  # local patch: opencode gateway
+ from PIL import Image
+ import io
+ 
+@@ -81,7 +81,7 @@ def generate_object_image(image_path1, image_path2, object_name, output_path, is
+ 
+     image_url = images_response.data[0].url
+     
+-    response = requests.get(image_url, timeout=120)
++    response = fetch(image_url)  # local patch
+     if response.status_code == 200:
+         with open(output_path, "wb") as f:
+             f.write(response.content)
+diff --git a/modules/setup_openai_client.py b/modules/setup_openai_client.py
+index bdb1e71..907a32b 100755
+--- a/modules/setup_openai_client.py
++++ b/modules/setup_openai_client.py
+@@ -1,19 +1,6 @@
+-import httpx
+-import openai
++from modules.gateway import chat_client
+ 
+ 
+ def setup_openai_client(api_key, proxy_url, base_url):
+-    """Initialize OpenAI client"""
+-    try:
+-        transport = httpx.HTTPTransport(proxy=proxy_url)
+-        httpx_client = httpx.Client(transport=transport)
+-
+-        client = openai.OpenAI(
+-            api_key=api_key,
+-            http_client=httpx_client,
+-            base_url=base_url
+-        )
+-        return client
+-    except Exception as e:
+-        print(f"Failed to initialize OpenAI client: {str(e)}")
+-        raise
+\ No newline at end of file
++    """Local patch: the opencode gateway, key from the environment (api_key and base_url are ignored)."""
++    return chat_client(proxy_url)
+diff --git a/modules/vlm_generate_topview_scene_with_check.py b/modules/vlm_generate_topview_scene_with_check.py
+index b285277..7549b7d 100755
+--- a/modules/vlm_generate_topview_scene_with_check.py
++++ b/modules/vlm_generate_topview_scene_with_check.py
+@@ -9,7 +9,7 @@ import openai
+ from PIL import Image
+ from io import BytesIO
+ import PIL.Image
+-from volcenginesdkarkruntime import Ark
++from modules.gateway import Ark, fetch  # local patch: opencode gateway
+ import base64
+ import requests
+ from modules.setup_openai_client import setup_openai_client
+@@ -89,7 +89,7 @@ def generate_topview_with_seedream(image_path, output_path, prompt, ark_api_key=
+     
+     image_url = images_response.data[0].url
+     
+-    response = requests.get(image_url, timeout=120)
++    response = fetch(image_url)  # local patch
+     if response.status_code == 200:
+         with open(output_path, "wb") as f:
+             f.write(response.content)
+diff --git a/modules/vlm_topview_boundingbox_enhanced.py b/modules/vlm_topview_boundingbox_enhanced.py
+index 6acc777..654922a 100755
+--- a/modules/vlm_topview_boundingbox_enhanced.py
++++ b/modules/vlm_topview_boundingbox_enhanced.py
+@@ -10,12 +10,14 @@ import numpy as np
+ from typing import Dict, List, Tuple
+ from collections import defaultdict
+ import base64
+-from volcenginesdkarkruntime import Ark
++from modules.gateway import Ark, fetch  # local patch: opencode gateway
+ import io
+ from modules.setup_openai_client import setup_openai_client
+ 
+ # Doubao API configuration
+ DEFAULT_MODEL = "doubao-seed-1-6-thinking-250715"
++# local patch: Doubao returns boxes this way natively; the model standing in for it has to be told
++BBOX_FORMAT_NOTE = "The four bbox numbers are x_min y_min x_max y_max, each scaled to 0-1000 of the image width (x) or height (y).\n"
+ BBOX_TAG_START = "<bbox>"
+ BBOX_TAG_END = "</bbox>"
+ 
+@@ -227,7 +229,7 @@ def detect_objects_with_doubao(image_path, object_names, doubao_api_key, object_
+ For objects with descriptions, use the description to identify the correct instance. Each object should be detected separately even if they are of the same type.
+ Return results in JSON format as an array with each object having 'label' (use the exact object name) and 'bbox' fields.
+ Example: [{{"category": "pen_1", "bbox": "<bbox>150 200 350 400</bbox>"}}, {{"category": "pen_2", "bbox": "<bbox>500 100 700 300</bbox>"}}]
+-"""
++""" + BBOX_FORMAT_NOTE
+                 if retry_count == 0:
+                     print("Using Doubao for precise mode object detection...")
+             else:
+@@ -235,7 +237,7 @@ Example: [{{"category": "pen_1", "bbox": "<bbox>150 200 350 400</bbox>"}}, {{"ca
+                 prompt = f"""Detect all of the prominent items in the image, specifically looking for: {object_list}. 
+ Return results in JSON format as an array with each object having 'label' (use the exact object name) and 'bbox' fields.
+ Example: [{{"category": "pen", "bbox": "<bbox>150 200 350 400</bbox>"}}, {{"category": "notebook", "bbox": "<bbox>500 100 700 300</bbox>"}}]
+-"""
++""" + BBOX_FORMAT_NOTE
+                 if retry_count == 0:
+                     print("Using Doubao for standard mode object detection...")
+             
+diff --git a/pipeline.py b/pipeline.py
+index a5d789d..b2eb161 100755
+--- a/pipeline.py
++++ b/pipeline.py
+@@ -95,7 +95,7 @@ HY_SECRET_KEY = CONFIG_VALUES["HY_SECRET_KEY"]
+ DOUBAO_API_KEY = CONFIG_VALUES["DOUBAO_API_KEY"]
+ GPT_API_KEY = CONFIG_VALUES["GPT_API_KEY"]
+ BASE_URL = CONFIG_VALUES["BASE_URL"]
+-PROXY_URL = os.environ.get("HTTP_PROXY")  # If no proxy is configured, this will be None
++PROXY_URL = os.environ.get("HTTP_PROXY") or ""  # local patch: "" not None, it is passed on a command line in step 5
+ 
+ 
+ def setup_scene_directories(scene_id, input_image_path):
+@@ -177,9 +177,12 @@ def step2_inpaint_occlusion(scene_dir):
+ 
+             if missing:
+                 print(f"The following objects are missing: {', '.join(missing)}")
+-            while not success:
++            if not success:  # local patch: one retry, not the authors' endless loop (bounded API spend)
+                 logger.info("Retrying occlusion repair...")
+                 success, missing = run_inpaint_pipeline(segmentation_json_path, output_dir, final_seg_output_dir, DOUBAO_API_KEY)
++            if not success:
++                logger.error("Occlusion repair failed twice")
++                return False
+ 
+             logger.info("Step 2 completed: Occlusion repair done")
+             return True
+@@ -199,48 +202,11 @@ def step3_generate_3d_models_api(scene_dir):
+     logger.info("=== Step 3: Redraw and generate 3D models ===")
+     
+     try:
+-        from modules.redraw_and_3dgen_with_api_multi import redraw_and_3dgen_api
++        # local patch: no Seedream redraw and no Hunyuan3D; each object takes an existing mesh from the project's library
++        from modules.mesh_lookup import lookup_meshes
+         segmentation_json_path = os.path.join(get_output_assets_dir(scene_dir), "image", "segmentation_results.json")
+-        output_dir = get_output_assets_dir(scene_dir)
+-
+-        result = redraw_and_3dgen_api(
+-            segmentation_json_path=segmentation_json_path,
+-            output_dir=output_dir,
+-            hunyuan_secret_id=HY_SECRET_ID,
+-            hunyuan_secret_key=HY_SECRET_KEY,
+-            seedream_api_key=DOUBAO_API_KEY
+-        )
+-
+-        if not result:
+-            print("Batch redraw and 3D generation process failed")
+-            return False
+-        logger.info("Step 3 completed: 3D models generated")
+-
+-        logger.info("Creating backup after step 3 completion...")
+-        scene_dir_name = os.path.basename(scene_dir)
+-        backup_dir_name = f"{scene_dir_name}_step3"
+-        backup_dir_path = os.path.join(scene_dir, backup_dir_name)
+-        
+-        # Create backup directory and copy the entire contents of scene_dir
+-        if os.path.exists(backup_dir_path):
+-            shutil.rmtree(backup_dir_path)
+-        os.makedirs(backup_dir_path, exist_ok=True)
+-        
+-        # Iterate over all files and folders in scene_dir and copy them to the backup directory
+-        for item in os.listdir(scene_dir):
+-            item_path = os.path.join(scene_dir, item)
+-            backup_item_path = os.path.join(backup_dir_path, item)
+-            
+-            # Skip the backup directory itself
+-            if item == backup_dir_name:
+-                continue
+-                
+-            if os.path.isdir(item_path):
+-                shutil.copytree(item_path, backup_item_path)
+-            else:
+-                shutil.copy2(item_path, backup_item_path)
+-        
+-        logger.info(f"Step 3 backup created: {backup_dir_path}")
++        lookup_meshes(segmentation_json_path, get_output_assets_dir(scene_dir))
++        logger.info("Step 3 completed: meshes looked up")
+         return True
+         
+     except Exception as e:
+@@ -336,8 +302,8 @@ def step5_rotation_estimation(scene_dir):
+             # Construct command to run in rotation environment
+             rotation_script_path = os.path.join(PIPELINE_DIR, "modules", "run_rotation_estimation.py")
+             cmd = [
+-                "conda", "run", "-n", "rotation", 
+-                "python", rotation_script_path, 
++                sys.executable, rotation_script_path,  # local patch: same environment, no conda
++
+                 output_assets_dir,
+                 GPT_API_KEY,
+                 PROXY_URL,
+diff --git a/text2img.py b/text2img.py
+index 4d3ee80..10d1816 100755
+--- a/text2img.py
++++ b/text2img.py
+@@ -9,7 +9,7 @@ import json
+ import os
+ import requests
+ import argparse
+-from volcenginesdkarkruntime import Ark
++from modules.gateway import Ark, fetch  # local patch: opencode gateway
+ from modules.setup_openai_client import setup_openai_client
+ 
+ 
+@@ -17,7 +17,7 @@ def generate_scene_prompt(scene_description):
+     """
+     Generate asset list json based on scene description
+     """
+-    client = setup_openai_client()
++    client = setup_openai_client(None, None, None)  # local patch: the call had no arguments
+     prompt = f"""
+ You are a 3D scene layout prompt designer. Your task is to Infer the possible items based on the scene description and layout the items. 
+ **Rules**: 
+@@ -149,7 +149,7 @@ def generate_scene_image_with_seedream(prompt_text, output_dir, doubao_api_key,
+         image_url = images_response.data[0].url
+         
+         # Download image and save
+-        response = requests.get(image_url, timeout=120)
++        response = fetch(image_url)  # local patch
+         if response.status_code == 200:
+             with open(output_path, "wb") as f:
+                 f.write(response.content)

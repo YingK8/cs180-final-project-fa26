@@ -1,0 +1,6 @@
+{"stage": "0_text2img", "kind": "llm", "asked_model": "openai/gpt-4.1", "model": "gpt-5.5", "seconds": 14.258, "ok": true, "note": ""}
+{"stage": "0_text2img", "kind": "llm", "asked_model": "openai/gpt-4.1", "model": "gpt-5.5", "seconds": 11.601, "ok": true, "note": ""}
+{"stage": "0_text2img", "kind": "image", "asked_model": "doubao-seedream-4-0-250828", "model": "seedream-5.5", "seconds": 0.168, "ok": false, "note": "image call failed: HTTP 400 {\"error\":{\"type\":\"invalid_request_error\",\"message\":\"Every provider serving this model trains on request data. An owner or admin can turn on \\\"Allow paid endpoints that trai"}
+{"stage": "0_text2img", "kind": "llm", "asked_model": "openai/gpt-4.1", "model": "gpt-5.5", "seconds": 11.517, "ok": true, "note": ""}
+{"stage": "0_text2img", "kind": "image", "asked_model": "doubao-seedream-4-0-250828", "model": "grok-imagine-image-2.0", "seconds": 14.592, "ok": true, "note": "text-to-image"}
+{"stage": "1_asset_images", "kind": "llm", "asked_model": "openai/gpt-4.1", "model": "gpt-5.5", "seconds": 33.534, "ok": true, "note": ""}

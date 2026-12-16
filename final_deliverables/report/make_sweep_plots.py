@@ -47,28 +47,32 @@ def fullness_and_physics():
     fullness.plot(n, [r['objects_per_m2'] for r in rows], color='#1f7ae0', label='density (objects / m²)')
     fullness.plot(n, [r['stacked'] for r in rows], color='#2f9e57', label='stacked objects')
     key_above(fullness, 'Occupancy')
-    physics.plot(n, [r['dss_pct'] for r in rows], color='#333', label='dynamic stability (DSS, %) ↑')
-    physics.plot(n, [r['ss_pct'] for r in rows], color='#2f9e57', label='static stability (SS, %) ↑')
+    physics.plot(n, [r['dss_pct'] for r in rows], color='#333', label='dynamic settling stability (DSS, %) ↑')
+    physics.plot(n, [r['ss_pct'] for r in rows], color='#2f9e57', label='support stability (SS, %) ↑')
     physics.plot(n, [r['col_o_pct'] for r in rows], color='#e5322d', label='collisions (Col_O, %) ↓')
     physics.set_xlabel('object count'); physics.set_ylim(-3, 103); key_above(physics, 'Physics')
     return svg(figure, 'Fullness and physics against number of objects')
 
 
 def judges():
+    """Fig. 7: Opus's mean score per criterion over our 4 scenes after n objects, and over 6 of TabletopGen's released
+    scenes cut after their first n objects (object_sweep/judge_multi.json)."""
+    averages = json.loads((HERE / 'object_sweep/judge_multi.json').read_text())['averages']
     criteria = {'CwT': 'consistency with text', 'OQR': 'object quality', 'LCR': 'layout coherence', 'PP': 'physical plausibility'}
-    who = {'judge': ('Opus', '#14120E', 'o'), 'judge_haiku': ('Haiku', '#D97757', 's')}
+    who = {'ours': ('ours (4 scenes)', '#14120E', 'o'), 'tabletopgen': ('TabletopGen [7] (6 scenes)', '#D97757', 's')}
     figure, axes = plt.subplots(2, 2, figsize=SIZE, sharex=True, sharey=True)
     for ax, (key, title) in zip(axes.flat, criteria.items()):
-        for judge, (name, colour, marker) in who.items():
-            ax.plot(n, [r[judge][key] for r in rows], color=colour, marker=marker, markersize=2.6, label=name)
-        ax.set_title(title); ax.set_ylim(0.6, 7.4); ax.set_yticks(range(1, 8)); ax.grid(axis='y', color='#E6E1D4', linewidth=0.6)
+        for method, (name, colour, marker) in who.items():
+            points = [a for a in averages if a['method'] == method]
+            ax.plot([a['n'] for a in points], [a[key] for a in points], color=colour, marker=marker, markersize=2.6, label=name)
+        ax.set_title(title); ax.set_ylim(0.6, 7.4); ax.set_yticks(range(1, 8))
     for ax in axes[1]:
         ax.set_xlabel('object count')
     for ax in axes[:, 0]:
-        ax.set_ylabel('score (1 to 7)')
-    handles, names = axes[0, 0].get_legend_handles_labels()
-    figure.legend(handles, names, loc='outside upper left', ncols=2, title='Judge', alignment='left')
-    return svg(figure, 'Opus and Haiku judge scores after every object, one panel per criterion')
+        ax.set_ylabel('mean score (1 to 7)')
+    handles, labels = axes[0, 0].get_legend_handles_labels()
+    figure.legend(handles, labels, loc='outside upper left', ncols=1, labelspacing=0.25)
+    return svg(figure, 'Mean Opus judge scores against object count, ours and TabletopGen, one panel per criterion')
 
 
 page = PAGE.read_text()
