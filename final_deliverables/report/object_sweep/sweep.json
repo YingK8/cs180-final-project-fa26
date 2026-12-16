@@ -1,0 +1,898 @@
+{
+ "shape": "rectangle",
+ "theme": "cafe",
+ "seed": 0,
+ "rows": [
+  {
+   "n": 1,
+   "objects_per_m2": 0.89,
+   "covered_pct": 1.6,
+   "col_o_pct": 0.0,
+   "ss_pct": 100.0,
+   "dss_pct": 100.0,
+   "stacked": 0,
+   "judge": {
+    "CwT": 1,
+    "OQR": 6,
+    "LCR": 1,
+    "PP": 7,
+    "reasons": {
+     "CwT": "A single mug on a large table does not make a cafe scene.",
+     "OQR": "The single mug is well formed and recognisable.",
+     "LCR": "The table is effectively empty.",
+     "PP": "The mug rests upright on the table."
+    }
+   },
+   "judge_haiku": {
+    "CwT": 1,
+    "OQR": 5,
+    "LCR": 1,
+    "PP": 6,
+    "reasons": {
+     "CwT": "Only a single mug is visible, so the table does not show a cafe scene.",
+     "OQR": "The mug is well-formed and recognisable.",
+     "LCR": "A lone mug on a large empty table is a nearly empty scene, not a layout.",
+     "PP": "The mug sits on the table without floating or clipping."
+    }
+   }
+  },
+  {
+   "n": 2,
+   "objects_per_m2": 1.79,
+   "covered_pct": 2.4,
+   "col_o_pct": 0.0,
+   "ss_pct": 100.0,
+   "dss_pct": 100.0,
+   "stacked": 0,
+   "judge": {
+    "CwT": 2,
+    "OQR": 6,
+    "LCR": 1,
+    "PP": 7,
+    "reasons": {
+     "CwT": "Only a mug and a candle are on the table, so the cafe is barely conveyed.",
+     "OQR": "Both objects are well formed and clearly recognisable.",
+     "LCR": "The table is almost empty, with two items placed far apart.",
+     "PP": "Both objects stand stably on the table with no intersections."
+    }
+   },
+   "judge_haiku": {
+    "CwT": 2,
+    "OQR": 5,
+    "LCR": 1,
+    "PP": 6,
+    "reasons": {
+     "CwT": "Only a candle and one mug are visible, so most of the requested cafe items are missing.",
+     "OQR": "The candle and mug are well-formed and easy to identify.",
+     "LCR": "Two objects far apart on an otherwise empty table is not a plausible arrangement.",
+     "PP": "Both objects sit on the table with no floating or clipping."
+    }
+   }
+  },
+  {
+   "n": 3,
+   "objects_per_m2": 2.68,
+   "covered_pct": 3.7,
+   "col_o_pct": 0.0,
+   "ss_pct": 100.0,
+   "dss_pct": 100.0,
+   "stacked": 0,
+   "judge": {
+    "CwT": 2,
+    "OQR": 6,
+    "LCR": 2,
+    "PP": 6,
+    "reasons": {
+     "CwT": "Only two mugs and a candle, too sparse to read as a cafe table.",
+     "OQR": "The three objects are well-formed and recognisable.",
+     "LCR": "Almost empty table with three isolated items far apart.",
+     "PP": "Everything stands upright on the table with no overlaps."
+    }
+   },
+   "judge_haiku": {
+    "CwT": 3,
+    "OQR": 5,
+    "LCR": 2,
+    "PP": 6,
+    "reasons": {
+     "CwT": "Only a candle, a white mug and a pink mug are present, so most of the requested cafe content is missing.",
+     "OQR": "The three objects that are present are clean and easy to recognise.",
+     "LCR": "The table is almost empty with three widely separated objects, which is not a plausible arrangement for a cafe.",
+     "PP": "The objects are upright and stable on the table with no floating or intersections."
+    }
+   }
+  },
+  {
+   "n": 4,
+   "objects_per_m2": 3.57,
+   "covered_pct": 7.8,
+   "col_o_pct": 0.0,
+   "ss_pct": 100.0,
+   "dss_pct": 100.0,
+   "stacked": 0,
+   "judge": {
+    "CwT": 2,
+    "OQR": 5,
+    "LCR": 2,
+    "PP": 7,
+    "reasons": {
+     "CwT": "Only two mugs, a candle and a pink folder; almost empty and missing food or other cafe items.",
+     "OQR": "Mugs and candle are clear; the pink folder is hard to identify.",
+     "LCR": "Nearly empty table with four widely spaced objects and no meaningful arrangement.",
+     "PP": "All objects stand upright on the table with no overlaps or floating."
+    }
+   },
+   "judge_haiku": {
+    "CwT": 3,
+    "OQR": 5,
+    "LCR": 3,
+    "PP": 6,
+    "reasons": {
+     "CwT": "Only about four items (candle, white mug, pink mug, pink book) are visible, so the cafe content is thin.",
+     "OQR": "The few objects present are clear and recognisable.",
+     "LCR": "The table is largely empty with four widely separated objects, which is not a convincing arrangement.",
+     "PP": "The few objects appear to sit stably on the table with no visible faults."
+    }
+   }
+  },
+  {
+   "n": 5,
+   "objects_per_m2": 4.46,
+   "covered_pct": 8.9,
+   "col_o_pct": 0.0,
+   "ss_pct": 100.0,
+   "dss_pct": 100.0,
+   "stacked": 0,
+   "judge": {
+    "CwT": 2,
+    "OQR": 5,
+    "LCR": 2,
+    "PP": 6,
+    "reasons": {
+     "CwT": "Only three mugs, a candle and a pink binder; too sparse and generic to read as a cafe.",
+     "OQR": "The few objects are well-formed and recognisable, apart from the ambiguous pink binder.",
+     "LCR": "The table is mostly empty, with items spread far apart and no meaningful arrangement.",
+     "PP": "All objects stand upright and separate on the table, with no intersections."
+    }
+   },
+   "judge_haiku": {
+    "CwT": 2,
+    "OQR": 5,
+    "LCR": 2,
+    "PP": 6,
+    "reasons": {
+     "CwT": "Only a candle stand, two mugs and a pink book appear, so the table reads as nearly empty for a cafe.",
+     "OQR": "The few objects present are well formed and easy to identify.",
+     "LCR": "The table is almost empty with a few isolated items and no sense of a place setting.",
+     "PP": "All items sit flat on the table with no floating, intersecting or overhanging objects."
+    }
+   }
+  },
+  {
+   "n": 6,
+   "objects_per_m2": 5.36,
+   "covered_pct": 14.0,
+   "col_o_pct": 0.0,
+   "ss_pct": 100.0,
+   "dss_pct": 100.0,
+   "stacked": 0,
+   "judge": {
+    "CwT": 2,
+    "OQR": 5,
+    "LCR": 2,
+    "PP": 6,
+    "reasons": {
+     "CwT": "Only three mugs, an empty plate, a candle and a binder; too sparse to convey a cafe.",
+     "OQR": "The objects are clean and recognisable, except for the ambiguous pink binder.",
+     "LCR": "The table is largely empty, with objects dispersed and no meaningful grouping.",
+     "PP": "All items rest upright on the table, with no overlaps or floating objects."
+    }
+   },
+   "judge_haiku": {
+    "CwT": 3,
+    "OQR": 5,
+    "LCR": 3,
+    "PP": 6,
+    "reasons": {
+     "CwT": "Similar sparse set of plate, mugs and candle; cafe-like but thin on requested objects.",
+     "OQR": "Objects are clean and recognisable.",
+     "LCR": "Items are scattered with large empty areas and little grouping.",
+     "PP": "Everything is supported by the table with no visible intersections or hanging items."
+    }
+   }
+  },
+  {
+   "n": 7,
+   "objects_per_m2": 6.25,
+   "covered_pct": 16.5,
+   "col_o_pct": 0.0,
+   "ss_pct": 100.0,
+   "dss_pct": 100.0,
+   "stacked": 0,
+   "judge": {
+    "CwT": 3,
+    "OQR": 5,
+    "LCR": 3,
+    "PP": 6,
+    "reasons": {
+     "CwT": "Three mugs and a plate suggest a cafe, but the table is sparse with no food, and a notebook, candle and pink calendar-like pad are only loosely related.",
+     "OQR": "Mugs, plate, candlestick and notebook are well-formed and recognisable; the pink folded item is ambiguous.",
+     "LCR": "Seven objects scattered over a large table with big gaps and no clear place settings or grouping.",
+     "PP": "Everything stands upright on the surface with no visible intersections; the dark mug sits close to the back edge but is supported."
+    }
+   },
+   "judge_haiku": {
+    "CwT": 3,
+    "OQR": 5,
+    "LCR": 3,
+    "PP": 6,
+    "reasons": {
+     "CwT": "A cafe table would hold cups and saucers, but this scene has only a few mugs, a notebook and a candlestick, so it reads only weakly as a cafe.",
+     "OQR": "The mugs, plate, candlestick, notebook and napkin are mostly recognisable, though the pink mug and pink napkin are rough and blotchy.",
+     "LCR": "The items are spread out with large gaps, and the dark tumbler sits alone near the back edge, so the layout looks sparse rather than deliberate.",
+     "PP": "Every object sits on the table surface with no visible floating or interpenetration, and nothing hangs off the edge."
+    }
+   }
+  },
+  {
+   "n": 8,
+   "objects_per_m2": 7.14,
+   "covered_pct": 19.3,
+   "col_o_pct": 0.0,
+   "ss_pct": 100.0,
+   "dss_pct": 100.0,
+   "stacked": 0,
+   "judge": {
+    "CwT": 3,
+    "OQR": 5,
+    "LCR": 3,
+    "PP": 5,
+    "reasons": {
+     "CwT": "Mugs and a plate suggest a cafe, but the cactus, notebook, candle and binder dominate and there is no food or drink service.",
+     "OQR": "Mugs, plate, cactus, candle and notebook are clear; the pink binder is hard to identify.",
+     "LCR": "Items are loosely scattered with an empty plate far from the mugs and no coherent settings.",
+     "PP": "Objects are upright and supported; the candlestick is jammed against the cactus pot."
+    }
+   },
+   "judge_haiku": {
+    "CwT": 6,
+    "OQR": 4,
+    "LCR": 5,
+    "PP": 5,
+    "reasons": {
+     "CwT": "Teapot, cake, croissant, cutlery, cups and pastries together read clearly as a cafe spread.",
+     "OQR": "Most items are recognisable, but the green jug, grey vase and some pastries have blobby or odd forms.",
+     "LCR": "The table is fairly full and mostly sensibly grouped, though the tray and cups are crowded near each other.",
+     "PP": "Items appear to rest on the surface; a few are tightly packed but none clearly intersect or hang off the edge."
+    }
+   }
+  },
+  {
+   "n": 9,
+   "objects_per_m2": 8.04,
+   "covered_pct": 21.2,
+   "col_o_pct": 0.0,
+   "ss_pct": 100.0,
+   "dss_pct": 100.0,
+   "stacked": 0,
+   "judge": {
+    "CwT": 4,
+    "OQR": 5,
+    "LCR": 3,
+    "PP": 5,
+    "reasons": {
+     "CwT": "Several mugs and a creamer fit a cafe, but the notebook, cactus, candle and binder are not typical and there is no food.",
+     "OQR": "Mugs, plate, cactus, candle and notebook are clean and recognisable; the pink binder-like object is ambiguous.",
+     "LCR": "Objects are scattered across the table with no clear place settings or grouping, and the candle is squeezed against the plant pot.",
+     "PP": "Everything rests upright on the table; the candlestick sits very tight against the pot, with possible slight contact."
+    }
+   },
+   "judge_haiku": {
+    "CwT": 4,
+    "OQR": 5,
+    "LCR": 3,
+    "PP": 5,
+    "reasons": {
+     "CwT": "Mugs, a creamer and a notebook suggest a cafe, but the table is sparse and has no food or drink service items.",
+     "OQR": "Mugs, plate, cactus, candle and notebook are clearly recognisable with no obvious distortion.",
+     "LCR": "Items are spread thinly across the table with large gaps and no grouping.",
+     "PP": "Everything rests on the surface; the candle stand and cactus pot sit clear of the edges and of each other."
+    }
+   }
+  },
+  {
+   "n": 10,
+   "objects_per_m2": 8.93,
+   "covered_pct": 26.8,
+   "col_o_pct": 0.0,
+   "ss_pct": 100.0,
+   "dss_pct": 100.0,
+   "stacked": 0,
+   "judge": {
+    "CwT": 3,
+    "OQR": 6,
+    "LCR": 4,
+    "PP": 6,
+    "reasons": {
+     "CwT": "Mugs and a creamer fit a cafe, but there is no food, the tray is empty, and the cactus, notebook and folder are off-theme.",
+     "OQR": "Objects are clean and easily recognised.",
+     "LCR": "Reasonable spacing, but the items are scattered without meaningful groupings.",
+     "PP": "All objects rest stably; only the candle stand sits tight against the cactus pot."
+    }
+   },
+   "judge_haiku": {
+    "CwT": 5,
+    "OQR": 5,
+    "LCR": 4,
+    "PP": 6,
+    "reasons": {
+     "CwT": "Mugs, cake, creamer and a spoon suggest a cafe setting, but there is little food or drink beyond tableware.",
+     "OQR": "Most objects are recognisable, and the cake and mugs read clearly, though the plain tray and cups are simple.",
+     "LCR": "Objects are spread out with uneven spacing and no grouping, so the layout looks loose.",
+     "PP": "Everything sits on the table without floating, intersection or edge overhang."
+    }
+   }
+  },
+  {
+   "n": 11,
+   "objects_per_m2": 9.82,
+   "covered_pct": 28.3,
+   "col_o_pct": 0.0,
+   "ss_pct": 100.0,
+   "dss_pct": 100.0,
+   "stacked": 0,
+   "judge": {
+    "CwT": 3,
+    "OQR": 5,
+    "LCR": 3,
+    "PP": 5,
+    "reasons": {
+     "CwT": "A few mugs and a creamer suggest a cafe, but there is no food, and the cactus, candle, notebook, tray and binder do not fit.",
+     "OQR": "The objects are mostly clean and recognisable; the green jar and the pink binder are ambiguous.",
+     "LCR": "The layout is sparse and scattered, with an empty tray and no coherent setting or grouping.",
+     "PP": "Objects sit upright on the table, though the candle holder looks very close to or touching the cactus pot."
+    }
+   },
+   "judge_haiku": {
+    "CwT": 4,
+    "OQR": 5,
+    "LCR": 4,
+    "PP": 6,
+    "reasons": {
+     "CwT": "Same cafe-leaning mix as s006 (mugs, cake, plate) with some non-cafe items such as the cactus and notebook.",
+     "OQR": "Objects are recognisable; the brown tray reads as a tray or book rather than a clear cafe item.",
+     "LCR": "Items are loosely spread with gaps and a mix of groupings, not strongly clustered.",
+     "PP": "Objects rest on the table without floating or passing through each other."
+    }
+   }
+  },
+  {
+   "n": 12,
+   "objects_per_m2": 10.71,
+   "covered_pct": 30.6,
+   "col_o_pct": 0.0,
+   "ss_pct": 100.0,
+   "dss_pct": 100.0,
+   "stacked": 0,
+   "judge": {
+    "CwT": 4,
+    "OQR": 6,
+    "LCR": 4,
+    "PP": 5,
+    "reasons": {
+     "CwT": "Mugs, creamer, cake and plate suggest a cafe, but there is an empty tray and off-theme cactus, notebook and folder.",
+     "OQR": "Objects are clean and recognisable.",
+     "LCR": "Even spread across the table, but cups and food are not grouped into plausible servings.",
+     "PP": "Upright and supported, with the green jar close to or touching the black mug and the candle against the cactus pot."
+    }
+   },
+   "judge_haiku": {
+    "CwT": 5,
+    "OQR": 5,
+    "LCR": 4,
+    "PP": 6,
+    "reasons": {
+     "CwT": "Mugs, creamer, cake and a notebook fit a cafe loosely, but there is no food or drink focus beyond tableware.",
+     "OQR": "Individual objects are recognisable, with the brown tray a plain box shape and the candle and mugs clear.",
+     "LCR": "Objects are loosely placed with uneven gaps and no clear grouping, so the arrangement looks random.",
+     "PP": "All objects rest on the surface with no floating or interpenetration, and none overhang an edge."
+    }
+   }
+  },
+  {
+   "n": 13,
+   "objects_per_m2": 11.61,
+   "covered_pct": 31.4,
+   "col_o_pct": 0.0,
+   "ss_pct": 100.0,
+   "dss_pct": 92.3,
+   "stacked": 0,
+   "judge": {
+    "CwT": 4,
+    "OQR": 6,
+    "LCR": 4,
+    "PP": 5,
+    "reasons": {
+     "CwT": "Mugs, creamer, cake, spoon and plate suggest a cafe, diluted by an empty tray, a cactus, a notebook and a folder.",
+     "OQR": "Objects are well-formed and recognisable.",
+     "LCR": "Even coverage of the table, but drinks and food are not arranged into plausible settings.",
+     "PP": "Mostly stable, though the green jar appears to clip the black mug and the candle stand touches the cactus pot."
+    }
+   },
+   "judge_haiku": {
+    "CwT": 5,
+    "OQR": 5,
+    "LCR": 4,
+    "PP": 6,
+    "reasons": {
+     "CwT": "Mugs, cake, notebook and a tray fit a cafe loosely, but the set lacks food or a clear coffee focus.",
+     "OQR": "Objects are recognisable, although the tray and small items are simplified at this scale.",
+     "LCR": "The items are spread across the surface with uneven gaps, giving a loose rather than deliberate arrangement.",
+     "PP": "Objects are stable on the table with no floating, intersections or edge overhangs."
+    }
+   }
+  },
+  {
+   "n": 14,
+   "objects_per_m2": 12.5,
+   "covered_pct": 31.4,
+   "col_o_pct": 0.0,
+   "ss_pct": 100.0,
+   "dss_pct": 92.9,
+   "stacked": 1,
+   "judge": {
+    "CwT": 4,
+    "OQR": 5,
+    "LCR": 4,
+    "PP": 5,
+    "reasons": {
+     "CwT": "Mugs, creamer and a cake suggest a cafe, but the clipboard, notebook, cactus, candle and empty plate make it read partly as a desk.",
+     "OQR": "Mugs, cake, plate and cactus are clear; the pink folder and clipboard-like tray are less identifiable.",
+     "LCR": "Reasonable spacing but loose arrangement with no clear grouping, and the right side is sparse.",
+     "PP": "Items rest on the table, though the candle holder seems to clip into the cactus pot."
+    }
+   },
+   "judge_haiku": {
+    "CwT": 5,
+    "OQR": 5,
+    "LCR": 4,
+    "PP": 6,
+    "reasons": {
+     "CwT": "Only a moderate set of cafe items is visible (mug, pink cup, cake, candle, notebook), and the cake plate is replaced by a blank tray.",
+     "OQR": "Visible objects are readable, but the tray and book are plain and the cake piece is hard to make out.",
+     "LCR": "Only a few objects are spread thinly across the table, leaving large empty areas.",
+     "PP": "Objects look stable on the surface with no visible clipping or floating."
+    }
+   }
+  },
+  {
+   "n": 15,
+   "objects_per_m2": 13.39,
+   "covered_pct": 33.1,
+   "col_o_pct": 0.0,
+   "ss_pct": 100.0,
+   "dss_pct": 93.3,
+   "stacked": 1,
+   "judge": {
+    "CwT": 4,
+    "OQR": 6,
+    "LCR": 4,
+    "PP": 5,
+    "reasons": {
+     "CwT": "Mugs, creamer, cake, spoon, plate and sugar jar fit a cafe, but a cactus, notebook, folder and clipboard dilute the theme.",
+     "OQR": "Objects are well-formed and easy to recognise.",
+     "LCR": "Items are spread evenly but drinks and food are scattered with no clear place settings or groupings.",
+     "PP": "Mostly upright and supported, but the green jar crowds into the black mug and the candle stand presses against the cactus pot."
+    }
+   },
+   "judge_haiku": {
+    "CwT": 5,
+    "OQR": 5,
+    "LCR": 4,
+    "PP": 6,
+    "reasons": {
+     "CwT": "Mugs, cake, pastry-like items and a creamer suggest a cafe, but the set is generic tableware with no clear coffee or food focus.",
+     "OQR": "Objects are mostly recognisable (mugs, cactus, cake, notebook), though the small cups and candle are simple and some are hard to read at this scale.",
+     "LCR": "Items are spread across the table with uneven spacing and no grouping, so it reads as scattered rather than a set cafe layout.",
+     "PP": "Everything sits on the table with no floating or intersecting objects, and nothing hangs off the edge."
+    }
+   }
+  },
+  {
+   "n": 16,
+   "objects_per_m2": 14.29,
+   "covered_pct": 34.4,
+   "col_o_pct": 0.0,
+   "ss_pct": 100.0,
+   "dss_pct": 93.8,
+   "stacked": 1,
+   "judge": {
+    "CwT": 4,
+    "OQR": 5,
+    "LCR": 3,
+    "PP": 5,
+    "reasons": {
+     "CwT": "Mugs, a creamer, a cake and a sugar jar fit a cafe, but the cactus, candle, notebook, clipboard and binder are unrelated.",
+     "OQR": "Most objects are well formed and easy to recognise, though the green jar and the binder are less clear.",
+     "LCR": "Objects are spread out with no real grouping, and drinkware, office items and decor are mixed together.",
+     "PP": "Everything rests on the table, but the candle holder looks pressed against the cactus pot."
+    }
+   },
+   "judge_haiku": {
+    "CwT": 4,
+    "OQR": 5,
+    "LCR": 4,
+    "PP": 6,
+    "reasons": {
+     "CwT": "Mugs, a cake, a pitcher and a plate fit a cafe, but the cactus, green bottle and notebook are less typical of one.",
+     "OQR": "Most objects are recognisable, though the green bottle and pink book are simplified.",
+     "LCR": "Objects are spread in a loose line along the table with several gaps, and only partly grouped.",
+     "PP": "All objects sit on the table with no floating, clipping or overhang."
+    }
+   }
+  },
+  {
+   "n": 17,
+   "objects_per_m2": 15.18,
+   "covered_pct": 34.4,
+   "col_o_pct": 0.0,
+   "ss_pct": 100.0,
+   "dss_pct": 88.2,
+   "stacked": 2,
+   "judge": {
+    "CwT": 5,
+    "OQR": 5,
+    "LCR": 4,
+    "PP": 5,
+    "reasons": {
+     "CwT": "Mugs, creamer, sugar pot, cake and pie fit a cafe; the cactus, candle, notebook and empty plate are less fitting.",
+     "OQR": "Most objects such as mugs, cake, sugar pot and fork are recognisable; the pink folder and green container are ambiguous.",
+     "LCR": "The table is used well but objects are scattered, with the fork and spoon loose and no clear settings.",
+     "PP": "Generally stable, but the candle holder appears to intersect the cactus pot."
+    }
+   },
+   "judge_haiku": {
+    "CwT": 5,
+    "OQR": 5,
+    "LCR": 5,
+    "PP": 6,
+    "reasons": {
+     "CwT": "Cafe items are present (cake, cups, lidded jar, pink book), but the set is a little generic and the grey vase is missing.",
+     "OQR": "Objects are recognisable and well-formed at this resolution, with only small simplifications on the plates.",
+     "LCR": "Items are spread over the table in a plausible but loose arrangement with little grouping.",
+     "PP": "Objects appear to rest on the surface with no visible floating or clipping."
+    }
+   }
+  },
+  {
+   "n": 18,
+   "objects_per_m2": 16.07,
+   "covered_pct": 35.2,
+   "col_o_pct": 0.0,
+   "ss_pct": 100.0,
+   "dss_pct": 88.9,
+   "stacked": 2,
+   "judge": {
+    "CwT": 5,
+    "OQR": 5,
+    "LCR": 4,
+    "PP": 5,
+    "reasons": {
+     "CwT": "Mugs, creamer, sugar pot, cake and pie fit a cafe; the cactus, candle, notebook and empty plate are less fitting.",
+     "OQR": "Most objects such as mugs, cake, sugar pot and fork are recognisable; the pink folder and green container are ambiguous.",
+     "LCR": "The table is used well but objects are scattered, with the fork and spoon loose and no clear settings.",
+     "PP": "Generally stable, but the candle holder appears to intersect the cactus pot."
+    }
+   },
+   "judge_haiku": {
+    "CwT": 6,
+    "OQR": 5,
+    "LCR": 5,
+    "PP": 6,
+    "reasons": {
+     "CwT": "Cafe-style items (mugs, cake, lidded jar, pastry plate, cutlery) fit the prompt well.",
+     "OQR": "Most items are recognisable, with the lidded jar and cake reading clearly while the flat dishes are simplified.",
+     "LCR": "Objects are spread across the table evenly, with the cake and cup pieces only loosely grouped.",
+     "PP": "Objects appear to sit flat on the table with no visible intersection or floating."
+    }
+   }
+  },
+  {
+   "n": 19,
+   "objects_per_m2": 16.96,
+   "covered_pct": 37.2,
+   "col_o_pct": 0.0,
+   "ss_pct": 100.0,
+   "dss_pct": 89.5,
+   "stacked": 2,
+   "judge": {
+    "CwT": 5,
+    "OQR": 5,
+    "LCR": 4,
+    "PP": 5,
+    "reasons": {
+     "CwT": "Cafe items such as mugs, creamer, cake and pie are present, but the empty plate, cactus, candle, notebook and vase dilute the theme.",
+     "OQR": "Mugs, cake, fork, plate and vase are recognisable; the pink folder and green container are unclear.",
+     "LCR": "Good use of the table but objects are spread without clear place settings or drink-food grouping.",
+     "PP": "Mostly stable on the surface, but the candle holder appears to intersect the cactus pot."
+    }
+   },
+   "judge_haiku": {
+    "CwT": 5,
+    "OQR": 5,
+    "LCR": 5,
+    "PP": 6,
+    "reasons": {
+     "CwT": "Cafe items are present (mugs, cake, pink book, jug), but the teapot and some tableware seen in s000 are gone and the cake tray reads as a blank box.",
+     "OQR": "Objects are mostly recognisable, but the tray with the cake is a flat white block that is hard to identify.",
+     "LCR": "Spacing is even and sparse, with no grouping of related items.",
+     "PP": "Objects appear to rest on the table with no visible floating or clipping."
+    }
+   }
+  },
+  {
+   "n": 20,
+   "objects_per_m2": 17.86,
+   "covered_pct": 37.2,
+   "col_o_pct": 0.0,
+   "ss_pct": 100.0,
+   "dss_pct": 90.0,
+   "stacked": 3,
+   "judge": {
+    "CwT": 5,
+    "OQR": 5,
+    "LCR": 4,
+    "PP": 4,
+    "reasons": {
+     "CwT": "Mugs, creamer, cake, pastry plate, fork, spoon and a tray read as a cafe table, but the cactus, candle, vase, notebook and green can are off-theme.",
+     "OQR": "Objects are generally well-formed and recognisable; a few small items are low detail.",
+     "LCR": "Fairly full and spread across the table, but items are mixed without clear grouping by use.",
+     "PP": "Most objects stand stably, but the candlestick overlaps the cactus pot and the green can presses against the dark mug."
+    }
+   },
+   "judge_haiku": {
+    "CwT": 6,
+    "OQR": 5,
+    "LCR": 4,
+    "PP": 4,
+    "reasons": {
+     "CwT": "The same cafe-style set of mugs, cake, teapot, cutlery and pastry plate fits the prompt well, with a spoon lying loose on the table.",
+     "OQR": "Objects are mostly recognisable, though the pink teapot, the cloth and the pastry are rough and partly blurred.",
+     "LCR": "Items cluster in the upper right and along the middle, leaving the left side sparse, so the layout is uneven.",
+     "PP": "The mugs and the jar are packed close together and some items seem to touch or overlap, so support and contact are not fully clear."
+    }
+   }
+  },
+  {
+   "n": 21,
+   "objects_per_m2": 18.75,
+   "covered_pct": 38.1,
+   "col_o_pct": 0.0,
+   "ss_pct": 100.0,
+   "dss_pct": 90.5,
+   "stacked": 3,
+   "judge": {
+    "CwT": 5,
+    "OQR": 5,
+    "LCR": 4,
+    "PP": 4,
+    "reasons": {
+     "CwT": "Adds a pie, a croissant on a plate and a fork to the mugs and creamer, a stronger cafe scene despite off-theme cactus, notebook and folder.",
+     "OQR": "Most objects are recognisable, though the coaster-like item and some small pieces are vague.",
+     "LCR": "The table is full, but the back-right corner is crowded with a vase, a jar and a cup while drinks stay scattered.",
+     "PP": "The vase, sugar jar and black cup look like they overlap each other, and the pie sits over the tray and clipboard edge."
+    }
+   },
+   "judge_haiku": {
+    "CwT": 6,
+    "OQR": 5,
+    "LCR": 5,
+    "PP": 5,
+    "reasons": {
+     "CwT": "Adds food items (a pie on a tray, a croissant-like item, a fork) that fit a cafe better than the other scenes in this batch.",
+     "OQR": "The grey tall vase and the pie-like items are less clearly identifiable, and the dark cup is ambiguous.",
+     "LCR": "There is more density and some food is grouped on the tray, but the grey vase and dark cup are placed without clear logic.",
+     "PP": "The tall grey vase and the dark cylinder look close to or resting on other objects, and some objects seem to sit awkwardly in the perspective view."
+    }
+   }
+  },
+  {
+   "n": 22,
+   "objects_per_m2": 19.64,
+   "covered_pct": 38.1,
+   "col_o_pct": 0.0,
+   "ss_pct": 100.0,
+   "dss_pct": 86.4,
+   "stacked": 4,
+   "judge": {
+    "CwT": 5,
+    "OQR": 5,
+    "LCR": 4,
+    "PP": 5,
+    "reasons": {
+     "CwT": "Mugs, creamer, cake, croissant, cutlery and a serving tray suit a cafe; the cactus, notebook, binder and large vase are off-theme.",
+     "OQR": "Most objects are well-formed and recognisable; the vase is oversized and the binder and green jar are ambiguous.",
+     "LCR": "The table is reasonably full with cutlery near the plates, but the grouping is loose and cluttered.",
+     "PP": "Objects stand upright and supported; the green jar sits very close to the dark mug, with possible contact."
+    }
+   },
+   "judge_haiku": {
+    "CwT": 3,
+    "OQR": 5,
+    "LCR": 3,
+    "PP": 6,
+    "reasons": {
+     "CwT": "Mugs and a plate suggest a cafe, but the table is sparse and lacks food or service items.",
+     "OQR": "Plate, candle, mugs and pink book are well formed and identifiable.",
+     "LCR": "Only a few items sit in one area, leaving most of the table empty.",
+     "PP": "Items rest flat on the surface with no floating or overlapping objects."
+    }
+   }
+  },
+  {
+   "n": 23,
+   "objects_per_m2": 20.54,
+   "covered_pct": 41.8,
+   "col_o_pct": 0.0,
+   "ss_pct": 100.0,
+   "dss_pct": 87.0,
+   "stacked": 4,
+   "judge": {
+    "CwT": 6,
+    "OQR": 5,
+    "LCR": 4,
+    "PP": 3,
+    "reasons": {
+     "CwT": "Teapot, mugs, creamer, cake, croissant, cutlery and a tray strongly evoke a cafe, though the cactus, notebook and binder are off-theme.",
+     "OQR": "Most items are recognisable, but the oversized vase and the ambiguous binder and jar shapes reduce clarity.",
+     "LCR": "The table is well filled, but crowded and somewhat random, with the large vase and cactus mixed among the tableware.",
+     "PP": "The teapot lies tipped on its side where it would not plausibly rest, and the green jar is crammed against the dark mug."
+    }
+   },
+   "judge_haiku": {
+    "CwT": 6,
+    "OQR": 4,
+    "LCR": 5,
+    "PP": 5,
+    "reasons": {
+     "CwT": "Same cafe spread of teapot, cake, pastries, cutlery and cups as the other dense scene.",
+     "OQR": "Objects are recognisable, with the same slightly odd green jug and grey vase.",
+     "LCR": "Dense but reasonably arranged, with related items such as pastries and cutlery near each other.",
+     "PP": "Objects rest on the table without obvious penetration or floating; some packing is tight."
+    }
+   }
+  },
+  {
+   "n": 24,
+   "objects_per_m2": 21.43,
+   "covered_pct": 42.5,
+   "col_o_pct": 0.0,
+   "ss_pct": 100.0,
+   "dss_pct": 87.5,
+   "stacked": 4,
+   "judge": {
+    "CwT": 6,
+    "OQR": 5,
+    "LCR": 4,
+    "PP": 5,
+    "reasons": {
+     "CwT": "Full cafe table with mugs, teapot, creamer, cake, cupcake, cookie plate and pie, though the cactus, candle and notebook are less typical.",
+     "OQR": "Most items are clearly recognisable (mugs, teapot, cake, fork, vase), but some like the pink folder and green container are ambiguous.",
+     "LCR": "Densely filled but scattered with little grouping; the large vase and cactus crowd the drinks and food, and the fork lies loose mid-table.",
+     "PP": "Objects mostly rest on the table, but the candle holder looks pressed into the cactus pot and the green jar and dark mug look to touch."
+    }
+   },
+   "judge_haiku": {
+    "CwT": 6,
+    "OQR": 5,
+    "LCR": 5,
+    "PP": 6,
+    "reasons": {
+     "CwT": "Many cafe items (mugs, teapot, cake, pastry plate, cutlery, notebook) fit a cafe table, though the notebook and cactus are less cafe-like.",
+     "OQR": "Most objects are recognisable (mugs, teapot, cake, fork), but the grey vase and the flat plate pastry are simplified and somewhat vague.",
+     "LCR": "Items are spread evenly across the table with little grouping; related pieces such as cups and cake are not clustered.",
+     "PP": "Objects appear to sit on the table surface with no floating, intersecting or hanging items."
+    }
+   }
+  },
+  {
+   "n": 25,
+   "objects_per_m2": 22.32,
+   "covered_pct": 43.6,
+   "col_o_pct": 0.0,
+   "ss_pct": 100.0,
+   "dss_pct": 88.0,
+   "stacked": 4,
+   "judge": {
+    "CwT": 5,
+    "OQR": 4,
+    "LCR": 3,
+    "PP": 3,
+    "reasons": {
+     "CwT": "A teapot, mugs, a creamer, a cake, a cupcake, a croissant and a fork fit a cafe well, but the cactus, candle, vase and notebook are extra clutter.",
+     "OQR": "Most items are recognisable, but the teapot is distorted and some small items are unclear.",
+     "LCR": "The table is crowded, with many items packed together and no clear place settings.",
+     "PP": "The teapot lies tilted on its side, and several objects look crowded into or against each other."
+    }
+   },
+   "judge_haiku": {
+    "CwT": 6,
+    "OQR": 5,
+    "LCR": 5,
+    "PP": 5,
+    "reasons": {
+     "CwT": "Teapot, cupcake, pastry, fork, cups and cake make a convincing cafe table, with a few non-cafe items like the grey vase.",
+     "OQR": "Most items are clear, but the teapot is blobby and the grey vase is plain.",
+     "LCR": "Items are fuller and grouped around the centre, with reasonable spacing and orientation.",
+     "PP": "The teapot seems to sit behind or against the pink mug, a slight overlap, though nothing floats."
+    }
+   }
+  },
+  {
+   "n": 26,
+   "objects_per_m2": 23.21,
+   "covered_pct": 44.7,
+   "col_o_pct": 0.0,
+   "ss_pct": 100.0,
+   "dss_pct": 88.5,
+   "stacked": 4,
+   "judge": {
+    "CwT": 5,
+    "OQR": 5,
+    "LCR": 3,
+    "PP": 3,
+    "reasons": {
+     "CwT": "Teapot, mugs, creamer, cake, cupcake, pastries, cutlery and a tray fit a cafe, though the cactus, candle, vase, notebook and green can are less fitting.",
+     "OQR": "Most items are recognisable (teapot, cake, cactus, mugs, fork), though some like the tray contents and small dishes are crude or unclear.",
+     "LCR": "Very crowded and haphazard, with mixed items jammed together and no coherent place settings.",
+     "PP": "The teapot appears tipped over near the back edge and the candlestick intersects the cactus pot."
+    }
+   },
+   "judge_haiku": {
+    "CwT": 6,
+    "OQR": 5,
+    "LCR": 4,
+    "PP": 4,
+    "reasons": {
+     "CwT": "Mugs, a cake, a teapot, a jug, cutlery, a plate of pastry and a cactus make a convincing cafe table, with a few items that fit less well.",
+     "OQR": "Most objects are recognisable, but the pink teapot, the cloth and some of the cake and pastry shapes are blurred or lumpy.",
+     "LCR": "The objects crowd the upper right and several sit tightly together, while the left side is sparse, so the arrangement is only partly natural.",
+     "PP": "Some objects appear to overlap or sit too close, such as the mugs against the teapot and the jar against the cactus, so contact is unclear."
+    }
+   }
+  },
+  {
+   "n": 27,
+   "objects_per_m2": 24.11,
+   "covered_pct": 45.4,
+   "col_o_pct": 0.0,
+   "ss_pct": 100.0,
+   "dss_pct": 88.9,
+   "stacked": 4,
+   "judge": {
+    "CwT": 5,
+    "OQR": 4,
+    "LCR": 2,
+    "PP": 3,
+    "reasons": {
+     "CwT": "There are many cafe items (teapot, mugs, creamer, cake, cupcake, croissant, bread), but also a cactus, a candle, a vase, a notebook and a can.",
+     "OQR": "Objects are mostly recognisable, but the teapot is distorted and a few items are hard to identify.",
+     "LCR": "The table is overcrowded, with items jammed together and no sensible grouping or place settings.",
+     "PP": "The teapot is toppled on its side, and objects such as the can and the tray look crammed into or against each other."
+    }
+   },
+   "judge_haiku": {
+    "CwT": 6,
+    "OQR": 5,
+    "LCR": 5,
+    "PP": 5,
+    "reasons": {
+     "CwT": "Teapot, pastry, cups, cake and a loaf make a convincing cafe table, with a few non-cafe items like the grey vase.",
+     "OQR": "Most items are clear, but the teapot is blobby and the grey vase and loaf are simplified.",
+     "LCR": "Items are fuller and grouped around the centre, with reasonable spacing.",
+     "PP": "The loaf lies close to the front-left edge and the teapot sits behind the pink mug, but nothing floats."
+    }
+   }
+  }
+ ]
+}

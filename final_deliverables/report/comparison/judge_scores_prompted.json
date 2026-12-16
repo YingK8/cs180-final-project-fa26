@@ -1,0 +1,258 @@
+{
+ "judge": "claude-opus-5-5",
+ "note": "18 tables x 2 methods, blind, cartoon renders, two views; ours generated from figure_prompts.json",
+ "scores": {
+  "tabletopgen__scene_8": {
+   "scene": "s00",
+   "OQR": 5,
+   "LCR": 3,
+   "PP": 2,
+   "reason": "The pliers, gloves, buckets and control box are recognisable, but the two cylinders are plain shapes, the workshop grouping is loose, and both buckets and the box hang well past the back edge of the table."
+  },
+  "ours__scene_10": {
+   "scene": "s01",
+   "OQR": 5,
+   "LCR": 5,
+   "PP": 5,
+   "reason": "A believable coffee-table cluster of a book stack with a jug on top, an upright book, a teapot, a candlestick and a vase, all on stable support, though it is tightly packed."
+  },
+  "tabletopgen__scene_9": {
+   "scene": "s02",
+   "OQR": 5,
+   "LCR": 4,
+   "PP": 5,
+   "reason": "Clean decor and gadget objects (vase, figurine, speaker, frame, candle, e-reader), all stably placed, but they are thinly scattered with little purposeful grouping."
+  },
+  "ours__scene_12": {
+   "scene": "s03",
+   "OQR": 4,
+   "LCR": 2,
+   "PP": 2,
+   "reason": "An overcrowded, random mix of jars, candles, a lamp and bottles with some objects intersecting, a dried plant lying off the left edge and a book overhanging the back edge."
+  },
+  "tabletopgen__scene_14": {
+   "scene": "s04",
+   "OQR": 5,
+   "LCR": 6,
+   "PP": 6,
+   "reason": "A coherent manicure set (nail lamp, polishes, soap dispenser, brush, file, pad) sensibly grouped and well spaced, with everything resting flat on the table."
+  },
+  "tabletopgen__scene_6": {
+   "scene": "s05",
+   "OQR": 5,
+   "LCR": 5,
+   "PP": 4,
+   "reason": "A plausible desk setup (laptop, mug, notebook, phone, pen, sticky notes), but the potted plant sits partly off the back corner of the table."
+  },
+  "tabletopgen__scene_4": {
+   "scene": "s30",
+   "OQR": 5,
+   "LCR": 5,
+   "PP": 6,
+   "reason": "A sensible bedside set (lamp, alarm clock, book, remote, small bottle) with recognisable objects and stable placement, though the clock and figurine are crowded behind the lamp."
+  },
+  "ours__scene_7": {
+   "scene": "s31",
+   "OQR": 5,
+   "LCR": 3,
+   "PP": 4,
+   "reason": "Objects are mostly recognisable, but the table is cluttered with a random mix of candlesticks, mugs and stacked books and objects balanced on top of them, with some crowding and doubtful stacking."
+  },
+  "ours__scene_16": {
+   "scene": "s32",
+   "OQR": 4,
+   "LCR": 2,
+   "PP": 2,
+   "reason": "Oversized bottles and jars swamp a tiny table, a green cylinder lies hanging off the edge and the knife block overhangs the side, so the scene is not plausible."
+  },
+  "tabletopgen__scene_3": {
+   "scene": "s33",
+   "OQR": 6,
+   "LCR": 4,
+   "PP": 6,
+   "reason": "Clean, well-formed tea-set objects that sit stably, but the table is sparse and the items are spread out without much grouping."
+  },
+  "ours__scene_11": {
+   "scene": "s34",
+   "OQR": 4,
+   "LCR": 2,
+   "PP": 3,
+   "reason": "Inconsistent scales (a huge can on a food processor, an oversized water dispenser) and a jumbled pile with items crowding into each other and overhanging the back edge."
+  },
+  "tabletopgen__scene_2": {
+   "scene": "s35",
+   "OQR": 5,
+   "LCR": 6,
+   "PP": 4,
+   "reason": "A coherent kitchen-prep layout with produce on a cutting board and utensils lined up, but the toaster is faceted, the bread overhangs the left edge and the pot and pan look like they intersect."
+  },
+  "tabletopgen__scene_13": {
+   "scene": "s24",
+   "OQR": 6,
+   "LCR": 5,
+   "PP": 6,
+   "reason": "Recognisable breakfast/kitchen items with a sensible cutting-board group, though the toaster, bottles and produce are a slightly odd mix pushed to the edges."
+  },
+  "tabletopgen__scene_15": {
+   "scene": "s25",
+   "OQR": 5,
+   "LCR": 3,
+   "PP": 3,
+   "reason": "Unrelated AV gadgets are scattered thinly across the table, and the turntable hangs off the back/left edge."
+  },
+  "tabletopgen__scene_10": {
+   "scene": "s26",
+   "OQR": 6,
+   "LCR": 5,
+   "PP": 5,
+   "reason": "Clean desk-lamp reading set on a round table with plausible grouping, but the glasses look awkwardly propped on the case in one view."
+  },
+  "tabletopgen__scene_7": {
+   "scene": "s27",
+   "OQR": 5,
+   "LCR": 3,
+   "PP": 6,
+   "reason": "Only five small objects sit far apart on a large table, so it looks sparse and ungrouped, though everything rests flat."
+  },
+  "tabletopgen__scene_18": {
+   "scene": "s28",
+   "OQR": 6,
+   "LCR": 5,
+   "PP": 6,
+   "reason": "Coherent study desk with lamp, open notebook, pen and cup; the alarm clock is tucked into the far corner and the table is somewhat underused."
+  },
+  "tabletopgen__scene_11": {
+   "scene": "s29",
+   "OQR": 6,
+   "LCR": 5,
+   "PP": 5,
+   "reason": "Recognisable camping gear in a sensible theme, but the stove crowds the mug and sits right at the back edge."
+  },
+  "tabletopgen__scene_5": {
+   "scene": "s18",
+   "OQR": 5,
+   "LCR": 4,
+   "PP": 4,
+   "reason": "The objects are clean and easy to recognise but sparse and loosely themed, and the monitor base hangs past the back edge, with the flashlight appearing to clip into the monitor stand."
+  },
+  "ours__scene_4": {
+   "scene": "s19",
+   "OQR": 5,
+   "LCR": 4,
+   "PP": 4,
+   "reason": "The candlesticks, cactus on books, clock and teapot are recognisable and form a decor cluster, but the many candlesticks are crowded together and the teapot sits at or over the table rim."
+  },
+  "ours__scene_1": {
+   "scene": "s20",
+   "OQR": 5,
+   "LCR": 3,
+   "PP": 3,
+   "reason": "Most desk items are recognisable, but the layout is a dense, scattered jumble, and several items (a pencil, a gold object, a grey box, the jar's box) overhang or sit off the back edge."
+  },
+  "ours__scene_5": {
+   "scene": "s21",
+   "OQR": 4,
+   "LCR": 2,
+   "PP": 2,
+   "reason": "The table is chaotic and overcrowded, with the lamp arm crossing other objects, while the picture frame, large book and camera body hang off the edges and some objects look partly malformed."
+  },
+  "ours__scene_3": {
+   "scene": "s22",
+   "OQR": 5,
+   "LCR": 4,
+   "PP": 3,
+   "reason": "The cups, candles, books and jar are well formed and loosely grouped, but a tall candlestick and a glass candle holder sit off the back edge, and a candle pierces the bowl on the books."
+  },
+  "ours__scene_9": {
+   "scene": "s23",
+   "OQR": 4,
+   "LCR": 3,
+   "PP": 2,
+   "reason": "The decor items are mostly recognisable but crowded, a frame is lying oddly, and a vase, a book, a candle holder and a grey object all hang well beyond the table edges."
+  },
+  "tabletopgen__scene_12": {
+   "scene": "s06",
+   "OQR": 5,
+   "LCR": 3,
+   "PP": 5,
+   "reason": "Seven clean, recognisable desk items, but they are scattered with no grouping, the doll and clock sit right at the back edge, and the lamp base touches a corner."
+  },
+  "ours__scene_15": {
+   "scene": "s07",
+   "OQR": 5,
+   "LCR": 3,
+   "PP": 3,
+   "reason": "The desk objects are recognisable, but monitors face odd directions and overlap a lamp and a flat panel, several keyboards are crowded together, and some items push past the edges."
+  },
+  "ours__scene_2": {
+   "scene": "s08",
+   "OQR": 5,
+   "LCR": 4,
+   "PP": 3,
+   "reason": "The produce and kitchen items read well and the kitchen theme holds together, but the jar-on-box stack sticks out past the back edge, the knife looks upright at the edge and the banana hangs over the front."
+  },
+  "ours__scene_13": {
+   "scene": "s09",
+   "OQR": 5,
+   "LCR": 4,
+   "PP": 4,
+   "reason": "A believable breakfast set with clear objects, but the knife looks like it stands upright, the utensils lie at the table edge, and the spatula hangs off the plate."
+  },
+  "ours__scene_14": {
+   "scene": "s10",
+   "OQR": 4,
+   "LCR": 3,
+   "PP": 3,
+   "reason": "Vanity items are stacked on boxes into a crowded jumble, one bottle sits off the table, the basket stack sticks out past the back edge, and a few objects are hard to identify."
+  },
+  "ours__scene_8": {
+   "scene": "s11",
+   "OQR": 5,
+   "LCR": 3,
+   "PP": 3,
+   "reason": "The jars and containers are recognisable but packed into a crowded pile, the basket overlaps a tray, and several jars stick out past the back edge."
+  },
+  "tabletopgen__scene_1": {
+   "scene": "s12",
+   "OQR": 6,
+   "LCR": 5,
+   "PP": 6,
+   "reason": "Model cars, paint bottles, magnifier, brush and case are clean and recognisable, laid out as a plausible hobby bench with sensible spacing and no visible collisions."
+  },
+  "tabletopgen__scene_16": {
+   "scene": "s13",
+   "OQR": 6,
+   "LCR": 3,
+   "PP": 5,
+   "reason": "Soap on dish, pump bottle, cup and comb are well formed, but four items on a large table make it sparse, and the comb looks oddly upright in one view."
+  },
+  "ours__scene_6": {
+   "scene": "s14",
+   "OQR": 5,
+   "LCR": 4,
+   "PP": 3,
+   "reason": "The desk objects are mostly recognisable, but the layout is crowded and differs between views, the lamp appears to overlap the pencil cup, and some items intersect or stack implausibly."
+  },
+  "tabletopgen__scene_17": {
+   "scene": "s15",
+   "OQR": 6,
+   "LCR": 3,
+   "PP": 4,
+   "reason": "The tea set and figurine are good quality, but the table is sparse with a stray remote that appears to touch or cross the teapot handle."
+  },
+  "ours__scene_17": {
+   "scene": "s16",
+   "OQR": 5,
+   "LCR": 4,
+   "PP": 3,
+   "reason": "Mugs, tray, cupcake and cookies are reasonable, but the arrangement is cluttered and the teapot and grey mug hang off the table edge."
+  },
+  "ours__scene_18": {
+   "scene": "s17",
+   "OQR": 5,
+   "LCR": 4,
+   "PP": 3,
+   "reason": "A rich office set with mostly recognisable items, but it is cluttered, the lamp base and a bag sit past the table edge, and several objects crowd or overlap each other."
+  }
+ }
+}
