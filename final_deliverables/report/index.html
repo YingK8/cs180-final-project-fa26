@@ -591,9 +591,11 @@ html.dark .page .polaroid { filter: invert(1) hue-rotate(180deg); }   /* a photo
 <!-- ============================================================ -->
 <h2>Motivation</h2>
 <div class="cols">
-  <p>Realistic 3D scenes are in growing demand, from interior design (IKEA Kreativ [9]) to robot training (NVIDIA Isaac GR00T [10]). Generating a scene requires deciding which object to add and <em>where to place it</em> among the objects already present. We study this placement problem on tabletops, whose objects are constrained more by physics than by semantics. They must lie within the table outline without intersecting and often rest on one another.</p>
-  <p>Prior methods for 3D scene generation generally suffer from slow inference or do not learn object placement end to end. Autoregressive transformers like ATISS [8] learn per-object placement end to end without diffusion, but to our knowledge have been evaluated only on room-scale furniture layouts (3D-FRONT). Fine-tuned large language models (LLMs) like MesaTask [3] require LLM-scale inference to output an entire tabletop layout as text. Training-free methods like TabletopGen [7] learn no placement model and need about 20 cloud GPT calls and 7 Hunyuan3D mesh jobs for a 7-object scene, so neither tabletop method runs on resource-limited hardware. Flow matching [1] learns the noise-to-data path by simulation-free regression and outperformed diffusion models on ImageNet in both likelihood and sample quality [1], yet it remains under-explored for scene generation. We therefore train a flow-matching model (9.4M parameters; 36 MB of weights) end to end for tabletop placement, with optional LLM guidance of the object classes. It generates a scene in about 12 s on a laptop CPU and peaks at about 340 MB of RAM.</p>
-  <p>We place objects autoregressively and check each new object against those already placed, which retains first-order feasibility while letting us control the object count of a scene and potentially extrapolate it beyond the dataset. Our method learns placement by deconstructing real tables from MesaTask [3], removing objects one at a time and training the model to predict the class and pose of the removed object from the remaining scene. The same model also stacks objects, because it treats the top of each placed object as a "mini tabletop" for the next object.</p>
+<p>Recent trends in interior design (IKEA Kreativ [9]) and robot training (NVIDIA Isaac GR00T [10]) reveal growing demand for generative 3D assets, yet generating realistic scenes in real-time remains difficult. Inspired by this, we study object placement on tabletops. Collected tabletop data is readily available, while their small size and less structured nature pose unique physical and semantic challenges that are less relevant for room-scale scenes.</p>
+
+<p>Prior methods for 3D scene generation generally suffer from slow inference or do not learn object placement end to end. Autoregressive transformers like ATISS [8] do learn per-object placement without diffusion. However, to our knowledge, they have been evaluated only on room-scale furniture layouts (3D-FRONT). Fine-tuned large language models (LLMs) like MesaTask [3] require LLM-scale inference to output an entire tabletop layout as text. Training-free methods like TabletopGen [7] learn no placement model and need about 20 cloud GPT calls and 7 Hunyuan3D mesh jobs for a 7-object scene, so neither tabletop method runs on resource-limited hardware. Flow matching [1] learns the noise-to-data path by simulation-free regression and outperformed diffusion models on ImageNet in both likelihood and sample quality, yet it remains underexplored for scene generation. We therefore train a flow-matching model (9.4M parameters; 36 MB of weights) end to end for tabletop placement, with optional LLM guidance of the object classes. It generates a scene in about 12 s on a laptop CPU and peaks at about 340 MB of RAM.</p>
+
+<p>We place objects autoregressively and check each new object against those already placed, which retains first-order feasibility while letting us control the object count of a scene and potentially extrapolate it beyond the dataset. Our method learns placement by deconstructing real tables from MesaTask [3], removing objects one at a time and training the model to predict the class and pose of the removed object from the remaining scene. The same model also stacks objects because it treats the top of each placed object as a "mini tabletop" for the next object.</p>
 </div>
 
 <!-- ============================================================ -->
@@ -988,7 +990,7 @@ html.dark .page .polaroid { filter: invert(1) hue-rotate(180deg); }   /* a photo
 
 <div class="cols">
   <p><b>Experiments.</b> We evaluate (A) generalisation across table shapes and themes, (B) the trade-off between density and quality, and (C) a comparison with TabletopGen [7].</p>
-  <p><b>Metrics.</b> We adopt TabletopGen's physical metrics [7] as percentages measured in simulation, namely coverage (cov.) as table area covered by objects, object collision rate (Col_O) as object pairs overlapping by more than 5 mm, support stability (SS) as objects whose centre lies over their support and dynamic settling stability (DSS) as objects that move less than 3 cm and rotate less than 30°. We also adopt its LLM-judged metrics scored 1 to 7 on consistency with text, object quality and recognisability, layout coherence and realism and physical plausibility.</p>
+  <p><b>Metrics.</b> We adopt TabletopGen's physical metrics [7] as percentages measured in simulation, namely coverage (cov.) as table area covered by objects, object collision rate (Col_O) as object pairs overlapping by more than 5 mm, support stability (SS) as objects whose centre lies over their support and dynamic settling stability (DSS) as objects that move less than 3 cm and rotate less than 30°. We also adopt its LLM-LLM-judged metrics scored 1 to 7 on consistency with text, object quality and recognisability, layout coherence and realism and physical plausibility.</p>
   <p><b>Judges.</b> TabletopGen used GPT-4o as its judge, while we use Claude (Opus 5.5). The judge sees shuffled, unlabelled front and perspective views of each scene and scores each criterion as an integer from 1 to 7.</p>
   <p><b>Evaluation data.</b> Our numbers are not directly comparable with TabletopGen's published results, as rerunning it requires paid image, mesh and LLM services. TabletopGen simulated in Isaac Sim 30 scenes generated from 30 unpublished text prompts. We simulate in MuJoCo [2] two sets, (i) the 18 scenes TabletopGen's authors released against our scenes generated on the same tables and (ii) 30 scenes generated from our own prompts in TabletopGen's category mix. The released scenes are author-selected and image-conditioned, so consistency with text is undefined. TabletopGen needs no training, while our model is trained on MesaTask [3].</p>
 </div>
@@ -2250,7 +2252,7 @@ L 28.275 12.822773
     </g>
    </g>
    <g id="text_27">
-    <text style="font-size: 9.75px; font-family: inherit; text-anchor: start" x="36.075" y="16.235273" transform="rotate(-0 36.075 16.235273)">ours (4 scenes)</text>
+    <text style="font-size: 9.75px; font-family: inherit; text-anchor: start" x="36.075" y="16.235273" transform="rotate(-0 36.075 16.235273)">Ours (4 scenes)</text>
    </g>
    <g id="line2d_46">
     <path d="M 8.775 25.062832 
@@ -2306,7 +2308,7 @@ L 28.275 25.062832
   </div>
 </div>
 <div class="cols" style="margin: 0 0 3rem">
-  <p>Third, we measure how judged quality changes with object count. We generate one scene for four additional prompts ("cafe", "office", "bathroom" and "kitchen") on the rectangular table and keep its first n objects for 10 values of n from 2 to 27, settling each partial scene separately. Our local rerun of TabletopGen completed no scene (Results C), so its rows use the first 2, 4 and 6 objects of 6 released scenes. Its placement order is not released, so we reconstruct it from its stated rule that larger objects and supports come first. Claude (Opus 5.5) scores all 58 partial scenes blind and in shuffled order against each scene's full prompt (Fig. 7).</p>
+  <p>Third, we measure how LLM-judged quality changes with object count. We generate one scene for four additional prompts ("cafe", "office", "bathroom" and "kitchen") on the rectangular table and keep its first n objects for 10 values of n from 2 to 27, settling each partial scene separately. Our local rerun of TabletopGen completed no scene (Results C), so its rows use the first 2, 4 and 6 objects of 6 released scenes. Its placement order is not released, so we reconstruct it from its stated rule that larger objects and supports come first. Claude (Opus 5.5) scores all 58 partial scenes blind and in shuffled order against each scene's full prompt (Fig. 7).</p>
   <p>Because every partial scene is judged against its full prompt, consistency with text rises with n by construction, from 2.0 at n = 2 to 5.5 at n = 12 for ours. Physical plausibility falls from 6.0 at n = 4 to 3.3 at n = 27. The mean of the four scores peaks at 5.1 at n = 12 (Table III), which we take as the practical limit. With 4 and 6 scenes per point, our mean scores and TabletopGen's at n = 2 to 6 differ by at most 0.15, which these samples cannot resolve.</p>
 </div>
 <h3>C. Comparison with TabletopGen</h3>
@@ -2315,7 +2317,7 @@ L 28.275 25.062832
 <div class="cols tables under" style="margin: 3rem 0">
 <div>
   <table class="even">
-    <caption>Occupancy, stability and runtime; ours vs. TabletopGen [7]</caption>
+    <caption>Occupancy, stability and runtime; Ours vs. TabletopGen [7]</caption>
     <thead><tr><th>method</th><th>tables</th><th>objects</th><th>cov. %</th><th>DSS % ↑</th><th>s / table ↓</th></tr></thead>
     <tbody>
       <tr><td>TabletopGen [7]</td><td>18</td><td>7.2</td><td>21.7</td><td>94.6</td><td>not stated</td></tr>
