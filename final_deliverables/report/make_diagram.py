@@ -307,7 +307,7 @@ def encoder(standalone):
              + text(204, 589, 'concat', 'start', 'sm') + text(204, 601, '(64+2+n+1) × 256', 'start', 'q sm') + '</g>')
     s.append(text(62, 445, '6×', 'end', 'bold') + text(62, 459, 'in series', 'end', 'q sm'))
     s.append(box(100, 534, 180, 22, 'norm', [('LayerNorm', '')], *LN))
-    s.append(box(100, 472, 180, 42, 'attn', [('Multi-Head (h = 8)', ''), ('Self-Attention', ''), ('W_Q X̃ · W_K X̃ · W_V X̃', 'xs')], *SELF, under=heads_stack(100, 472, 180, 42), group=' mha', pic=SELF_PIC))
+    s.append(box(100, 472, 180, 42, 'attn', [('Multi-Head (h = 8)', ''), ('Self-Attention', ''), ('W_Q X̃ · W_K X̃ · W_V X̃', 'xs')], *SELF, under=heads_stack(100, 472, 180, 42), group=' mha', pic=ENC_ATT_PIC))
     s.append(wire((190, 534), (190, 515)) + text(198, 532, 'X̃: 256×N', 'start', 'q xs'))
     s.append(text(182, 466, 'B×N×256', 'end', 'q xs') + wire((190, 472), (190, 467)) + oplus(190, 458, *RES_E1) + wire((190, 450), (190, 437)))
     s.append(box(100, 414, 180, 22, 'norm', [('LayerNorm', '')], *LN))
@@ -394,7 +394,7 @@ def decoder(standalone):
     s.append(box(780, 450, 180, 22, 'norm', [('LayerNorm', '')], *LN))
     s.append(box(780, 396, 180, 42, 'attn', [('Multi-Head (h = 8)', ''), ('Cross-Attention', ''), ('', 'xs')],
                  'ỹ: the normalised placement token; H: the encoder tokens, one per column; A_h: head h’s weights over them.',
-                 r'Q=W_Q\tilde y\quad(256\times1);\quad K=W_KH;\quad V=W_VH\quad(\text{each }256\times N);\quad A_h=\mathrm{softmax}(K_h^{\top}Q_h/\sqrt{32})\quad(N\times1);\quad \mathrm{out}=W_O\,[V_1A_1;\dots;V_8A_8]\quad(256\times1)', under=heads_stack(780, 396, 180, 42), group=' mha', pic=CROSS_PIC))
+                 r'Q=W_Q\tilde y\quad(256\times1);\quad K=W_KH;\quad V=W_VH\quad(\text{each }256\times N);\quad A_h=\mathrm{softmax}(K_h^{\top}Q_h/\sqrt{32})\quad(N\times1);\quad \mathrm{out}=W_O\,[V_1A_1;\dots;V_8A_8]\quad(256\times1)', under=heads_stack(780, 396, 180, 42), group=' mha', pic=DEC_ATT_PIC))
     s.append(wire((870, 450), (870, 439)) + text(878, 448, 'ỹ', 'start', 'q xs'))
     s.append(text(880, 391, 'B×1×256', 'start', 'q xs') + wire((870, 396), (870, 391)) + oplus(870, 382, *RES_D[1]) + wire((870, 374), (870, 367)))
     s.append(box(780, 344, 180, 22, 'norm', [('LayerNorm', '')], *LN))
@@ -458,7 +458,7 @@ def attention_figures():
             out.append(f'<path d="M{gx0:.1f},{y0 + cell + 19} H{gx1 - 0.6:.1f}" class="ln"/>')
     legend = ('<text x="0" y="296" class="q xs">rows = queries; columns = keys, in the order outline (64), source, type,</text>'
               f'<text x="0" y="308" class="q xs">objects ({k}), query; darker = more weight</text>')
-    enc_svg = f'<svg class="diagram" viewBox="-4 -4 472 318" role="img" aria-label="Self-attention per head">{"".join(out)}{legend}</svg>'
+    enc_svg = f'<svg viewBox="-4 -4 472 318" role="img" aria-label="Self-attention per head" style="width:401px;height:270px">{"".join(out)}{legend}</svg>'
 
     pts, objs = a['outline'], a['objects']
     xs, ys = [p[0] for p in pts], [p[1] for p in pts]
@@ -487,7 +487,7 @@ def attention_figures():
     y = 2 * (H + 50) + 6
     legend = (f'<text x="4" y="{y:.0f}" class="q xs">darker = more weight (scaled per head); boxes = the 3 placed objects;</text>'
               f'<text x="4" y="{y + 12:.0f}" class="q xs"><tspan fill="#B5532F">✕</tspan> = where this draw puts the soap dispenser</text>')
-    dec_svg = f'<svg class="diagram" viewBox="0 0 472 {y + 18:.0f}" role="img" aria-label="Cross-attention per head">{"".join(out)}{legend}</svg>'
+    dec_svg = f'<svg viewBox="0 0 472 {y + 18:.0f}" role="img" aria-label="Cross-attention per head" style="width:401px;height:{(y + 18) * 0.85:.0f}px">{"".join(out)}{legend}</svg>'
     return enc_svg, dec_svg
 
 
@@ -520,6 +520,17 @@ def noisy_figure():
     return f'<svg class="diagram" viewBox="-16 0 {76 + 5 * (w + 6)} {h + 20:.0f}" role="img" aria-label="Noisy placement over flow time">{"".join(out)}</svg>'
 
 
+# the multi-head blocks' hover cards: the block's mini diagram beside its real per-head attention and a note
+ENC_ATT, DEC_ATT = attention_figures()
+ENC_ATT_PIC = (f'<div class="att">{SELF_PIC}<div>{ENC_ATT}<div class="note">Each square is one head’s A<sub>h</sub> in the last '
+               'encoder layer, from real weights. Row i is a token asking, column j is a token being read, and each row sums to 1. '
+               'Vertical stripes mean every token reads the same few tokens; a dark block on the diagonal means neighbouring outline '
+               'points read each other.</div></div></div>')
+DEC_ATT_PIC = (f'<div class="att">{CROSS_PIC}<div>{DEC_ATT}<div class="note">Where the placement token looks in the last decoder '
+               'layer at t = 0.5, from real weights, one panel per head. Head 3 puts 0.30 on the toothbrush holder; the others mostly '
+               'read the outline.</div></div></div>')
+
+
 def svg(view, label, body):
     return f'<svg class="diagram" viewBox="{view}" role="img" aria-label="{label}">{body}</svg>'
 
@@ -532,9 +543,7 @@ DEC = svg('640 14 430 780', 'Pose decoder', decoder(True))
 
 if __name__ == '__main__':
     page = PAGE.read_text()
-    ENC_ATT, DEC_ATT = attention_figures()
-    for name, new in [('Full architecture', FIG2), ('Scene encoder', ENC), ('Class and support heads', HEADS), ('Pose decoder', DEC),
-                      ('Self-attention per head', ENC_ATT), ('Cross-attention per head', DEC_ATT)]:
+    for name, new in [('Full architecture', FIG2), ('Scene encoder', ENC), ('Class and support heads', HEADS), ('Pose decoder', DEC)]:
         page, k = re.subn(rf'<svg class="diagram" viewBox="[^"]*" role="img" aria-label="{re.escape(name)}[^"]*">.*?</svg>',
                           lambda _: new, page, count=1, flags=re.S)
         assert k == 1, f'no diagram svg labelled {name!r} in index.html'

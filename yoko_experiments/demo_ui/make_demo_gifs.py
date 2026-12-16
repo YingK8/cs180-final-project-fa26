@@ -22,15 +22,17 @@ import sys
 import tempfile
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from collections import defaultdict
 from dataclasses import replace
 from pathlib import Path
 from types import SimpleNamespace
-from urllib.parse import parse_qs, urlparse
+from urllib.parse import parse_qs, unquote, urlparse
 
 import numpy as np
 from PIL import Image
 
-HERE = Path(__file__).resolve().parent
+# the demo page and its app. DEMO_UI: another copy of that folder (the report's Fig. 4 was drawn by a copy with a restyled page)
+HERE = Path(os.environ.get('DEMO_UI') or Path(__file__).resolve().parents[2] / 'final_deliverables' / 'demo_ui').resolve()
 sys.path.insert(0, str(HERE))
 import app as A  # noqa: E402
 import explain as X  # noqa: E402
@@ -249,7 +251,9 @@ REPLAY = '''<script>
     const frame = async gif => {
       __advance(dt); await settle()
       track(__clock)                                               // draws; copied before anything else runs
-      pen.fillStyle = '#fff'; pen.fillRect(0, 0, sheet.width, sheet.height); pen.drawImage($('live'), 0, 0, sheet.width, sheet.height)
+      pen.clearRect(0, 0, sheet.width, sheet.height)
+      if (!scene.alpha) { pen.fillStyle = '#fff'; pen.fillRect(0, 0, sheet.width, sheet.height) }   // alpha: the paper stays clear, as the page draws it
+      pen.drawImage($('live'), 0, 0, sheet.width, sheet.height)
       const picture = await new Promise(done => sheet.toBlob(done, 'image/png'))
       await say(`/frame?gif=${gif}&i=${count[gif]++}`, picture)
     }
@@ -274,12 +278,16 @@ REPLAY = '''<script>
 </script>'''
 
 
-def render_gifs(app, scene, out, name):
-    """Replay the scene in the page (headless Firefox) and write <name>_build.gif and <name>_spin.gif into out."""
+def render_gifs(app, scene, out, name, replay=REPLAY, mesh_bytes=None, frames_dir=None):
+    """Replay the scene in the page (headless Firefox) and write <name>_build.gif and <name>_spin.gif into out.
+    replay: the script that drives the page. mesh_bytes(uid): a model's GLB, the app's library by default. frames_dir:
+    write the frames as they are instead (PNG, with their alpha if scene['alpha']) to
+    frames_dir/<name>/{build,spin}/0000.png ..., what report/bake_native.py and report/make_stills.py read."""
+    mesh_bytes = mesh_bytes or app.mesh_file
     page = (HERE / 'index.html').read_text()
     assert '<body>' in page and '</body>' in page
-    page = page.replace('<body>', '<body>' + CLOCK, 1).replace('</body>', REPLAY + '<iframe src="/hold" hidden></iframe></body>', 1)
-    frames, done, said = {'build': {}, 'spin': {}}, threading.Event(), []
+    page = page.replace('<body>', '<body>' + ('<script>window.DARK_TABLE = true</script>' if scene.get('dark_table') else '') + CLOCK, 1).replace('</body>', replay + '<iframe src="/hold" hidden></iframe></body>', 1)
+    frames, done, said = defaultdict(dict, build={}, spin={}), threading.Event(), []   # a replay may post other kinds too
 
     class Handler(BaseHTTPRequestHandler):
         def reply(self, body, kind='application/json', status=200):
@@ -300,7 +308,7 @@ def render_gifs(app, scene, out, name):
                 done.wait(1800)
                 return self.reply(b'ok', 'text/html')
             if path.startswith('/mesh/') and path.endswith('.glb'):
-                return self.reply(app.mesh_file(path[len('/mesh/'):-len('.glb')]), 'model/gltf-binary')
+                return self.reply(mesh_bytes(unquote(path[len('/mesh/'):-len('.glb')])), 'model/gltf-binary')
             if path == '/fonts/Penlore.otf':
                 return self.reply((HERE / 'fonts' / 'Penlore.otf').read_bytes(), 'font/otf')
             self.reply({'error': 'not here'}, status=404)
@@ -333,6 +341,13 @@ def render_gifs(app, scene, out, name):
         server.shutdown()
     if not said or said[0] != 'ok':
         raise RuntimeError(f'the page did not finish the replay: {said[0] if said else "no word from it"}')
+    if frames_dir:
+        for kind, pictures in frames.items():
+            folder = Path(frames_dir) / name / kind
+            folder.mkdir(parents=True, exist_ok=True)
+            for i in sorted(pictures):
+                (folder / f'{i:04d}.png').write_bytes(pictures[i])
+        return [(Path(frames_dir) / name / kind, len(pictures)) for kind, pictures in frames.items()]
     written = []
     final = out / f'{name}_final.png'                            # the finished scene, as one picture
     Image.open(io.BytesIO(frames['build'][max(frames['build'])])).convert('RGB').save(final)

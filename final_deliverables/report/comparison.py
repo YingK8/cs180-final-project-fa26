@@ -2,7 +2,7 @@
 
 Run in the repository, after `git fetch`:
     python3 final_deliverables/report/comparison.py             the numbers
-    python3 final_deliverables/report/comparison.py pictures    comparison/*.png, the figure's renders without background (needs Pillow)
+The figure's videos and pictures (comparison/) come from comparison_renders.py.
 
 DSS here is the share of objects that move less than 3 cm and turn less than 30 degrees in 5 s of MuJoCo, starting
 from each method's finished scene. The 100% in final_deliverables/baselines/results.md is not comparable: it starts
@@ -11,7 +11,6 @@ from our scenes after they had already settled for 5 s, and real MesaTask tables
 import json
 import math
 import subprocess
-import sys
 from pathlib import Path
 
 TWO_PHASE = 'origin/two-phase-baselines:final_deliverables/baselines'
@@ -37,24 +36,6 @@ def fullness(scenes):
     covered = [sum(b[3] * b[4] for b, s in zip(d['boxes'], d['supports']) if s < 0) / area(d['table_outline']) for d in scenes]
     return sum(len(d['boxes']) for d in scenes) / len(scenes), 100 * sum(covered) / len(scenes)
 
-
-def pictures(scenes=(3, 9, 10)):
-    from PIL import Image, ImageChops, ImageDraw, ImageFilter
-    here = Path(__file__).resolve().parent
-    (here / 'comparison').mkdir(exist_ok=True)
-    for i in scenes:
-        for method, name in (('matched_phase1', 'ours'), ('tabletopgen', 'tabletopgen')):
-            im = Image.open(here.parent / f'baselines/renders/{method}__scene_{i}_perspective.png').convert('RGB')
-            filled = im.copy()
-            ImageDraw.floodfill(filled, (0, 0), (255, 0, 255), thresh=12)   # only the white joined to the corner, not white objects
-            background = ImageChops.difference(filled, im).convert('L').point(lambda v: 255 if v else 0)
-            edge = background.filter(ImageFilter.MaxFilter(3)).filter(ImageFilter.GaussianBlur(0.7))
-            im.putalpha(ImageChops.invert(edge))
-            im.crop((90, 20, 555, 450)).save(here / f'comparison/{name}_{i}.png', optimize=True)   # one crop for all: same scale
-
-
-if sys.argv[1:] == ['pictures']:
-    sys.exit(pictures())
 
 matched = [load(f'{TWO_PHASE}/scenes/matched_phase1/scene_{i}.json') for i in range(1, 19)]
 prompts = [load(f'{TWO_PHASE}/scenes/all_data_phase1/p{i:02d}.json') for i in range(30)]

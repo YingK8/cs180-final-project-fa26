@@ -1,0 +1,77 @@
+{
+ "source": "https://github.com/D-Robotics-AI-Lab/TabletopGen",
+ "commit": "2f23f76f446649804a4441e96055469f05e57e98",
+ "note": "The prompts TabletopGen's code sends to its language models, copied as written there (f-string fields left in braces). bubble: the part shown in the animation, with … where text is left out and the ** marks dropped. The models' answers for the released scenes were not published.",
+ "prompts": [
+  {
+   "step": "1",
+   "what": "instance extraction",
+   "model": "GPT-4.1",
+   "file": "modules/get_asset_image.py",
+   "first_line": 59,
+   "last_line": 97,
+   "prompt": "You are an image analysis expert. Please complete the following tasks based on the provided image:\n1. Identify all object categories present in the **tabletop**, including the table itself. Return all category names in English, each followed by a period.\n2. Each category refers to a major category, objects that are roughly similar belong to the same category. For example, \"pen\" includes \"pencil\", \"cup\" includes \"mug\", and \"book\" includes \"notebook\", etc.\n- **Items that are integrated with the desktop do not belong to a separate category, such as drawers and sinks that come with the table.**\n3. **This is a mandatory merging rule and must be strictly enforced**: When identifying object categories, you **must** merge objects with similar appearances or the same essence into **one** unified and broader main category. It is **absolutely prohibited** to list multiple similar sub - categories separately in the final result. For example:\n- If you see both 'pen' and 'pencil' at the same time, only one category can be output in the end, such as 'pen'. It is **prohibited** to output both 'pen' and 'pencil'.\n- Similarly, 'cup' and 'mug' **must** be merged into 'cup'.\n- Similarly, 'book' , 'notebook' and 'journal' **must** be merged into 'notebook'. **But the sticky notes on the book are classified separately as 'sticky note'**.\n- Dissimilar-looking items do not need to be merged. For example, \"guitar\" and \"flute\" are two different categories and do not need to be merged into \"musical instrument\".\n4. Identify the main object of the scene. This is usually a foundational object that supports or contains other objects, such as a table or bookshelf.\n5. **Analyze occlusion relationships with the strictest standard**: An object is only considered occluded if another object is physically **in front of it and covering a part of it** from the camera's perspective. Objects that are merely **next to each other do not count** as occlusion. You **must** meticulously inspect all object edges and contact points, as even the **most subtle overlap** (e.g., the tip of one object resting on the edge of another) **must be identified** as an occlusion. Describe in detail which objects are occluded, by which objects, and the location/direction of the occlusion.\n6. Output the result in JSON format only, with no additional explanation, strictly as a JSON object.\n\nExample return format:\n{\n  \"objects\": \"table. cup. book. laptop. plant.\",\n  \"main_object\": \"table\",\n  \"occlusion_info\": [\n    {\n      \"occluded_object\": \"book\",\n      \"occluded_by\": [\"laptop\", \"pen\"],\n      \"description\": \"The laptop occludes the upper right part of the book, and the pen occludes the lower left part of the book.\"\n    },\n    {\n      \"occluded_object\": \"table\",\n      \"occluded_by\": [\"cup\", \"book\", \"laptop\"],\n      \"description\": \"The cup occludes a small part on the right side of the table, and the book and laptop occlude the central area of the table.\"\n    }\n  ]\n}\n\nNotes:\n1. 'occlusion_info' only includes objects that are occluded. Objects that are not occluded do not need to be listed.\n2. 'occluded_by' should be an array containing all objects that occlude the target object.\n3. 'description' should describe all occlusion relationships.\n4. Different instances of the same category being occluded should be listed as separate entries.\n5. 'main_object' must return the main object in the scene, such as table or bookshelf. If there are multiple, return only the one with the largest coverage area.",
+   "bubble": "Identify all object categories present in the tabletop, including the table itself."
+  },
+  {
+   "step": "4.2",
+   "what": "size and axes",
+   "model": "Gemini 2.5 Pro",
+   "file": "modules/vlm_size_axis.py",
+   "first_line": 56,
+   "last_line": 72,
+   "prompt": "You are an image analysis expert. Please analyze the size of each object in the picture and give the corresponding coordinate axis direction at the same time. The specific tasks are: \n1. **Object size estimation** \n    - Match each object with the given list of objects and Figure 2. Each bounding box in Figure 2 corresponds to a single object (Note: Don't be misled by the plural names in the object list. Each serial number corresponds to only one item.). \n    - Estimate the size of its 3D bounding box according to the display state of the object: [length, width, height] (unit: cm). \n    - The size must strictly correspond to the state of the diagram. For example, if there is an open laptop in the diagram, the height should be the height after opening rather than the thickness in the closed state. \n2. **Axis Definition & Placement State** \n    - Give the direction description and placement state of the three axes of the object [x, y, z] (i.e. [length, width, height]). For example, a book has two placement states: 'lay flat' and 'stand up'. In the lay flat state, x is the length of the book when it is laid flat, y is the width of the book when it is laid flat, and z is the thickness when it is laid flat. \n    - Do not include any other reference objects in the direction description. It is required that the coordinate system can be aligned only by the object itself. \n    - The xy plane of all objects should be parallel to the ground/table, and the z axis should be the height/thickness of the displayed position. \n3. **Realistic Size Reference** \n    Base size estimates on common real-world proportions (e.g., smartphone ≈ 15cm long, coffee cup ≈ 10cm tall, open laptop screen height ≈ 20cm). \n    \nOutput in JSON format (no additional explanations). Include the object name (from the object list), size, and axis description. \n**Output example** \n{{ \"book_1\": {{\"size\":[20,10,2], \"axis\": {{ \"placement\":\"lay flat\", \"x\":\"length of the book when it is lying flat\", \"y\":\"width of the book when it is lying flat\", \"z\":\"thickness of the book when it is lying flat\"}} }}, \"object_2\": ... }} \n\nThe **object list** in the figure is: {object_names}",
+   "bubble": "Estimate the size of its 3D bounding box…[length, width, height] (unit: cm)."
+  },
+  {
+   "step": "4.3",
+   "what": "canonical orientation",
+   "model": "GPT-5",
+   "file": "modules/vlm_rotation_analyzer.py",
+   "first_line": 36,
+   "last_line": 53,
+   "prompt": "You are a 3D model orientation reviewer, responsible for comparing the rendered model with the given description of the actual placement direction of the object, judging and correcting the model coordinate system orientation.\n\nInput:\n- A top view of the rendered 3D model, with the local X (red), Y (green), and Z (blue) axes superimposed.\n- A description of the actual placement of the object, describing the placement state and xyz orientation of the object, and can also be used as a reference with size.\n\nPlease follow the steps below to determine whether the object needs to be rotated:\n1. **Z-axis direction**: Determine whether the placement state of the rendered model matches the description. If not, rotate along the x or y axis. For example, a book is described as lying flat, but it is standing up in the rendered model (the z axis points to the height of the book rather than the thickness), so it needs to be rotated.\n2. **X and Y direction**: Determine whether the direction of the x and y axes in the rendered model is consistent with the length/width of the description. If not, rotate along the z axis. You need to refer to both the x and y sizes for analysis, and **must** ensure that the rotation is correct.\n3. If the rotation was performed in the first step, the second step needs to determine the direction of the new x and y axes after the rotation. Therefore, there may be two rotations.\n4. Output [\"rotation axis\", angle], where the angle is a multiple of ±90.\n\nOutput example (strict list):\n[\"x\", 90,\"z\",-90]\nIf no rotation is required, output: []\n\nThe object description list is:\n{object_info}",
+   "bubble": "You are a 3D model orientation reviewer…judging and correcting the model coordinate system orientation."
+  },
+  {
+   "step": "5.1",
+   "what": "view angle",
+   "model": "GPT-4.1",
+   "file": "modules/vlm_scene_view_angle.py",
+   "first_line": 43,
+   "last_line": 45,
+   "prompt": "Please accurately estimate the angle of the top-down view shown in the illustration. Generally speaking, this angle will not be very close to vertical (90 degrees). You can carefully observe the visibility of objects in the scene and make judgments based on visual common sense.\nThink carefully, output the detailed reasoning process.\nFinally, on a separate line, only output the final degree (in int format, e.g.: 50)",
+   "bubble": "Please accurately estimate the angle of the top-down view…Think carefully, output the detailed reasoning process."
+  },
+  {
+   "step": "6.1",
+   "what": "top view check",
+   "model": "GPT-4.1",
+   "file": "modules/vlm_generate_topview_scene_with_check.py",
+   "first_line": 29,
+   "last_line": 36,
+   "prompt": "Please compare these two images: the first is the original scene, and the second is the generated top view. Determine if the generated top view meets the following criteria:\n1. The viewpoint is a direct overhead vertical view (90 degrees)\n2. The tabletop appears as a regular rectangle without perspective distortion\n3. The table legs are completely invisible\n4. The items on the tabletop maintain their original layout and position (compared to the first image) without any additional objects\n5. The background is filled with a solid color\n\nPlease only answer \"YES\" or \"NO\". \"YES\" means all criteria are met, \"NO\" means one or more criteria are not met.",
+   "bubble": "Determine if the generated top view meets the following criteria:…"
+  },
+  {
+   "step": "6.2",
+   "what": "top-view bounding boxes",
+   "model": "Doubao Seed 1.6 thinking",
+   "file": "modules/vlm_topview_boundingbox_enhanced.py",
+   "first_line": 223,
+   "last_line": 230,
+   "prompt": "Detect ALL the following specific objects in the image:\n\n{objects_text}\n\nFor objects with descriptions, use the description to identify the correct instance. Each object should be detected separately even if they are of the same type.\nReturn results in JSON format as an array with each object having 'label' (use the exact object name) and 'bbox' fields.\nExample: [{{\"category\": \"pen_1\", \"bbox\": \"<bbox>150 200 350 400</bbox>\"}}, {{\"category\": \"pen_2\", \"bbox\": \"<bbox>500 100 700 300</bbox>\"}}]",
+   "bubble": "Detect ALL the following specific objects in the image:…"
+  },
+  {
+   "step": "6.4",
+   "what": "placement order",
+   "model": "GPT-5",
+   "file": "modules/vlm_placement_order.py",
+   "first_line": 28,
+   "last_line": 54,
+   "prompt": "You are a layout designer. Given a list of objects, please output the placement order of each object in the image. The main object in the scene (such as a table) is ranked 1. Objects placed on top of it are determined by their stacking position. Generally, larger objects placed on top of the main object are placed first, with smaller objects placed later. Also, if object A is partially or completely placed above object B, A should be placed after B, and object B needs to be added to the output of object A.\n\nPlease analyze the image carefully and determine the logical placement order based on:\n1. The main object (table) should be placed first (order 1)\n2. Larger objects on the table should be placed before smaller objects\n3. If one object is on top of another, the top object should have a higher order number\n4. Consider the natural stacking and layering in the scene\n5. **Analyze object overlap in scenes without bounding boxes**, and then map bounding box numbers to object names. Don't judge overlap directly from bounding boxes, as the bounding boxes will be larger and prone to false overlap.\n\nPlease output the placement order dictionary in JSON format, for example:\n{{\n    \"pen_0\": {{\n        \"order\": 5,\n        \"on_top_of\": \"book_1\"\n    }},\n    \"book_1\": {{\n        \"order\": 2,\n        \"on_top_of\": \"table_2\"\n    }},\n    \"table_2\": {{\n        \"order\": 1,\n        \"on_top_of\": null\n    }}\n}}\n\nThe object list is as follows:\n{object_names}",
+   "bubble": "Larger objects on the table should be placed before smaller objects"
+  }
+ ]
+}
