@@ -1,0 +1,489 @@
+{
+ "judge": "Claude Opus 5.5, one fresh subagent per batch of 6 shuffled scenes, with judge_prompt.md from two-phase-baselines; 2026-12-15",
+ "pictures": "baselines/renders/<name>_front.png and <name>_perspective.png; matched_phase1 is ours, before physics",
+ "note": "\"first\" holds the reported scores. \"second\" scores 12 random scenes again, only to check consistency.",
+ "first": {
+  "matched_phase1__scene_1": {
+   "OQR": 4,
+   "LCR": 3,
+   "PP": 3,
+   "reasons": {
+    "OQR": "Cactus, candles, vase, cap and remote are recognizable, but the large mottled egg shape with a grey lump is unidentifiable and the grey bowl is crude.",
+    "LCR": "Decorative items are loosely together, but the huge egg shape dominates and the cap, phone and remote do not form a sensible arrangement.",
+    "PP": "The grey object passes into the large egg shape, which balances on its tip over a small candle, and a candle sits awkwardly on the grey bowl."
+   }
+  },
+  "matched_phase1__scene_2": {
+   "OQR": 5,
+   "LCR": 4,
+   "PP": 2,
+   "reasons": {
+    "OQR": "The tureen, cooking pot, covered jar, goblet and garlic are recognisable and mostly detailed, while the small dark object and the wooden box are ambiguous.",
+    "LCR": "The cookware and garlic share a rustic kitchen theme, but the large vessels are crammed together on the left and a stray item sits outside the arrangement.",
+    "PP": "A small dark object clearly floats in the air above the back of the table, and the pot and tureen are nearly colliding."
+   }
+  },
+  "matched_phase1__scene_3": {
+   "OQR": 4,
+   "LCR": 4,
+   "PP": 5,
+   "reasons": {
+    "OQR": "Book, wine bottle, goblets, pear and candle are clear, but the black item at the right edge is unidentifiable and the tall cup, rough clay pots and grey plant are crude.",
+    "LCR": "Drinkware is loosely grouped near the bottle and books are stacked at one end, but the mix of clay pots, vases, pear and books is scattered with no clear purpose.",
+    "PP": "Objects mostly rest on the table and the bowl on the book is supported, though the book sits unevenly over the notebooks and the centre items are very tightly packed."
+   }
+  },
+  "matched_phase1__scene_4": {
+   "OQR": 5,
+   "LCR": 4,
+   "PP": 6,
+   "reasons": {
+    "OQR": "Candles, apples, lemon, tomato and can are clearly recognisable, but the large brown wooden block is hard to identify.",
+    "LCR": "The fruit is loosely clustered near the can, but the two candles are separated and the big block and empty front area make the arrangement feel arbitrary.",
+    "PP": "Objects rest stably on the table with no clear overlaps or overhang, though the can, tomato and lemon are very close together."
+   }
+  },
+  "matched_phase1__scene_5": {
+   "OQR": 4,
+   "LCR": 2,
+   "PP": 3,
+   "reasons": {
+    "OQR": "The monitor, apple, mug and calculator are recognisable, but the lamp is crude, the bread-like item is lumpy and several small pieces are hard to identify.",
+    "LCR": "A huge monitor stands at the front and blocks the lamp, plate, mug and calendar behind it, while small items are scattered without order and at inconsistent scales.",
+    "PP": "The lamp arm and other items are crowded against the back of the monitor, and the large bread-like object is jammed behind the calendar at the back edge with doubtful support."
+   }
+  },
+  "matched_phase1__scene_6": {
+   "OQR": 5,
+   "LCR": 4,
+   "PP": 4,
+   "reasons": {
+    "OQR": "Lamp, pens, sticky notes and sketch sheet are recognisable, but a few tiny fragments and the grey tray-like item are unclear.",
+    "LCR": "The items suit a work desk and the lamp is well placed, but pens are strewn along the edges with a large empty middle and no working arrangement.",
+    "PP": "The yellow sticky note is partly sunk into the table, and several pens lie right at the edge or crowd against the tray."
+   }
+  },
+  "matched_phase1__scene_7": {
+   "OQR": 4,
+   "LCR": 4,
+   "PP": 5,
+   "reasons": {
+    "OQR": "Cacti, books, candlestick and green bottle are recognisable, but the faceted grey pot-like object is unclear and the black discs and red item are plain flat shapes.",
+    "LCR": "The stacked books with candles are plausible, but the remaining small items are scattered without clear grouping or purpose.",
+    "PP": "Objects are supported on the table or on the notebook, though the candlestick is pressed against the books and the grey object's parts appear to intersect."
+   }
+  },
+  "matched_phase1__scene_8": {
+   "OQR": 4,
+   "LCR": 3,
+   "PP": 4,
+   "reasons": {
+    "OQR": "Bottles, martini glass and pump dispensers are recognisable, but the blue-topped white boxes are unclear and several vases and flasks are plain, untextured shapes.",
+    "LCR": "Many duplicated bottles, flasks and soap dispensers are strewn without grouping, crowded on the right and mixing bar and bathroom items.",
+    "PP": "Most objects stand on the table, but the flask, grey vases and jar on the right are packed so tightly that they appear to intersect, and some bottles sit very near the edge."
+   }
+  },
+  "matched_phase1__scene_9": {
+   "OQR": 4,
+   "LCR": 3,
+   "PP": 4,
+   "reasons": {
+    "OQR": "The cactus, sunglasses, candle, cucumber and apples are clear, but some fruits are plain brown or grey blobs, the plant is untextured and the cucumber and peach look oversized or crude.",
+    "LCR": "Many loose fruits are strewn around the right side among a plant and a remote, with unrelated items on the left, so it reads as clutter rather than a deliberate arrangement.",
+    "PP": "Most items rest on the table, but the fruits, plant pot and remote on the right are jammed together with apparent overlaps, and the apple over the mat does not sit convincingly."
+   }
+  },
+  "matched_phase1__scene_10": {
+   "OQR": 5,
+   "LCR": 5,
+   "PP": 4,
+   "reasons": {
+    "OQR": "Monitor, keyboard, pencil, tape dispenser and calendars are clear, but the mug is squat with no visible opening and the mouse is only a partial shape.",
+    "LCR": "The monitor and keyboard form a sensible workstation, but the mouse is in front left of the keyboard, the mug is oversized, and two identical calendars are crammed together on the right.",
+    "PP": "The mouse appears partly sunk into the table and the calendars are crowded almost into each other and the monitor, while the rest is stably supported."
+   }
+  },
+  "matched_phase1__scene_11": {
+   "OQR": 4,
+   "LCR": 4,
+   "PP": 4,
+   "reasons": {
+    "OQR": "The terracotta plant and pump bottle are easy to recognise, but the two grey plants are untextured, the blue and white boxes are ambiguous and a thin sliver at the back is unidentifiable.",
+    "LCR": "Bottles are grouped on the left and plants are spread out, but the left corner is cramped with items hidden behind each other while the front and centre stay empty.",
+    "PP": "Most items stand stably, but the blue box is perched on the narrow white carton and the crowded back-left items appear to touch or overlap."
+   }
+  },
+  "matched_phase1__scene_12": {
+   "OQR": 4,
+   "LCR": 3,
+   "PP": 4,
+   "reasons": {
+    "OQR": "Jug, bottles, peach and soap dispenser are clear, but the lamp-like object is broken into detached flat pieces and the sphere and grey block are unidentifiable.",
+    "LCR": "An unrelated mix of bottles, jug, boxes, fruit and soap is spread about with no clear purpose or grouping.",
+    "PP": "Most objects rest on the table or on boxes, but the grey lamp's panel is barely attached, the plant sinks into the grey block, and a bottle and peach are perched on top of boxes."
+   }
+  },
+  "matched_phase1__scene_13": {
+   "OQR": 3,
+   "LCR": 4,
+   "PP": 2,
+   "reasons": {
+    "OQR": "The spoons, lime and can are clear, but the mixer and the tall wooden mill are broken into separated parts and the blue-stick object is unidentifiable.",
+    "LCR": "The kitchen theme is coherent with the mixer as the main item and spoons in front, but the spacing is loose and the oversized mill and leaf cluster look out of place.",
+    "PP": "Mixer parts and the mill's top float in the air, the mill balances on a point, and the lime overlaps a spoon."
+   }
+  },
+  "matched_phase1__scene_14": {
+   "OQR": 4,
+   "LCR": 2,
+   "PP": 2,
+   "reasons": {
+    "OQR": "The candlestick, cactus, ornate box and books are clear, but the can is squashed, the white block in the front is unidentifiable and the rolled cloth is crude.",
+    "LCR": "Unrelated items are crammed at both ends, with a candle on a tissue box, a roll lying across books and a vase tipped at an odd angle.",
+    "PP": "The vase hangs tilted in the air without support, the can and white block appear sunk into the table, and the roll sticks out past the books."
+   }
+  },
+  "matched_phase1__scene_15": {
+   "OQR": 5,
+   "LCR": 4,
+   "PP": 3,
+   "reasons": {
+    "OQR": "Printer, books, screens, notepad, clock and pencil cup are recognizable, though several small items are vague.",
+    "LCR": "It reads as an office desk, but one screen blocks the other and the clock, lamp, pencil cup and books are jammed together in front while other areas are empty.",
+    "PP": "The lamp, clock and pencil cup overlap each other, and the printer and book stack sit on or cut into flat devices beneath them."
+   }
+  },
+  "matched_phase1__scene_16": {
+   "OQR": 5,
+   "LCR": 2,
+   "PP": 6,
+   "reasons": {
+    "OQR": "Both objects are clearly vases with clean shapes, though the surface is slightly lumpy and the texture is blotchy.",
+    "LCR": "Only two near-identical, oversized vases stand on a small surface, with no further grouping or purpose.",
+    "PP": "Both vases stand upright on the table without touching, with only the narrow bases looking slightly precarious."
+   }
+  },
+  "matched_phase1__scene_17": {
+   "OQR": 3,
+   "LCR": 2,
+   "PP": 2,
+   "reasons": {
+    "OQR": "The can is stretched into an oval, several fruits are untextured white or grey, and the tray and small dark devices are hard to identify, though the candles and red apple are clear.",
+    "LCR": "A candlestick, fruit, a can and small devices are crowded on and around a tray with no clear purpose or order.",
+    "PP": "The candlestick base cuts through the tray and its rim, and the apples and the can overlap or balance on the tray edges."
+   }
+  },
+  "matched_phase1__scene_18": {
+   "OQR": 6,
+   "LCR": 5,
+   "PP": 6,
+   "reasons": {
+    "OQR": "Sketchpad, book, lamp, corked flask, stapler and pens are well-formed and easy to recognize.",
+    "LCR": "Pens and notes are grouped near the sketchpad as on a working desk, though the large flask is odd and the lamp stands in the middle of the working area.",
+    "PP": "Everything rests stably on the table, with the pen lying on the notebook, and there are no visible intersections or floating items."
+   }
+  },
+  "tabletopgen__scene_1": {
+   "OQR": 6,
+   "LCR": 5,
+   "PP": 6,
+   "reasons": {
+    "OQR": "The model cars, magnifying glass, paint bottles, brush and open box are all well-formed and easy to recognise, though the box is plain.",
+    "LCR": "A believable model-car hobby table with the paints grouped together, but the brush is at the opposite end from the paints and the cars are scattered at loose angles.",
+    "PP": "All objects rest on the table without visible collisions, floating or overhang."
+   }
+  },
+  "tabletopgen__scene_2": {
+   "OQR": 6,
+   "LCR": 6,
+   "PP": 6,
+   "reasons": {
+    "OQR": "Toaster, pot, pan, bread, produce, cutlery and bottles are detailed and clearly identifiable, with only the banana looking small and slightly misshapen.",
+    "LCR": "A convincing food-prep layout with produce on the cutting board, knife and cutlery beside it, cookware behind and bottles grouped at the side.",
+    "PP": "Objects are stably supported and the produce sits on the board, with only very tight contact between the pot and pan and the apple at the board's edge."
+   }
+  },
+  "tabletopgen__scene_3": {
+   "OQR": 6,
+   "LCR": 4,
+   "PP": 6,
+   "reasons": {
+    "OQR": "Kettle, clay teapot, cup, tea tin and remote are well-formed and recognisable, and the decorative gourd is readable though small.",
+    "LCR": "The tea items share a theme but are scattered in a loose line with a single cup, the kettle far from the teapot, and much of the table empty.",
+    "PP": "All objects stand upright on the table with no visible intersections or floating."
+   }
+  },
+  "tabletopgen__scene_4": {
+   "OQR": 6,
+   "LCR": 6,
+   "PP": 6,
+   "reasons": {
+    "OQR": "Lamp, alarm clock, open book, phone and small bottle are well-formed and instantly recognisable, with only the teal figurine being vague.",
+    "LCR": "Reads as a believable bedside or reading corner, with the book in front, lamp and clock behind, and sensible spacing.",
+    "PP": "All objects rest flat on the table with no visible floating, overlap or overhang."
+   }
+  },
+  "tabletopgen__scene_5": {
+   "OQR": 6,
+   "LCR": 5,
+   "PP": 5,
+   "reasons": {
+    "OQR": "Monitor, open map book, radio, action camera, flashlight and teacup are all well-formed and easy to recognize.",
+    "LCR": "The monitor is centred at the back with the smaller items spaced in front as on a real desk, though it is sparse and has no keyboard or mouse.",
+    "PP": "Objects rest on the table without intersections, but the teacup is visibly tilted on its base."
+   }
+  },
+  "tabletopgen__scene_6": {
+   "OQR": 4,
+   "LCR": 5,
+   "PP": 6,
+   "reasons": {
+    "OQR": "Mug, plant and notebook are recognisable, but the closed laptop has a cracked-looking slab surface, the phone looks like a toy with a stray base, and the sticky notes are crude.",
+    "LCR": "A plausible desk layout with the laptop at the centre back and small items around it, but the pen is far from the notebook and spacing is loose.",
+    "PP": "All objects lie flat on the table without visible collisions or overhang."
+   }
+  },
+  "tabletopgen__scene_7": {
+   "OQR": 5,
+   "LCR": 4,
+   "PP": 6,
+   "reasons": {
+    "OQR": "The plant, iced drink, book and sunglasses are recognisable, but the newspaper or mat is a blurry, ambiguous sheet.",
+    "LCR": "The drink near the book and the sunglasses near the paper are plausible, but five small items spread over a large table leave it sparse.",
+    "PP": "All objects lie or stand stably on the table with no visible collisions or overhang."
+   }
+  },
+  "tabletopgen__scene_8": {
+   "OQR": 6,
+   "LCR": 6,
+   "PP": 6,
+   "reasons": {
+    "OQR": "Buckets, control box, work gloves, metal cylinders and tongs are detailed and recognisable, with minor oddity in the tongs fused to a block.",
+    "LCR": "A coherent workshop or forge bench with equipment along the back and gloves and tongs within reach at the front.",
+    "PP": "Everything is stably supported on the table, with only the right bucket and small cylinder standing very close together."
+   }
+  },
+  "tabletopgen__scene_9": {
+   "OQR": 6,
+   "LCR": 5,
+   "PP": 6,
+   "reasons": {
+    "OQR": "Vase, candle, e-reader, card box, lamp, statuette and photo frame are all well-formed and easy to recognise.",
+    "LCR": "Tall decor sits at the back and small items in front with sensible spacing, though the items are evenly scattered rather than clearly grouped.",
+    "PP": "Everything rests upright on the table with no visible floating, overlap or overhang."
+   }
+  },
+  "tabletopgen__scene_10": {
+   "OQR": 7,
+   "LCR": 6,
+   "PP": 7,
+   "reasons": {
+    "OQR": "Lamp, mug, succulent, book, glasses and case are all well-formed and instantly recognisable.",
+    "LCR": "A believable reading setup with the lamp beside the mug and book and the glasses next to their case, though the plant sits a little apart at the back.",
+    "PP": "Every object rests flat on the table with no visible overlap, floating or overhang."
+   }
+  },
+  "tabletopgen__scene_11": {
+   "OQR": 6,
+   "LCR": 5,
+   "PP": 6,
+   "reasons": {
+    "OQR": "Lantern, water bottle, steel mug, camp stove, map and first-aid case are all well-formed and instantly recognisable, with only slight blur on the map.",
+    "LCR": "A coherent camping set with the map in front and taller items behind, though the items are spread evenly rather than arranged for use.",
+    "PP": "Everything rests stably on the table with no visible overlap, floating or overhang."
+   }
+  },
+  "tabletopgen__scene_12": {
+   "OQR": 5,
+   "LCR": 4,
+   "PP": 6,
+   "reasons": {
+    "OQR": "Lamp, tumbler, phone, alarm clock and doll are easy to recognise, though the blue ribbed device and the grey lidded pot are ambiguous.",
+    "LCR": "Lamp and clock sit sensibly at the back of a desk, but the items are scattered evenly with little grouping or clear purpose.",
+    "PP": "All objects rest upright on the table with no visible overlaps or overhang; only the doll's stance looks slightly precarious."
+   }
+  },
+  "tabletopgen__scene_13": {
+   "OQR": 6,
+   "LCR": 6,
+   "PP": 6,
+   "reasons": {
+    "OQR": "Toaster, blueberry bowl, cutting board, vegetables, milk and ketchup are all well formed and instantly recognisable.",
+    "LCR": "A believable kitchen layout with vegetables on a central board, cutlery either side, the toaster at the back and the bottles grouped together.",
+    "PP": "Everything is stably supported, with the vegetables resting on the board and no visible floating, though the milk and ketchup bottles nearly touch."
+   }
+  },
+  "tabletopgen__scene_14": {
+   "OQR": 6,
+   "LCR": 6,
+   "PP": 6,
+   "reasons": {
+    "OQR": "The nail lamp, polish bottles, pump bottle, hand rest, file and dish are clear, with only the brush slightly rough.",
+    "LCR": "A convincing manicure station with the hand rest in front of the lamp, the file in front and the polishes and lotion within reach.",
+    "PP": "Everything rests on the table without clear intersections, though the hand rest sits very close to the lamp."
+   }
+  },
+  "tabletopgen__scene_15": {
+   "OQR": 6,
+   "LCR": 4,
+   "PP": 6,
+   "reasons": {
+    "OQR": "Turntable, projector, microphone, smart speaker, headphones and 3D glasses are all recognisable, with only the disc on the turntable looking odd.",
+    "LCR": "The items share an audio-visual theme but are spread out evenly with little grouping or clear use, and much of the table is empty.",
+    "PP": "All objects rest on the table without collisions, and the headphones' pose is only slightly unusual."
+   }
+  },
+  "tabletopgen__scene_16": {
+   "OQR": 5,
+   "LCR": 6,
+   "PP": 6,
+   "reasons": {
+    "OQR": "Soap on a dish, pump bottle and cup are clear and well formed, but the comb has broken, garbled teeth and the cup rim is jagged.",
+    "LCR": "A neat, plausible bathroom tray with related toiletries evenly spaced and the soap placed on its dish.",
+    "PP": "All items are stably supported with the soap resting on its dish and no visible floating or clear intersections."
+   }
+  },
+  "tabletopgen__scene_17": {
+   "OQR": 6,
+   "LCR": 5,
+   "PP": 6,
+   "reasons": {
+    "OQR": "The teapot, cups, canister, remote and lion-like figurine are detailed and recognisable.",
+    "LCR": "The teapot flanked by two cups with a canister nearby forms a believable tea setting, while the remote and figurine sit apart and much of the table is empty.",
+    "PP": "All objects rest stably on the table with no visible intersections or overhang."
+   }
+  },
+  "tabletopgen__scene_18": {
+   "OQR": 6,
+   "LCR": 6,
+   "PP": 6,
+   "reasons": {
+    "OQR": "Lamp, open notebook, pen, alarm clock and cup are all well-formed and easy to recognise, although the cup is plain.",
+    "LCR": "A natural writing desk with the notebook in the centre, the pen beside it, the lamp at the back left and the clock at the back right, if slightly sparse.",
+    "PP": "All objects sit stably on the table with no visible overlaps, and the clock is near the edge but supported."
+   }
+  }
+ },
+ "second": {
+  "matched_phase1__scene_2": {
+   "OQR": 4,
+   "LCR": 3,
+   "PP": 2,
+   "reasons": {
+    "OQR": "The pot, tureen, goblet, garlic and covered jar are recognisable, but the wooden box with a handle is odd and the small dark stick is unidentifiable.",
+    "LCR": "Kitchen items loosely fit together, but large vessels are crowded on one side, sizes are inconsistent, and one item lies off the table.",
+    "PP": "A dark stick-like object floats in the air beyond the back of the table, a thin item pokes past the right edge by the garlic, and the pot and tureen are pressed together."
+   }
+  },
+  "matched_phase1__scene_10": {
+   "OQR": 5,
+   "LCR": 4,
+   "PP": 5,
+   "reasons": {
+    "OQR": "Monitor, keyboard, pencil, tape dispenser and calendars are clear, but the mug is oversized and squat and the mouse is a vague white shape.",
+    "LCR": "A sensible desk setup with the keyboard in front of the monitor, but two identical calendars face sideways, the mouse sits in front of the keyboard on the left, and the right side is crowded.",
+    "PP": "Objects rest on the table with nothing toppled, though the mouse looks slightly sunk and the two calendars and the tape roll and dispenser are nearly touching."
+   }
+  },
+  "matched_phase1__scene_11": {
+   "OQR": 4,
+   "LCR": 3,
+   "PP": 4,
+   "reasons": {
+    "OQR": "The terracotta plant and pump bottle are recognisable, but the two grey plants are untextured, and the blue and white boxes are hard to identify.",
+    "LCR": "Plants and toiletries are mixed, with bottles and boxes crammed into the left corner while the middle and front of the table stay empty.",
+    "PP": "Most items stand on the table, but the blue box is perched on the white box, the left cluster is packed to the point of touching, and some leaf fragments look detached."
+   }
+  },
+  "matched_phase1__scene_12": {
+   "OQR": 3,
+   "LCR": 2,
+   "PP": 3,
+   "reasons": {
+    "OQR": "The jug, bottles and pump dispenser are readable, but the lamp-like object is broken into flat shards, and the grey block planter, plain dark ball and flat green bottle are crude or unclear.",
+    "LCR": "A random mix of jug, liquor bottles, peach on a box, soap pump and books with no clear purpose or grouping.",
+    "PP": "A bottle stands on books and a peach sits on a box, the plant's wire pot sinks into the grey block, and the broken panel object has no believable support."
+   }
+  },
+  "matched_phase1__scene_13": {
+   "OQR": 3,
+   "LCR": 3,
+   "PP": 2,
+   "reasons": {
+    "OQR": "The mixer, spoons and lime are recognisable, but the mixer has detached parts, the tall tan object is broken into separate pieces, and the blue-stick object is unidentifiable.",
+    "LCR": "There is a loose baking theme around the mixer, but the bare leaves, stick object, label and oversized tan object are scattered without logic.",
+    "PP": "Mixer parts and pieces of the tan object float in the air, the tan object balances on a point, and the lime overlaps a spoon."
+   }
+  },
+  "tabletopgen__scene_2": {
+   "OQR": 7,
+   "LCR": 6,
+   "PP": 6,
+   "reasons": {
+    "OQR": "Toaster, pot, pan, bread, produce, cutlery and bottles are all well-formed and instantly recognisable.",
+    "LCR": "Sensible kitchen prep layout with produce on the cutting board, cookware at the back, cutlery together and bottles grouped, though it is slightly crowded at the back.",
+    "PP": "Everything rests on the table or board with no floating; only the apple at the board's edge and the pan very close to the pot look slightly tight."
+   }
+  },
+  "tabletopgen__scene_6": {
+   "OQR": 4,
+   "LCR": 5,
+   "PP": 6,
+   "reasons": {
+    "OQR": "Mug, plant, phone, notebook and pen are recognisable, but the closed laptop has a cracked, misshapen lid and the notebook and sticky notes are roughly textured.",
+    "LCR": "A plausible, evenly spaced desk with the laptop at the back centre and the notebook, phone and pen in reach, though the items are somewhat scattered.",
+    "PP": "All objects lie flat or stand stably on the table with no visible overlaps or overhangs."
+   }
+  },
+  "tabletopgen__scene_10": {
+   "OQR": 7,
+   "LCR": 6,
+   "PP": 7,
+   "reasons": {
+    "OQR": "Lamp, mug, book, glasses, case and succulent are all clean, detailed and easy to recognise.",
+    "LCR": "A believable reading table with the glasses beside their case and the book under reach of the lamp, with comfortable spacing.",
+    "PP": "All objects rest flat and stable on the table with no visible overlaps or overhang."
+   }
+  },
+  "tabletopgen__scene_14": {
+   "OQR": 6,
+   "LCR": 6,
+   "PP": 6,
+   "reasons": {
+    "OQR": "The nail lamp, polish bottles, pump bottle, hand rest, file and dish are clear and well-formed, with only the brush slightly rough.",
+    "LCR": "A convincing manicure station with the hand rest in front of the lamp, the file in front and supplies to the sides within reach.",
+    "PP": "All objects rest stably on the table with no visible intersections, and only the red polish and pump bottle are very close."
+   }
+  },
+  "tabletopgen__scene_15": {
+   "OQR": 6,
+   "LCR": 4,
+   "PP": 6,
+   "reasons": {
+    "OQR": "Turntable, projector, microphone, smart speaker, headphones and 3D glasses are all well-formed and easy to recognise.",
+    "LCR": "The media items share a theme and do not collide, but they are spread out evenly with little functional grouping and a lot of empty surface.",
+    "PP": "Everything is supported by the table with no intersections; only the headphones' upright-leaning pose is slightly doubtful."
+   }
+  },
+  "tabletopgen__scene_17": {
+   "OQR": 6,
+   "LCR": 5,
+   "PP": 6,
+   "reasons": {
+    "OQR": "Teapot, cups, tea canister, remote control and lion figurine are all well-formed and easily recognised.",
+    "LCR": "The teapot with a cup on each side and the canister nearby is a natural tea grouping, with the remote and figurine set apart plausibly, though much of the table is bare.",
+    "PP": "All objects sit stably on the table with no floating, intersections or overhang."
+   }
+  },
+  "tabletopgen__scene_18": {
+   "OQR": 6,
+   "LCR": 6,
+   "PP": 7,
+   "reasons": {
+    "OQR": "Lamp, open notebook, pen and alarm clock are clearly recognisable and well-formed; the glass is a plain cylinder.",
+    "LCR": "A plausible study desk with the notebook central, the pen beside it, and the lamp and clock at the back corners, though somewhat sparse.",
+    "PP": "All objects sit stably on the table with no floating, overlap or overhang."
+   }
+  }
+ }
+}
